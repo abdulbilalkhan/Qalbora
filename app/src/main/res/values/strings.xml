@@ -1,0 +1,23 @@
+<resources>
+    <string name="app_name">MeriIbadat</string>
+    <string name="mobile_number">Mobile Number</string>
+    <string name="password">Password</string>
+    <string name="enterpassword">Enter password</string>
+    <string name="enter_mobile_number">Enter mobile number</string>
+    <string name="forgot_password">Forgot password?</string>
+    <string name="login">Login</string>
+    <string name="new_user_signup_here">New User? Register here !</string>
+    <string name="name">Name</string>
+    <string name="firstname">First Name</string>
+    <string name="enter_first_name">Enter first name</string>
+    <string name="lastName">Last Name</string>
+    <string name="enter_last_name">Enter last name</string>
+    <string name="emailId">Email Id</string>
+    <string name="enter_emailId">Enter email id</string>
+    <string name="register">Register</string>
+    <string name="already_user_login">"Already User? Login here! "</string>
+    <string name="OTP">OTP</string>
+    <string name="enter_otp">"Enter otp "</string>
+    <string name="send_otp">Send OTP</string>
+    <string name="verify_otp">Verify OTP</string>
+</resources>
