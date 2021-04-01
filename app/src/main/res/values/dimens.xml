@@ -8,4 +8,9 @@
     <dimen name="size50dp">50dp</dimen>
     <dimen name="size10dp">10dp</dimen>
     <dimen name="size5dp">5dp</dimen>
+    <dimen name="text20sp">20sp</dimen>
+    <dimen name="text25sp">25sp</dimen>
+    <dimen name="size25dp">25dp</dimen>
+    <dimen name="size15dp">15dp</dimen>
+    <dimen name="size40dp">40dp</dimen>
 </resources>

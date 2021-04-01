@@ -20,4 +20,13 @@
     <string name="enter_otp">"Enter otp "</string>
     <string name="send_otp">Send OTP</string>
     <string name="verify_otp">Verify OTP</string>
+    <string name="zuhr">ZUHR</string>
+    <string name="aazan_time">Aazan Time</string>
+    <string name="namaz_ends">Namaj End Time</string>
+    <string name="namaj_name">Namaj Name</string>
+    <string name="namaj_time">Namaj Time</string>
+    <string name="notification">Notification</string>
+    <string name="back">Back</string>
+    <string name="pincode">Area Pincode</string>
+    <string name="enter_your_pin_code">Enter Your Pin Code</string>
 </resources>

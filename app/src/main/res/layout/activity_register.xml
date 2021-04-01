@@ -148,6 +148,27 @@
             android:layout_height="wrap_content"
             android:layout_marginLeft="@dimen/size5dp"
             android:layout_marginTop="@dimen/size5dp"
+            android:text="@string/pincode"
+            android:textColor="@color/black"
+            android:textStyle="bold" />
+
+        <androidx.appcompat.widget.AppCompatEditText
+            android:id="@+id/pincodeEdt"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/size5dp"
+            android:gravity="center_vertical"
+            android:hint="@string/enter_your_pin_code"
+            android:inputType="textPassword"
+            android:longClickable="false"
+            android:textColor="@color/black"
+            android:textColorHint="@color/grey" />
+
+        <androidx.appcompat.widget.AppCompatTextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginLeft="@dimen/size5dp"
+            android:layout_marginTop="@dimen/size5dp"
             android:text="@string/password"
             android:textColor="@color/black"
             android:textStyle="bold" />

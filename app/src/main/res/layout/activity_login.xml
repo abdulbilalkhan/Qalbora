@@ -50,7 +50,8 @@
             android:longClickable="false"
             android:maxLength="10"
             android:textColorHint="@color/grey" />
-
+<!--            android:text="9930043964"
+-->
         <androidx.appcompat.widget.AppCompatTextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -70,7 +71,8 @@
             android:inputType="textPassword"
             android:longClickable="false"
             android:textColorHint="@color/grey" />
-
+<!--
+            android:text="password"-->
         <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/forgotPasswordTV"
             android:layout_width="wrap_content"

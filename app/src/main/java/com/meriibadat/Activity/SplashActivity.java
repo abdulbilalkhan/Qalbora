@@ -2,16 +2,17 @@ package com.meriibadat.Activity;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import android.app.ActivityOptions;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
 import android.widget.ImageView;
 
+import com.meriibadat.Constants.AppConstant;
+import com.meriibadat.Constants.AppPreferences;
 import com.meriibadat.R;
 
 public class SplashActivity extends AppCompatActivity {
-
+    AppPreferences appPreferences;
     ImageView appLogo;
     /**
      * Duration of wait
@@ -27,16 +28,22 @@ public class SplashActivity extends AppCompatActivity {
     }
 
     private void inits() {
-
+        appPreferences = new AppPreferences();
         appLogo = findViewById(R.id.appLogoIV);
 
         new Handler().postDelayed(new Runnable() {
             @Override
             public void run() {
-                Intent mainIntent = new Intent(SplashActivity.this, LoginActivity.class);
+                if (appPreferences.getPreferences(SplashActivity.this, AppConstant.isLoggedIn).equals("1")) {
+                    Intent intent = new Intent(SplashActivity.this, MainActivity.class);
+                    startActivity(intent);
+                    finish();
+                } else {
+                    Intent mainIntent = new Intent(SplashActivity.this, LoginActivity.class);
 //                ActivityOptions options = new ActivityOptions.makeSceneTransitionAnimation(SplashActivity.this, appLogo, "transaction");
-                startActivity(mainIntent);//, options.toBundle()
-                finish();
+                    startActivity(mainIntent);//, options.toBundle()
+                    finish();
+                }
             }
         }, SPLASH_DISPLAY_LENGTH);
 

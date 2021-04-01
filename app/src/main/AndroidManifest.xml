@@ -5,6 +5,7 @@
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
+        android:name=".Application.BaseApp"
         android:allowBackup="true"
         android:icon="@drawable/ic_mosque"
         android:label="@string/app_name"
@@ -13,7 +14,9 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MeriIbadat"
         android:usesCleartextTraffic="true">
-        <activity android:name=".Activity.RegisterActivity"></activity>
+        <activity android:name=".Activity.BaseActivity"></activity>
+        <activity android:name=".Activity.NamazAllTimeDetailActivity" />
+        <activity android:name=".Activity.RegisterActivity" />
         <activity android:name=".Activity.LoginActivity" />
         <activity android:name=".Activity.SplashActivity">
             <intent-filter>
@@ -22,7 +25,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".Activity.MainActivity" />
+        <activity android:name=".Activity.MainActivity"></activity>
     </application>
 
 </manifest>

@@ -2,6 +2,7 @@ package com.meriibadat.Activity;
 
 import android.content.Intent;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -14,21 +15,24 @@ import android.widget.Toast;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.android.volley.RequestQueue;
-import com.android.volley.toolbox.StringRequest;
 import com.google.android.material.snackbar.Snackbar;
+import com.meriibadat.Constants.AppConstant;
+import com.meriibadat.Constants.AppPreferences;
+import com.meriibadat.Model.ModelClass;
 import com.meriibadat.R;
+import com.meriibadat.Services.APIClient;
+import com.meriibadat.Services.ApiInterface;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class LoginActivity extends AppCompatActivity implements View.OnClickListener {
 
     EditText mobileNumberEdt, passwordEdt;
     Button loginBtn;
     TextView registerBtn, forgetPassword;
-
-    private RequestQueue mRequestQueue;
-    private StringRequest mStringRequest;
-
-    String BaseUrl = "http://localhost:8080/fetchUser";
+    AppPreferences appPreferences;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -40,6 +44,7 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
 
     private void inits() {
 
+        appPreferences = new AppPreferences();
         mobileNumberEdt = findViewById(R.id.mobileNumberEdt);
         passwordEdt = findViewById(R.id.passwordEdt);
         forgetPassword = findViewById(R.id.forgotPasswordTV);
@@ -66,16 +71,52 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
                 Snackbar.make(loginBtn, "Please enter password", Snackbar.LENGTH_SHORT).show();
                 passwordEdt.requestFocus();
             } else {
-                Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                startActivity(intent);
-                finish();
 //                sendAndRequestResponse();
+                callLoginAPI();
             }
         } else if (view == registerBtn) {
             openDialogFor(view, "register");
 
         }
 
+    }
+
+    private void callLoginAPI() {
+//        try {
+
+        ApiInterface apiInterface = APIClient.getClient1().create(ApiInterface.class);
+
+        String username = mobileNumberEdt.getText().toString();
+        String passw = passwordEdt.getText().toString();
+        Call<ModelClass> loginAPI = apiInterface.login(username, passw);
+
+        loginAPI.enqueue(new Callback<ModelClass>() {
+            @Override
+            public void onResponse(Call<ModelClass> call, Response<ModelClass> response) {
+
+                ModelClass loginModelClass = response.body();
+                String statusMessage = loginModelClass.ResponseMessage;
+                String status = loginModelClass.ResponseCode;
+                if (status.equals("Success")) {
+                    appPreferences.setPreferences(LoginActivity.this, AppConstant.isLoggedIn, "1");
+                    appPreferences.setPreferences(LoginActivity.this, AppConstant.token, loginModelClass.data.getToken());
+                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
+                    startActivity(intent);
+                    finish();
+                } else {
+                    Snackbar.make(loginBtn, statusMessage, Snackbar.LENGTH_SHORT).show();
+                }
+
+            }
+
+            @Override
+            public void onFailure(Call<ModelClass> call, Throwable t) {
+                Log.e("error", t.toString());
+            }
+        });
+
+//        } catch (Exception e) {
+//        }
     }
 
     private void openDialogFor(View view, String regFor) {
@@ -148,33 +189,6 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         dialog.show();
 
     }
-
-/*
-    private void sendAndRequestResponse() {
-
-        //RequestQueue initialized
-        mRequestQueue = Volley.newRequestQueue(this);
-
-        //String Request initialized
-        mStringRequest = new StringRequest(Request.Method.GET, BaseUrl, new Response.Listener<String>() {
-            @Override
-            public void onResponse(String response) {
-
-                Toast.makeText(getApplicationContext(), "Response :" + response.toString(), Toast.LENGTH_LONG).show();//display the response on screen
-
-            }
-        }, new Response.ErrorListener() {
-
-            @Override
-            public void onErrorResponse(VolleyError error) {
-
-                Toast.makeText(LoginActivity.this, "" + error.getMessage(), Toast.LENGTH_SHORT).show();
-            }
-        });
-
-        mRequestQueue.add(mStringRequest);
-    }
-*/
 
 
 }
