@@ -1,0 +1,80 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/greenLight"
+    tools:context=".Activity.ui.namaztime.NamazTimeFragment">
+
+    <RelativeLayout
+        android:id="@+id/toolBarCustomRL"
+        android:layout_width="match_parent"
+        android:layout_height="?actionBarSize"
+        android:layout_margin="@dimen/size20dp"
+        android:gravity="center_vertical">
+
+        <TextView
+            android:id="@+id/currentMasjidNameTv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:layout_marginLeft="@dimen/size10dp"
+            android:text="Noorani Masjid"
+            android:textColor="@color/black"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/currentMasjidAddressTv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/currentMasjidNameTv"
+            android:layout_alignParentStart="true"
+            android:layout_marginLeft="@dimen/size10dp"
+            android:text="Kandivali West" />
+
+        <TextView
+            android:id="@+id/currentMasjidPinCodeTv"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_below="@+id/currentMasjidAddressTv"
+            android:layout_alignParentStart="true"
+            android:layout_marginLeft="@dimen/size10dp"
+            android:text="400067" />
+
+
+<!--
+        <TextView
+            android:id="@+id/backbtn"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_alignParentStart="true"
+            android:drawableLeft="@drawable/ic_baseline_chevron_left_24"
+            android:gravity="center_vertical"
+            android:text="@string/back"
+            android:textColor="@color/black"
+            android:textStyle="bold" />
+-->
+    </RelativeLayout>
+
+
+    <RelativeLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_below="@+id/toolBarCustomRL"
+        android:layout_marginLeft="@dimen/size10dp"
+        android:layout_marginTop="@dimen/size20dp"
+        android:layout_marginRight="@dimen/size10dp"
+        android:background="@drawable/res_top_two_corners_circle_bg"
+        android:padding="@dimen/size10dp">
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/namazTimeRv"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/size40dp" />
+
+
+    </RelativeLayout>
+
+</RelativeLayout>

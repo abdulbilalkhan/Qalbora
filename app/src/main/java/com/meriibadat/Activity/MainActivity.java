@@ -135,7 +135,7 @@ public class MainActivity extends AppCompatActivity implements NamajViewPagerAda
                 namajTimeClasses = namajModelClass.data.getTiming();
                 Log.e("Response", namajModelClass.data.getTiming().toString());
                 if (namajModelClass != null || !namajModelClass.data.getTiming().isEmpty()) {
-                    mViewPagerAdapter = new NamajViewPagerAdapter(MainActivity.this, namajTimeClasses);
+                    mViewPagerAdapter = new NamajViewPagerAdapter(MainActivity.this, MainActivity.this, namajTimeClasses);
                     viewPagerNamaj.setAdapter(mViewPagerAdapter);
                     mViewPagerAdapter.notifyDataSetChanged();
                 }

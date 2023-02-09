@@ -14,7 +14,14 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.MeriIbadat"
         android:usesCleartextTraffic="true">
-        <activity android:name=".Activity.BaseActivity"></activity>
+        <activity android:name=".Activity.MasjidSelectionActivity">
+
+        </activity>
+        <activity
+            android:name=".Activity.HomeActivity"
+            android:label="@string/title_activity_home"
+            android:theme="@style/Theme.MeriIbadat.NoActionBar"></activity>
+        <activity android:name=".Activity.BaseActivity" />
         <activity android:name=".Activity.NamazAllTimeDetailActivity" />
         <activity android:name=".Activity.RegisterActivity" />
         <activity android:name=".Activity.LoginActivity" />
@@ -25,7 +32,7 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
-        <activity android:name=".Activity.MainActivity"></activity>
+        <activity android:name=".Activity.MainActivity" />
     </application>
 
 </manifest>

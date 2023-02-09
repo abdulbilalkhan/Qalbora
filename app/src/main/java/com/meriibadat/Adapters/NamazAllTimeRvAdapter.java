@@ -1,5 +1,6 @@
 package com.meriibadat.Adapters;
 
+import android.app.Activity;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,6 +10,7 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.meriibadat.Activity.ui.namaztime.NamazTimeFragment;
 import com.meriibadat.Model.Timing;
 import com.meriibadat.R;
 
@@ -20,12 +22,12 @@ import java.util.Date;
 public class NamazAllTimeRvAdapter extends RecyclerView.Adapter<NamazAllTimeRvAdapter.ViewHolder> {
 
 
-    Context context;
+    Activity activity;
 
     ArrayList<Timing> namajTimeClasses = new ArrayList<Timing>();
 
-    public NamazAllTimeRvAdapter(Context context, ArrayList<Timing> namajTimeClasses) {
-        this.context = context;
+    public NamazAllTimeRvAdapter(Activity context, ArrayList<Timing> namajTimeClasses) {
+        this.activity = context;
         this.namajTimeClasses = namajTimeClasses;
     }
 
@@ -45,7 +47,7 @@ public class NamazAllTimeRvAdapter extends RecyclerView.Adapter<NamazAllTimeRvAd
         Timing namazTiming = namajTimeClasses.get(position);
 
         holder.namazNameTv.setText(namazTiming.getNamazName());
-        SimpleDateFormat inputDateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+        SimpleDateFormat inputDateFormat = new SimpleDateFormat("HH:mm:ss");
         SimpleDateFormat outputDateFormat = new SimpleDateFormat("hh:mm a");
         try {
             Date namajTime = inputDateFormat.parse(namazTiming.getJamaatAt());

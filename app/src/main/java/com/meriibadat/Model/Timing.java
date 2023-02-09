@@ -15,6 +15,17 @@ public class Timing {
     private String createdAt;
     @SerializedName("id")
     private int id;
+
+    @SerializedName("day")
+    private String day;
+
+    @SerializedName("ramzan_date")
+    private String ramzan_date;
+
+    @SerializedName("sehri_end_at")
+    private String sehri_end_at;
+    @SerializedName("iftar_start_at")
+    private String iftar_start_at;
     @SerializedName("type")
     private String namazName;
     @SerializedName("start_at")
@@ -94,19 +105,35 @@ public class Timing {
         return masjidId;
     }
 
-    @Override
-    public String toString() {
-        return
-                "Timing{" +
-                        "end_at = '" + endAt + '\'' +
-                        ",updated_at = '" + updatedAt + '\'' +
-                        ",jamaat_at = '" + jamaatAt + '\'' +
-                        ",azaan_at = '" + azaanAt + '\'' +
-                        ",created_at = '" + createdAt + '\'' +
-                        ",id = '" + id + '\'' +
-                        ",namazName = '" + namazName + '\'' +
-                        ",start_at = '" + startAt + '\'' +
-                        ",masjid_id = '" + masjidId + '\'' +
-                        "}";
+    public String getDay() {
+        return day;
+    }
+
+    public void setDay(String day) {
+        this.day = day;
+    }
+
+    public String getSehri_end_at() {
+        return sehri_end_at;
+    }
+
+    public void setSehri_end_at(String sehri_end_at) {
+        this.sehri_end_at = sehri_end_at;
+    }
+
+    public String getRamzan_date() {
+        return ramzan_date;
+    }
+
+    public void setRamzan_date(String ramzan_date) {
+        this.ramzan_date = ramzan_date;
+    }
+
+    public String getIftar_start_at() {
+        return iftar_start_at;
+    }
+
+    public void setIftar_start_at(String iftar_start_at) {
+        this.iftar_start_at = iftar_start_at;
     }
 }

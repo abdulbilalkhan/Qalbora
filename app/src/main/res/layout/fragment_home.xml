@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/greenLight"
+    tools:context=".Activity.ui.home.HomeFragment">
+
+    <!--    <ScrollView-->
+    <!--        android:layout_width="match_parent"-->
+    <!--        android:layout_height="match_parent">-->
+    <!--        <RelativeLayout-->
+    <!--            android:layout_width="match_parent"-->
+    <!--            android:layout_height="match_parent">-->
+    <androidx.cardview.widget.CardView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:layout_margin="@dimen/size10dp"
+        app:cardCornerRadius="@dimen/size10dp">
+
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="match_parent">
+
+            <androidx.appcompat.widget.AppCompatImageView
+                android:id="@+id/profileIV"
+                android:layout_width="@dimen/size30dp"
+                android:layout_height="@dimen/size30dp"
+                android:layout_alignParentEnd="true"
+                android:layout_margin="@dimen/size20dp"
+                android:visibility="gone"
+                app:srcCompat="@drawable/ic_baseline_account_circle_24"
+                app:tint="@color/appGreen" />
+
+            <TextView
+                android:id="@+id/todaysDateTv"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="@dimen/size20dp"
+                android:text="20th Mar 2021"
+                android:textColor="@color/black"
+                android:textSize="@dimen/text20sp" />
+
+            <TextView
+                android:id="@+id/todaysDateArabicTv"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/todaysDateTv"
+                android:layout_centerHorizontal="true"
+                android:layout_marginTop="@dimen/size10dp"
+                android:text="7 Shaban 1442"
+                android:textColor="@color/black"
+                android:textSize="@dimen/text20sp"
+                android:textStyle="bold" />
+
+            <androidx.viewpager.widget.ViewPager
+                android:id="@+id/viewPager"
+                android:layout_width="match_parent"
+                android:layout_height="@dimen/size200dp"
+                android:layout_below="@+id/todaysDateArabicTv"
+                android:layout_marginTop="@dimen/size30dp" />
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_below="@+id/viewPager">
+
+                <androidx.cardview.widget.CardView
+                    android:id="@+id/ramzanDayCountCV"
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/size50dp"
+                    android:layout_margin="@dimen/size20dp"
+                    app:cardBackgroundColor="@color/greenLight"
+                    app:cardCornerRadius="@dimen/size10dp">
+
+                    <androidx.appcompat.widget.AppCompatTextView
+                        android:id="@+id/noOfDaysToGotoRamzanTv"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:gravity="center"
+                        android:text="10 day to RAMDHAN"
+                        android:textColor="@color/appGreen"
+                        android:textStyle="bold" />
+
+                </androidx.cardview.widget.CardView>
+
+
+                <RelativeLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="@dimen/size150dp"
+                    android:layout_below="@+id/ramzanDayCountCV"
+                    android:layout_margin="@dimen/size20dp">
+
+
+                    <androidx.cardview.widget.CardView
+                        android:layout_width="match_parent"
+                        android:layout_height="@dimen/size100dp"
+                        android:layout_marginTop="@dimen/size40dp"
+                        app:cardBackgroundColor="@color/greenLight"
+                        app:cardCornerRadius="@dimen/size10dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:orientation="horizontal"
+                            android:weightSum="2">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="0.5"
+                                    android:gravity="center|bottom"
+                                    android:textStyle="bold"
+                                    android:layout_marginBottom="@dimen/size5dp"
+                                    android:text="@string/sehar"
+                                    android:textColor="@color/dGrey" />
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0.5dp"
+                                    android:layout_marginLeft="@dimen/size40dp"
+                                    android:layout_marginRight="@dimen/size40dp"
+                                    android:background="@color/dGrey" />
+
+                                <TextView
+                                    android:id="@+id/aazaanTimetv"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="0.5"
+                                    android:gravity="center"
+                                    android:text="04.55 am"
+                                    android:textColor="@color/appGreen"
+                                    android:textSize="@dimen/text20sp"
+                                    android:textStyle="bold" />
+
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="match_parent"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="0.5"
+                                    android:gravity="center|bottom"
+                                    android:textStyle="bold"
+                                    android:layout_marginBottom="@dimen/size5dp"
+                                    android:text="@string/iftar"
+                                    android:textColor="@color/dGrey" />
+
+                                <View
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0.5dp"
+                                    android:layout_marginLeft="@dimen/size40dp"
+                                    android:layout_marginRight="@dimen/size40dp"
+                                    android:background="@color/dGrey" />
+
+                                <TextView
+                                    android:id="@+id/iftarTime"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="0dp"
+                                    android:layout_weight="0.5"
+                                    android:gravity="center"
+                                    android:text="07.15 pm"
+                                    android:textColor="@color/appGreen"
+                                    android:textSize="@dimen/text20sp"
+                                    android:textStyle="bold" />
+
+                            </LinearLayout>
+
+                        </LinearLayout>
+
+                    </androidx.cardview.widget.CardView>
+
+                    <RelativeLayout
+                        android:layout_width="@dimen/size75dp"
+                        android:layout_height="@dimen/size75dp"
+                        android:layout_centerHorizontal="true"
+                        android:background="@drawable/bg_rounded_shape">
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_centerInParent="true"
+                            android:gravity="center_horizontal"
+                            android:padding="@dimen/size5dp"
+                            android:text="30"
+                            android:textColor="@color/appGreen"
+                            android:textSize="@dimen/text25sp"
+                            android:textStyle="bold" />
+
+                    </RelativeLayout>
+
+
+                </RelativeLayout>
+            </RelativeLayout>
+        </RelativeLayout>
+
+    </androidx.cardview.widget.CardView>
+    <!--        </RelativeLayout>-->
+    <!--    </ScrollView>-->
+
+</androidx.constraintlayout.widget.ConstraintLayout>

@@ -1,40 +1,36 @@
 package com.meriibadat.Adapters;
 
+import android.app.Activity;
 import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.LinearLayout;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.cardview.widget.CardView;
 import androidx.viewpager.widget.PagerAdapter;
 
-import com.meriibadat.Model.ModelClass;
+import com.meriibadat.Activity.ui.home.HomeFragment;
 import com.meriibadat.Model.Timing;
 import com.meriibadat.R;
 
 import java.text.ParseException;
 import java.text.SimpleDateFormat;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Date;
-import java.util.Locale;
 import java.util.Objects;
-
-import retrofit2.Callback;
 
 public class NamajViewPagerAdapter extends PagerAdapter {
 
-    Context context;
+    Activity context;
     LayoutInflater mLayoutInflater;
     openAllNamaztime openAllNamaztime;
     ArrayList<Timing> namajTimeClasses = new ArrayList<Timing>();
 
-    public NamajViewPagerAdapter(Context context, ArrayList<Timing> namajTimeClasses) {
-        this.context = context;
-        this.openAllNamaztime = (openAllNamaztime) context;
+    public NamajViewPagerAdapter(Activity activity,openAllNamaztime openAllNamaztime, ArrayList<Timing> namajTimeClasses) {
+        this.context =activity;
+        this.openAllNamaztime = openAllNamaztime;
         this.namajTimeClasses = namajTimeClasses;
         mLayoutInflater = (LayoutInflater) context.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
     }
@@ -70,7 +66,7 @@ public class NamajViewPagerAdapter extends PagerAdapter {
         Timing namazTiming = namajTimeClasses.get(position);
 
         namazNameTv.setText(namazTiming.getNamazName());
-        SimpleDateFormat inputDateFormat = new SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'");
+        SimpleDateFormat inputDateFormat = new SimpleDateFormat("HH:mm:ss");
         SimpleDateFormat outputDateFormat = new SimpleDateFormat("hh:mm a");
         try {
             Date namajTime = inputDateFormat.parse(namazTiming.getJamaatAt());

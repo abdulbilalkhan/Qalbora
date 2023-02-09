@@ -33,6 +33,8 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
     Button loginBtn;
     TextView registerBtn, forgetPassword;
     AppPreferences appPreferences;
+    AlertDialog dialog;
+    String otpSentStr = "";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -98,11 +100,22 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
                 String statusMessage = loginModelClass.ResponseMessage;
                 String status = loginModelClass.ResponseCode;
                 if (status.equals("Success")) {
-                    appPreferences.setPreferences(LoginActivity.this, AppConstant.isLoggedIn, "1");
-                    appPreferences.setPreferences(LoginActivity.this, AppConstant.token, loginModelClass.data.getToken());
-                    Intent intent = new Intent(LoginActivity.this, MainActivity.class);
-                    startActivity(intent);
-                    finish();
+                    if ((response.body().data.getFirstName() == null || response.body().data.getFirstName().equals("")) || (response.body().data.getLastName() == null || response.body().data.getLastName().equals(""))) {
+                        String userId = loginModelClass.data.getUser_id();
+                        Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
+                        intent.putExtra("enteredMobile", mobileNumberEdt.getText().toString());
+                        intent.putExtra("userId", userId);
+                        startActivity(intent);
+                    } else {
+
+                        appPreferences.setPreferences(LoginActivity.this, AppConstant.isLoggedIn, "1");
+                        appPreferences.setPreferences(LoginActivity.this, AppConstant.userId, loginModelClass.data.getUser_id());
+                        appPreferences.setPreferences(LoginActivity.this, AppConstant.token, loginModelClass.data.getToken());
+                        Intent intent = new Intent(LoginActivity.this, HomeActivity.class);
+                        startActivity(intent);
+                        finish();
+
+                    }
                 } else {
                     Snackbar.make(loginBtn, statusMessage, Snackbar.LENGTH_SHORT).show();
                 }
@@ -126,7 +139,7 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
         View dialogView = LayoutInflater.from(this).inflate(R.layout.ui_register_forgot_dialog, viewGroup, false);
         alertDialog.setView(dialogView);
 
-        AlertDialog dialog = alertDialog.create();
+        dialog = alertDialog.create();
         dialog.setCancelable(false);
 
         TextView otpTitle;
@@ -154,9 +167,36 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
                         Toast.makeText(dialogView.getContext(), "Enter valid mobile number", Toast.LENGTH_SHORT).show();
                         newMobileEdt.requestFocus();
                     } else {
-                        otpTitle.setVisibility(View.VISIBLE);
-                        otpEdt.setVisibility(View.VISIBLE);
-                        otpFunctionalBtn.setText(getResources().getString(R.string.verify_otp));
+                        ApiInterface apiInterface = APIClient.getClient1().create(ApiInterface.class);
+
+                        Call<ModelClass> sendOTP = apiInterface.sendOTPForRegistration(newMobileEdt.getText().toString().trim());
+                        sendOTP.enqueue(new Callback<ModelClass>() {
+                            @Override
+                            public void onResponse(Call<ModelClass> call, Response<ModelClass> response) {
+                                ModelClass sendOtpModelClass = response.body();
+
+                                String statusMessage = sendOtpModelClass.ResponseMessage;
+                                Log.e("statusMessage", statusMessage);
+                                String status = sendOtpModelClass.ResponseCode;
+                                if (status.equals("Success")) {
+                                    otpSentStr = statusMessage.substring(statusMessage.length() - 5, statusMessage.length());
+                                    Log.e("OTPReceived", statusMessage + " /  " + otpSentStr);
+                                    otpTitle.setVisibility(View.VISIBLE);
+                                    otpEdt.setVisibility(View.VISIBLE);
+                                    otpFunctionalBtn.setText(getResources().getString(R.string.verify_otp));
+                                    otpEdt.setText(otpSentStr.trim());
+                                } else {
+                                    Toast.makeText(dialog.getContext(), statusMessage, Toast.LENGTH_SHORT).show();
+//                                    Snackbar.make(loginBtn, statusMessage, Snackbar.LENGTH_SHORT).show();
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Call<ModelClass> call, Throwable t) {
+                                Log.e("error", t.toString());
+                            }
+                        });
+
                     }
 
                 } else {
@@ -170,9 +210,37 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
                         Toast.makeText(dialogView.getContext(), "Enter OTP", Toast.LENGTH_SHORT).show();
                         otpEdt.requestFocus();
                     } else {
-                        Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
-                        intent.putExtra("enteredMobile", newMobileEdt.getText().toString().trim());
-                        startActivity(intent);
+                        ApiInterface apiInterface = APIClient.getClient1().create(ApiInterface.class);
+
+                        Call<ModelClass> verifyOTP = apiInterface.verifyOTPForRegistration(newMobileEdt.getText().toString().trim(), otpEdt.getText().toString());
+                        Log.e("ReqNody", verifyOTP.request().body().toString());
+                        Log.e("ReqUrl", verifyOTP.request().url().toString());
+                        verifyOTP.enqueue(new Callback<ModelClass>() {
+                            @Override
+                            public void onResponse(Call<ModelClass> call, Response<ModelClass> response) {
+                                ModelClass verifyOtpModelClass = response.body();
+                                String statusMessage = verifyOtpModelClass.ResponseMessage;
+                                String status = verifyOtpModelClass.ResponseCode;
+                                Log.e("statusMessage", statusMessage);
+                                if (status.equals("Success")) {
+                                    String userId = verifyOtpModelClass.data.getUser_id();
+                                    Intent intent = new Intent(LoginActivity.this, RegisterActivity.class);
+                                    intent.putExtra("enteredMobile", newMobileEdt.getText().toString().trim());
+                                    intent.putExtra("userId", userId);
+                                    startActivity(intent);
+                                } else {
+                                    Toast.makeText(dialog.getContext(), statusMessage, Toast.LENGTH_SHORT).show();
+//                                    Snackbar.make(loginBtn, statusMessage, Snackbar.LENGTH_SHORT).show();
+                                }
+                            }
+
+                            @Override
+                            public void onFailure(Call<ModelClass> call, Throwable t) {
+                                Log.e("error", t.toString());
+                            }
+                        });
+
+
                     }
                 }
             }
@@ -185,10 +253,12 @@ public class LoginActivity extends AppCompatActivity implements View.OnClickList
             }
         });
 
+        if (!isFinishing()) {
 
-        dialog.show();
+            dialog.show();
+
+        }
 
     }
-
 
 }
