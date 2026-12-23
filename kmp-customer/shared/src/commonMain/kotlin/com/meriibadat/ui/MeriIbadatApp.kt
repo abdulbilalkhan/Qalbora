@@ -203,8 +203,10 @@ private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
                 listOf("Fajr" to "2 Fard", "Dhuhr" to "4 Fard", "Asr" to "4 Fard", "Maghrib" to "3 Fard", "Isha" to "4 Fard").forEach { CategoryRow(it.first, it.second) }
                 Text("Sunnah, Nafl and Witr", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 Text("The app will show Sunnah Muakkadah, Sunnah Ghair Muakkadah, Nafl and Witr separately according to the madhhab you select. Their classifications and counts can differ; no school will be silently assumed.", color = MutedInk)
-                Text("Learning guides", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                listOf("Preparation, intention and qiyam", "Takbir, recitation, ruku and sujood", "Tashahhud, salawat and salam", "Wudu step-by-step", "Janazah prayer (separate guide; not a normal rakat prayer)", "Jumu'ah and travel prayer").forEach { CategoryRow(it, "Step-by-step guide • evidence references • reviewed") }
+                Text("Prayer sequence", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                listOf("Prepare and face the Qibla", "Make intention and begin with Takbir", "Stand for recitation (Qiyam)", "Perform Ruku", "Rise from Ruku", "Perform Sujood", "Sit between the two prostrations", "Complete the remaining rakats", "Final Tashahhud, salawat and Salam").forEachIndexed { index, step -> CategoryRow("${index + 1}. $step", "Learning illustration and evidence reviewed before publication") }
+                Text("Other learning guides", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                listOf("Wudu step-by-step", "Janazah prayer (separate guide; not a normal rakat prayer)", "Jumuah and travel prayer").forEach { CategoryRow(it, "Step-by-step guide • evidence references • reviewed") }
                 Text("Prayer guides will include school-specific differences and references reviewed by qualified scholars.", color = MutedInk, fontSize = 12.sp)
             }
             "giving" -> {
