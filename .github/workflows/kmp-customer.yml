@@ -1,0 +1,48 @@
+name: KMP customer foundation
+
+on:
+  push:
+    branches: [feature/kmp-customer-modernization]
+    paths:
+      - 'kmp-customer/**'
+      - '.github/workflows/kmp-customer.yml'
+  pull_request:
+    paths:
+      - 'kmp-customer/**'
+      - '.github/workflows/kmp-customer.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  android-and-web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.1'
+      - name: Run shared tests
+        run: gradle -p kmp-customer :shared:allTests
+      - name: Compile Android target
+        run: gradle -p kmp-customer :shared:compileKotlinAndroid
+      - name: Compile Web target
+        run: gradle -p kmp-customer :shared:compileKotlinWasmJs
+  ios:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.8.1'
+      - name: Compile iOS targets
+        run: gradle -p kmp-customer :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
