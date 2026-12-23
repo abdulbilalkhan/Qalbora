@@ -1,2 +1,2 @@
 rootProject.name = "QALBORA"
-include(":shared")
+include(":shared", ":app")
