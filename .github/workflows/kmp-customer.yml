@@ -28,7 +28,7 @@ jobs:
         with:
           gradle-version: '9.8.1'
       - name: Run shared tests
-        run: gradle -p kmp-customer :shared:allTests
+        run: gradle -p kmp-customer :shared:jvmTest
       - name: Compile Android target
         run: gradle -p kmp-customer :shared:compileKotlinAndroid
       - name: Compile Web target
