@@ -38,8 +38,10 @@ enum class Prayer {
 }
 
 data class PrayerPreferences(
-    val selectedMadhhabs: Set<Madhhab> = Madhhab.entries.toSet(),
-    val calculationMethod: PrayerCalculationMethod = PrayerCalculationMethod.KARACHI,
+    /** One Asr convention is selected at a time; null means the user has not chosen yet. */
+    val madhhab: Madhhab? = null,
+    /** Null means the user has not selected a calculation authority yet. */
+    val calculationMethod: PrayerCalculationMethod? = null,
     val authority: TimetableAuthority = TimetableAuthority.BOTH,
     val locationId: String? = null
 )
