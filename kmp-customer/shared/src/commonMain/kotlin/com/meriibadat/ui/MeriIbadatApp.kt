@@ -86,12 +86,12 @@ private fun CustomerHomeScreen() {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Assalamu Alaikum", color = Forest, fontSize = 14.sp)
                 Text(
-                    "Meri Ibadat",
+                    "QALBORA",
                     color = Ink,
                     fontSize = 29.sp,
                     fontWeight = FontWeight.Bold
                 )
-                Text("A calmer way to stay connected.", color = MutedInk, fontSize = 14.sp)
+                Text("Connect With Your Faith.", color = MutedInk, fontSize = 14.sp)
             }
             Surface(color = Gold, shape = RoundedCornerShape(18.dp)) {
                 Text("☾", modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp), fontSize = 26.sp, color = Forest)
