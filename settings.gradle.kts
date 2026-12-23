@@ -6,8 +6,9 @@ pluginManagement {
     }
 }
 
+// Kotlin/Wasm may add its Node distribution repository during configuration.
 dependencyResolutionManagement {
-    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositoriesMode.set(RepositoriesMode.PREFER_PROJECT)
     repositories {
         google()
         mavenCentral()
