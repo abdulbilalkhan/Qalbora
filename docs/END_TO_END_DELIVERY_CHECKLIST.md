@@ -73,3 +73,18 @@
 
 ## Current status
 The repositories contain foundations and integration contracts, not a complete production product. A passing CI run validates only the tasks in that workflow; unchecked items remain open until implemented and evidenced.
+
+
+## Newly added religious learning and giving foundations
+- [x] Add customer UI entry points for Dua & Azkar, How to Pray, and Zakat & Giving.
+- [x] Add daily Dua categories after each named prayer and for Janazah, meals/drinks, sleep/waking, wudu and other daily activities.
+- [x] Add Salah guide/rakat domain models and show the five obligatory Fard counts.
+- [x] Require an explicit madhhab choice before showing optional Sunnah/Nafl/Witr guidance.
+- [x] Add Zakat, Fitra, Sadaqah, Sadaqah Jariyah, Fidya, Kaffarah, Ushr, Qurbani/Udhiyah and general giving models.
+- [x] Add beneficiary assistance and aid distribution models.
+- [x] Add database V003 for Dua, Salah, charity, giving and beneficiary assistance; PostgreSQL migration CI passed.
+- [x] Add Supabase Kotlin Auth SDK 3.9.0 PKCE client factories to customer and admin KMP shared modules.
+- [x] Add backend Supabase asymmetric JWT/JWKS verification and authenticated /api/v1/me route.
+- [ ] Load licensed and scholar-reviewed Dua text, translations, authenticity notes and school-specific rakat profiles.
+- [ ] Implement live customer sign-in callbacks and secure Android Keystore/iOS Keychain/Web session storage.
+- [ ] Implement live APIs, admin review queues, charity due diligence, payment provider and country-specific compliance.
