@@ -1,6 +1,7 @@
 package com.meriibadat.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,6 +22,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,6 +69,11 @@ fun MeriIbadatApp() {
 
 @Composable
 private fun CustomerHomeScreen() {
+    var selectedSection by remember { mutableStateOf<String?>(null) }
+    selectedSection?.let { section ->
+        SectionDetailScreen(section = section, onBack = { selectedSection = null })
+        return
+    }
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -117,7 +127,9 @@ private fun CustomerHomeScreen() {
             FeatureCard("📿", "Tasbih", "Keep your daily dhikr close", Gold)
             FeatureCard("🕌", "Nearby Masjids", "Discover verified local prayer schedules", Sage)
             FeatureCard("🌙", "Ramadan", "Sehri, Iftar and fasting calendar", Blush)
-            FeatureCard("🤲", "Duas & Azkar", "Daily supplications and remembrance", Mint)
+            FeatureCard("🤲", "Duas & Azkar", "Daily supplications for everyday life", Mint, onClick = { selectedSection = "duas" })
+            FeatureCard("🕌", "How to Pray", "Salah steps and Fard, Sunnah and Nafl rakats", Sage, onClick = { selectedSection = "prayer" })
+            FeatureCard("💚", "Zakat & Giving", "Zakat, Fitra, Sadaqah and trusted causes", Gold, onClick = { selectedSection = "giving" })
         }
 
         Text(
@@ -134,10 +146,11 @@ private fun FeatureCard(
     icon: String,
     title: String,
     subtitle: String,
-    background: Color
+    background: Color,
+    onClick: () -> Unit = {}
 ) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = background)
     ) {
@@ -154,6 +167,76 @@ private fun FeatureCard(
                 Spacer(Modifier.height(3.dp))
                 Text(subtitle, color = MutedInk, fontSize = 12.sp)
             }
+        }
+    }
+}
+
+
+@Composable
+private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
+    Column(
+        modifier = Modifier.fillMaxSize().background(WarmWhite)
+            .verticalScroll(rememberScrollState()).padding(20.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("‹  Back", color = Forest, fontSize = 16.sp,
+            modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
+        when (section) {
+            "duas" -> {
+                Text("Duas & Azkar", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("A daily supplication library, organized by the moments of your day.", color = MutedInk)
+                val categories = listOf(
+                    "After every salah", "Janazah supplications", "Before eating", "After eating",
+                    "Before drinking", "After drinking", "Before sleeping", "After waking",
+                    "Before wudu", "After wudu", "Entering the toilet", "Leaving the toilet",
+                    "Entering home", "Leaving home", "Entering the masjid", "Leaving the masjid",
+                    "Morning adhkar", "Evening adhkar", "Travel duas", "Dressing",
+                    "Sneezing", "Illness and healing", "Rain", "For parents and family",
+                    "Distress and anxiety"
+                )
+                categories.forEach { CategoryRow(it, "Arabic • transliteration • translation • source") }
+                Text("Religious text will be published only after source, authenticity, translation and licensing review.", color = MutedInk, fontSize = 12.sp)
+            }
+            "prayer" -> {
+                Text("How to Pray", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("Daily obligatory Fard rakats", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                listOf("Fajr" to "2 Fard", "Dhuhr" to "4 Fard", "Asr" to "4 Fard", "Maghrib" to "3 Fard", "Isha" to "4 Fard").forEach { CategoryRow(it.first, it.second) }
+                Text("Sunnah, Nafl and Witr", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Text("The app will show Sunnah Muakkadah, Sunnah Ghair Muakkadah, Nafl and Witr separately according to the madhhab you select. Their classifications and counts can differ; no school will be silently assumed.", color = MutedInk)
+                Text("Learning guides", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                listOf("Preparation, intention and qiyam", "Takbir, recitation, ruku and sujood", "Tashahhud, salawat and salam", "Wudu step-by-step", "Janazah prayer (separate guide; not a normal rakat prayer)", "Jumu'ah and travel prayer").forEach { CategoryRow(it, "Step-by-step guide • evidence references • reviewed") }
+                Text("Prayer guides will include school-specific differences and references reviewed by qualified scholars.", color = MutedInk, fontSize = 12.sp)
+            }
+            "giving" -> {
+                Text("Zakat & Giving", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+                Text("Learn, calculate and give through verified charitable organizations.", color = MutedInk)
+                listOf(
+                    "Zakat" to "A guided calculator with assets, eligible liabilities, nisab basis and scholar-method notes.",
+                    "Zakat al-Fitr (Fitra)" to "Per-person amount and local authority guidance for the selected country and year.",
+                    "Sadaqah" to "Voluntary giving to eligible causes.",
+                    "Sadaqah Jariyah" to "Ongoing-benefit projects such as water, education and sustainable services.",
+                    "Fidya" to "Guidance and locally reviewed rates where applicable.",
+                    "Kaffarah" to "Guidance with the relevant scholarly and local authority references.",
+                    "Ushr" to "Agricultural giving guidance where applicable.",
+                    "Qurbani / Udhiyah" to "Seasonal options with transparent animal, region and distribution details.",
+                    "General charity" to "Food, clean water, healthcare, education, shelter, orphans, refugees and disaster relief."
+                ).forEach { CategoryRow(it.first, it.second) }
+                Text("No fixed global rates are assumed. Calculations depend on currency, date, local authority and scholarly method. Charity organizations must be verified before donations are enabled; fees, restrictions and impact reports will be shown.", color = MutedInk, fontSize = 12.sp)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryRow(title: String, subtitle: String) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = Mint)
+    ) {
+        Column(modifier = Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = MutedInk, fontSize = 12.sp)
         }
     }
 }
