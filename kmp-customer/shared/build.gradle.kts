@@ -10,15 +10,15 @@ kotlin {
 
     android {
         namespace = "com.meriibadat.shared"
-        compileSdk = 36
+        compileSdk = 37
         minSdk = 24
         withHostTest {
             isIncludeAndroidResources = false
         }
     }
 
-    iosArm64 { binaries.framework { baseName = "MeriIbadatShared" } }
-    iosSimulatorArm64 { binaries.framework { baseName = "MeriIbadatShared" } }
+    iosArm64 { binaries.framework { baseName = "QalboraShared" } }
+    iosSimulatorArm64 { binaries.framework { baseName = "QalboraShared" } }
     wasmJs {
         browser()
         binaries.executable()
