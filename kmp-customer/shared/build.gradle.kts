@@ -26,8 +26,7 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
-            implementation(platform("io.github.jan-tennert.supabase:bom:3.9.0"))
-            implementation("io.github.jan-tennert.supabase:auth-kt")
+            implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
             implementation("io.ktor:ktor-client-core:3.4.0")
             implementation(compose.runtime)
             implementation(compose.foundation)
