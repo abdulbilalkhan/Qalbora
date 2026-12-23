@@ -1,6 +1,6 @@
 package com.meriibadat.domain
 
-enum class SalahName { FAJR, DHUHR, ASR, MAGHRIB, ISHA, JANAZAH }
+enum class SalahName { FAJR, DHUHR, ASR, MAGHRIB, ISHA }
 enum class RakatType { FARD, SUNNAH_MUAKKADAH, SUNNAH_GHAIR_MUAKKADAH, WITR, NAFL }
 enum class SalahSchool { HANAFI, SHAFI, MALIKI, HANBALI, GENERAL }
 
