@@ -174,6 +174,7 @@ private fun FeatureCard(
 
 @Composable
 private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
+    var selectedSchool by remember { mutableStateOf<String?>(null) }
     Column(
         modifier = Modifier.fillMaxSize().background(WarmWhite)
             .verticalScroll(rememberScrollState()).padding(20.dp),
@@ -201,8 +202,23 @@ private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
                 Text("How to Pray", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text("Daily obligatory Fard rakats", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 listOf("Fajr" to "2 Fard", "Dhuhr" to "4 Fard", "Asr" to "4 Fard", "Maghrib" to "3 Fard", "Isha" to "4 Fard").forEach { CategoryRow(it.first, it.second) }
-                Text("Sunnah, Nafl and Witr", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Text("The app will show Sunnah Muakkadah, Sunnah Ghair Muakkadah, Nafl and Witr separately according to the madhhab you select. Their classifications and counts can differ; no school will be silently assumed.", color = MutedInk)
+                Text("Select your madhhab", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf("Hanafi", "Shafi", "Maliki", "Hanbali").forEach { school ->
+                        Surface(
+                            modifier = Modifier.clickable { selectedSchool = school },
+                            color = if (selectedSchool == school) Sage else Mint,
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text(school, modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp), color = Forest, fontSize = 12.sp)
+                        }
+                    }
+                }
+                Text(
+                    selectedSchool?.let { "Selected: $it. School-reviewed Sunnah, Nafl and Witr details will be loaded when the reviewed guide is published." }
+                        ?: "Choose a madhhab to see its reviewed Sunnah Muakkadah, Sunnah Ghair Muakkadah, Nafl and Witr guidance. No school is preselected.",
+                    color = MutedInk
+                )
                 Text("Prayer sequence", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 listOf("Prepare and face the Qibla", "Make intention and begin with Takbir", "Stand for recitation (Qiyam)", "Perform Ruku", "Rise from Ruku", "Perform Sujood", "Sit between the two prostrations", "Complete the remaining rakats", "Final Tashahhud, salawat and Salam").forEachIndexed { index, step -> CategoryRow("${index + 1}. $step", "Learning illustration and evidence reviewed before publication") }
                 Text("Other learning guides", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
