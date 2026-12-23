@@ -4,6 +4,8 @@ plugins {
 }
 
 kotlin {
+    jvm()
+
     android {
         namespace = "com.meriibadat.shared"
         compileSdk = 36
