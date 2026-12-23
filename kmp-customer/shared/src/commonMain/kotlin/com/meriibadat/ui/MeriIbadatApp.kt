@@ -221,6 +221,8 @@ private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
                     "Qurbani / Udhiyah" to "Seasonal options with transparent animal, region and distribution details.",
                     "General charity" to "Food, clean water, healthcare, education, shelter, orphans, refugees and disaster relief."
                 ).forEach { CategoryRow(it.first, it.second) }
+                CategoryRow("Request assistance", "People and families can request food, clean water, medical care, education, shelter, clothing, emergency cash, livelihood or disaster support.")
+                CategoryRow("Aid delivery and impact", "Track approved distributions and privacy-safe impact reports by region and cause.")
                 Text("No fixed global rates are assumed. Calculations depend on currency, date, local authority and scholarly method. Charity organizations must be verified before donations are enabled; fees, restrictions and impact reports will be shown.", color = MutedInk, fontSize = 12.sp)
             }
         }
