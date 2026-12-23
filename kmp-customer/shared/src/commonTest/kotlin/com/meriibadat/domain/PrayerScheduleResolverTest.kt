@@ -15,6 +15,13 @@ class PrayerScheduleResolverTest {
     )
 
     @Test
+    fun prayerPreferencesRequireAnExplicitSingleSchoolAndMethodChoice() {
+        val defaults = PrayerPreferences()
+        assertEquals(null, defaults.madhhab)
+        assertEquals(null, defaults.calculationMethod)
+    }
+
+    @Test
     fun bothAuthorityShowsCalculatedAndOnlyVerifiedMasjidTimes() {
         val result = PrayerScheduleResolver.resolve(preferences, calculated, masjid)
         assertEquals(listOf("05:10", "05:35", "12:30"), result.map { it.localTime })
