@@ -2,13 +2,14 @@ name: QALBORA KMP validation
 
 on:
   push:
-    branches: [refactor/qalbora-kmp-only]
+    branches: [refactor/qalbora-kmp-only, "feature/**"]
     paths:
       - 'kmp-customer/**'
       - '*.gradle.kts'
       - 'gradle.properties'
       - 'gradle/wrapper/**'
       - '.github/workflows/kmp-customer.yml'
+      - 'docs/**'
   pull_request:
     paths:
       - 'kmp-customer/**'
@@ -16,6 +17,7 @@ on:
       - 'gradle.properties'
       - 'gradle/wrapper/**'
       - '.github/workflows/kmp-customer.yml'
+      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.1'
@@ -50,6 +55,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.8.1'
