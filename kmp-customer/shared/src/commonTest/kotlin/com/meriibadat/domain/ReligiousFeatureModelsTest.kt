@@ -10,6 +10,11 @@ class ReligiousFeatureModelsTest {
     fun dailyDuaTaxonomyCoversTheRequestedLifeActivities() {
         val categories = DuaCategory.entries.toSet()
         assertTrue(DuaCategory.AFTER_EACH_PRAYER in categories)
+        assertTrue(DuaCategory.AFTER_FAJR in categories)
+        assertTrue(DuaCategory.AFTER_DHUHR in categories)
+        assertTrue(DuaCategory.AFTER_ASR in categories)
+        assertTrue(DuaCategory.AFTER_MAGHRIB in categories)
+        assertTrue(DuaCategory.AFTER_ISHA in categories)
         assertTrue(DuaCategory.JANAZAH in categories)
         assertTrue(DuaCategory.BEFORE_EATING in categories)
         assertTrue(DuaCategory.AFTER_EATING in categories)
