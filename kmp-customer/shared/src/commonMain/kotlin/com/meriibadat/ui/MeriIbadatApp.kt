@@ -186,7 +186,7 @@ private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
                 Text("Duas & Azkar", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
                 Text("A daily supplication library, organized by the moments of your day.", color = MutedInk)
                 val categories = listOf(
-                    "After every salah", "Janazah supplications", "Before eating", "After eating",
+                    "After every salah", "After Fajr", "After Dhuhr", "After Asr", "After Maghrib", "After Isha", "Janazah supplications", "Before eating", "After eating",
                     "Before drinking", "After drinking", "Before sleeping", "After waking",
                     "Before wudu", "After wudu", "Entering the toilet", "Leaving the toilet",
                     "Entering home", "Leaving home", "Entering the masjid", "Leaving the masjid",
