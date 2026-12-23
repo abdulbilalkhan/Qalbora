@@ -31,6 +31,11 @@ kotlin {
             implementation(compose.material3)
             implementation(compose.ui)
         }
+        val wasmJsMain by getting {
+            dependencies {
+                implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0")
+            }
+        }
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
