@@ -4,7 +4,7 @@
 
 ## Project structure
 
-The repository has one Gradle build at its root. The Android application and shared KMP module are located under `kmp-customer/` and are included by the root settings file.
+The repository has one Gradle build at its root. The Android application and shared KMP module are located under `kmp-customer/`.
 
 - `kmp-customer/app` — Android application entry point.
 - `kmp-customer/shared` — shared Compose Multiplatform UI and domain layer.
@@ -21,7 +21,7 @@ The old Java/XML Android application and duplicate KMP prototype have been remov
 - The app does not invent prayer times, Masjid approvals, religious rulings or content sources.
 - Permissions are requested only when the user enables the feature that needs them.
 
-See [product architecture](docs/PRODUCT_AND_ARCHITECTURE.md) and [Android permission matrix](docs/ANDROID_PERMISSION_MATRIX.md).
+See [product architecture](docs/PRODUCT_AND_ARCHITECTURE.md), [Android permission matrix](docs/ANDROID_PERMISSION_MATRIX.md), [client integration contract](docs/CLIENT_INTEGRATION_CONTRACT.md), and [end-to-end delivery checklist](docs/END_TO_END_DELIVERY_CHECKLIST.md).
 
 ## Build
 
