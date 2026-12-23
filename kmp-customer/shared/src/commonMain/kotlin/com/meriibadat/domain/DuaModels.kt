@@ -6,6 +6,11 @@ package com.meriibadat.domain
  */
 enum class DuaCategory {
     AFTER_EACH_PRAYER,
+    AFTER_FAJR,
+    AFTER_DHUHR,
+    AFTER_ASR,
+    AFTER_MAGHRIB,
+    AFTER_ISHA,
     JANAZAH,
     BEFORE_EATING,
     AFTER_EATING,
