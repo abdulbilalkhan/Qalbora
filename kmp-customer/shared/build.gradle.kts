@@ -26,6 +26,9 @@ kotlin {
 
     sourceSets {
         commonMain.dependencies {
+            implementation(platform("io.github.jan-tennert.supabase:bom:3.9.0"))
+            implementation("io.github.jan-tennert.supabase:auth-kt")
+            implementation("io.ktor:ktor-client-core:3.4.0")
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
@@ -35,6 +38,18 @@ kotlin {
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0")
             }
+        }
+        val jvmMain by getting {
+            dependencies { implementation("io.ktor:ktor-client-cio:3.4.0") }
+        }
+        val androidMain by getting {
+            dependencies { implementation("io.ktor:ktor-client-okhttp:3.4.0") }
+        }
+        val iosMain by getting {
+            dependencies { implementation("io.ktor:ktor-client-darwin:3.4.0") }
+        }
+        val wasmJsMain by getting {
+            dependencies { implementation("io.ktor:ktor-client-js:3.4.0") }
         }
         commonTest.dependencies {
             implementation(kotlin("test"))
