@@ -32,3 +32,7 @@ Use JDK 17 and run:
 ```
 
 iOS framework compilation requires macOS with Xcode installed.
+
+## Platform architecture
+
+The planned separation into customer app, admin app, backend and database repositories is documented in [Platform Repository Architecture](docs/PLATFORM_REPOSITORY_ARCHITECTURE.md).
