@@ -1,14 +1,20 @@
-name: KMP customer foundation
+name: QALBORA KMP validation
 
 on:
   push:
-    branches: [feature/kmp-customer-modernization]
+    branches: [refactor/qalbora-kmp-only]
     paths:
       - 'kmp-customer/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/wrapper/**'
       - '.github/workflows/kmp-customer.yml'
   pull_request:
     paths:
       - 'kmp-customer/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - 'gradle/wrapper/**'
       - '.github/workflows/kmp-customer.yml'
   workflow_dispatch:
 
@@ -28,11 +34,14 @@ jobs:
         with:
           gradle-version: '9.8.1'
       - name: Run shared tests
-        run: gradle -p kmp-customer :shared:jvmTest
-      - name: Compile Android target
-        run: gradle -p kmp-customer :shared:compileKotlinAndroid
+        run: gradle :shared:jvmTest
+      - name: Compile Android shared target
+        run: gradle :shared:compileKotlinAndroid
       - name: Compile Web target
-        run: gradle -p kmp-customer :shared:compileKotlinWasmJs
+        run: gradle :shared:compileKotlinWasmJs
+      - name: Assemble Android app
+        run: gradle :app:assembleDebug
+
   ios:
     runs-on: macos-latest
     steps:
@@ -45,4 +54,4 @@ jobs:
         with:
           gradle-version: '9.8.1'
       - name: Compile iOS targets
-        run: gradle -p kmp-customer :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
+        run: gradle :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
