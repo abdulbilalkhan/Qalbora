@@ -44,7 +44,10 @@ kotlin {
         val androidMain by getting {
             dependencies { implementation("io.ktor:ktor-client-okhttp:3.4.0") }
         }
-        val iosMain by getting {
+        val iosArm64Main by getting {
+            dependencies { implementation("io.ktor:ktor-client-darwin:3.4.0") }
+        }
+        val iosSimulatorArm64Main by getting {
             dependencies { implementation("io.ktor:ktor-client-darwin:3.4.0") }
         }
         val wasmJsMain by getting {
