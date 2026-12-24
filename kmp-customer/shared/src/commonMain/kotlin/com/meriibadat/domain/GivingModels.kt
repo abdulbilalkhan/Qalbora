@@ -10,6 +10,8 @@ enum class GivingCause {
     ORPHANS, REFUGEES, DISASTER_RELIEF, MOSQUE, ACCESSIBILITY, OTHER
 }
 
+enum class GivingVerificationState { UNVERIFIED, IN_REVIEW, VERIFIED, REJECTED }
+
 data class GivingOrganization(
     val id: String,
     val name: String,
@@ -52,3 +54,31 @@ data class GivingPaymentIntent(
     val currencyCode: String,
     val idempotencyKey: String
 )
+
+/**
+ * A listing must not imply that a charity is vetted or Zakat-eligible merely
+ * because it has been entered by an administrator.
+ */
+object GivingPublicationValidator {
+    fun canListOrganization(organization: GivingOrganization): Boolean =
+        organization.verificationState == GivingVerificationState.VERIFIED.name &&
+            organization.name.isNotBlank() &&
+            organization.countryCode.length == 2 &&
+            !organization.registrationReference.isNullOrBlank()
+
+    fun canAcceptGivingType(
+        organization: GivingOrganization,
+        campaign: GivingCampaign,
+        givingType: GivingType,
+        campaignReviewed: Boolean,
+        feeDisclosurePresent: Boolean
+    ): Boolean =
+        canListOrganization(organization) &&
+            campaign.organizationId == organization.id &&
+            campaign.verificationState == GivingVerificationState.VERIFIED.name &&
+            campaignReviewed &&
+            feeDisclosurePresent &&
+            givingType in campaign.acceptedGivingTypes &&
+            campaign.currencyCode.length == 3 &&
+            campaign.beneficiaryRegion.isNotBlank()
+}
