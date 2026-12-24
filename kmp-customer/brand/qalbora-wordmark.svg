@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 260">
+  <g transform="translate(18 18) scale(.44)">
+    <rect width="512" height="512" rx="116" fill="#315B43"/>
+    <circle cx="240" cy="246" r="132" fill="#F3E4B7"/>
+    <circle cx="296" cy="202" r="132" fill="#315B43"/>
+    <path d="M352 106l17 38 42 5-31 28 8 41-36-21-37 21 8-41-30-28 42-5z" fill="#F3E4B7"/>
+    <path d="M112 374c37-45 86-68 144-68s107 23 144 68" fill="none" stroke="#DCEBDD" stroke-width="18" stroke-linecap="round"/>
+  </g>
+  <text x="270" y="154" fill="#26352B" font-family="Georgia,serif" font-size="112" font-weight="700" letter-spacing="8">QALBORA</text>
+  <text x="276" y="207" fill="#657267" font-family="Arial,sans-serif" font-size="30" letter-spacing="4">CONNECT WITH YOUR FAITH</text>
+</svg>
