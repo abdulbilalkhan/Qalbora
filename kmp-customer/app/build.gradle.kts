@@ -6,7 +6,6 @@ plugins {
 android {
     namespace = "com.qalbora.app"
     compileSdk = 37
-
     defaultConfig {
         applicationId = "com.qalbora.app"
         minSdk = 24
@@ -14,12 +13,19 @@ android {
         versionCode = 2
         versionName = "0.2.0"
     }
-
     buildFeatures { compose = true }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
         isCoreLibraryDesugaringEnabled = true
+    }
+    buildTypes {
+        getByName("debug") { isMinifyEnabled = false }
+        getByName("release") {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+        }
     }
 }
 
