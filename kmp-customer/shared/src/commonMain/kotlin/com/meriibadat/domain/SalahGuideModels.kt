@@ -78,7 +78,7 @@ object SalahPublicationValidator {
             guide.steps.map { it.stepNumber } == guide.steps.indices.map { it + 1 } &&
             guide.steps.all { it.evidenceReference.isNotBlank() && it.instruction.isNotBlank() } &&
             guide.sourceReferences.isNotEmpty() &&
-            guide.sourceReferences.all(String::isNotBlank) &&
+            guide.sourceReferences.all { it.isNotBlank() } &&
             guide.reviewState in setOf(
                 ReligiousReviewState.APPROVED,
                 ReligiousReviewState.PUBLISHED
