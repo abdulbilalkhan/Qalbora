@@ -23,6 +23,15 @@ The old Java/XML Android application and duplicate KMP prototype have been remov
 
 See [product architecture](docs/PRODUCT_AND_ARCHITECTURE.md), [Android permission matrix](docs/ANDROID_PERMISSION_MATRIX.md), [client integration contract](docs/CLIENT_INTEGRATION_CONTRACT.md), and [end-to-end delivery checklist](docs/END_TO_END_DELIVERY_CHECKLIST.md).
 
+## Faith and community modules
+
+- **Duas & Azkar:** daily supplications after each prayer and for Janazah, meals, drinks, sleep, waking, Wudu, home, masjid, travel and other activities. Entries require source, authenticity notes where applicable, license, attribution and qualified review.
+- **How to Pray:** Fard rakats for the five daily prayers, school-aware Sunnah Muakkadah/Ghair Muakkadah, Nafl and Witr guidance, plus step-by-step Salah, Wudu, Janazah, Jumuah and travel guides.
+- **Zakat & Giving:** Zakat, Zakat al-Fitr, Sadaqah, Sadaqah Jariyah, Fidya, Kaffarah, Ushr, Qurbani/Udhiyah, general giving, verified charity campaigns and privacy-protected beneficiary assistance.
+- Supabase Auth is the selected managed identity provider; both clients use PKCE. The backend remains authoritative for permissions.
+
+Religious content and school-specific optional-prayer profiles are not populated with unverified defaults. Giving rates are country-, authority- and date-specific; donations remain disabled until charity and payment compliance checks are complete.
+
 ## Build
 
 Use JDK 17 and run:
