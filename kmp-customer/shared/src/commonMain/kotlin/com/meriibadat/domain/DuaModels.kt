@@ -45,9 +45,9 @@ data class DuaCategoryInfo(
 /** A catalogue item is displayable only after provenance, licensing and review exist. */
 object DuaPublicationValidator {
     fun canPublish(entry: DuaEntry): Boolean =
-        entry.reviewState == ReligiousReviewState.APPROVED ||
-            entry.reviewState == ReligiousReviewState.PUBLISHED &&
-            !entry.sourceReference.isBlank() &&
+        (entry.reviewState == ReligiousReviewState.APPROVED ||
+            entry.reviewState == ReligiousReviewState.PUBLISHED) &&
+            entry.sourceReference.isNotBlank() &&
             !entry.contentLicense.isNullOrBlank() &&
             !entry.attribution.isNullOrBlank() &&
             !entry.reviewerId.isNullOrBlank() &&
