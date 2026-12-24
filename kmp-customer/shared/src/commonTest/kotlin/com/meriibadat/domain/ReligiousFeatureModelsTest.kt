@@ -24,6 +24,15 @@ class ReligiousFeatureModelsTest {
         assertTrue(DuaCategory.AFTER_WUDU in categories)
         assertTrue(DuaCategory.BEFORE_DRINKING in categories)
         assertTrue(DuaCategory.AFTER_DRINKING in categories)
+        assertTrue(DuaCategory.ENTERING_TOILET in categories)
+        assertTrue(DuaCategory.LEAVING_TOILET in categories)
+        assertTrue(DuaCategory.ENTERING_HOME in categories)
+        assertTrue(DuaCategory.LEAVING_HOME in categories)
+        assertTrue(DuaCategory.ENTERING_MASJID in categories)
+        assertTrue(DuaCategory.LEAVING_MASJID in categories)
+        assertTrue(DuaCategory.MORNING_ADHKAR in categories)
+        assertTrue(DuaCategory.EVENING_ADHKAR in categories)
+        assertTrue(DuaCategory.AFTER_DRINKING in categories)
     }
 
     @Test
@@ -56,5 +65,66 @@ class ReligiousFeatureModelsTest {
             reviewState = ReligiousReviewState.DRAFT
         )
         assertEquals(4, profile.totalListedRakats)
+        assertTrue(SalahPublicationValidator.validFardCount(profile))
+        assertFalse(SalahPublicationValidator.canPublish(profile))
+    }
+
+    @Test
+    fun reviewedRakatProfileRequiresSourceAndReviewer() {
+        val profile = RakatBreakdown(
+            prayer = SalahName.FAJR,
+            school = SalahSchool.HANAFI,
+            fard = 2,
+            sunnahMuakkadahBefore = 2,
+            sunnahMuakkadahAfter = 0,
+            sourceReference = "reviewed reference",
+            reviewState = ReligiousReviewState.APPROVED,
+            reviewedBy = "qualified-reviewer",
+            reviewedAt = "2026-12-24T00:00:00Z"
+        )
+        assertTrue(SalahPublicationValidator.canPublish(profile))
+    }
+
+    @Test
+    fun wrongObligatoryRakatCountCannotBePublished() {
+        val profile = RakatBreakdown(
+            prayer = SalahName.MAGHRIB,
+            school = SalahSchool.GENERAL,
+            fard = 2,
+            sunnahMuakkadahBefore = 0,
+            sunnahMuakkadahAfter = 0,
+            sourceReference = "reference",
+            reviewState = ReligiousReviewState.APPROVED,
+            reviewedBy = "reviewer",
+            reviewedAt = "2026-12-24T00:00:00Z"
+        )
+        assertFalse(SalahPublicationValidator.validFardCount(profile))
+        assertFalse(SalahPublicationValidator.canPublish(profile))
+    }
+
+    @Test
+    fun duaRequiresSourceLicenseAttributionAndReviewer() {
+        val unreviewed = DuaEntry(
+            id = "dua-1",
+            category = DuaCategory.BEFORE_EATING,
+            title = "Before eating",
+            arabicText = null,
+            transliteration = null,
+            translation = null,
+            languageTag = "en",
+            sourceReference = "source reference",
+            authenticityNote = null,
+            reviewerId = null,
+            reviewState = ReligiousReviewState.DRAFT
+        )
+        assertFalse(DuaPublicationValidator.canPublish(unreviewed))
+        val reviewed = unreviewed.copy(
+            reviewerId = "reviewer",
+            reviewState = ReligiousReviewState.APPROVED,
+            contentLicense = "license-id",
+            attribution = "source attribution",
+            reviewedAt = "2026-12-24T00:00:00Z"
+        )
+        assertTrue(DuaPublicationValidator.canPublish(reviewed))
     }
 }
