@@ -51,6 +51,77 @@ class ReligiousFeatureModelsTest {
         assertTrue(GivingType.KAFFARAH in types)
         assertTrue(GivingType.USHR in types)
         assertTrue(GivingType.QURBANI_UDHIYAH in types)
+        assertTrue(GivingType.GENERAL_DONATION in types)
+    }
+
+    @Test
+    fun unverifiedCharityCannotAcceptZakat() {
+        val organization = GivingOrganization(
+            id = "org-1",
+            name = "Example charity",
+            countryCode = "IN",
+            registrationReference = "registration-pending",
+            verificationState = "UNVERIFIED",
+            website = null,
+            impactReportingUrl = null
+        )
+        val campaign = GivingCampaign(
+            id = "campaign-1",
+            organizationId = "org-1",
+            title = "Food support",
+            description = "Reviewed food programme",
+            causes = setOf(GivingCause.FOOD),
+            acceptedGivingTypes = setOf(GivingType.ZAKAT),
+            currencyCode = "INR",
+            restrictedUse = true,
+            beneficiaryRegion = "India",
+            verificationState = "VERIFIED"
+        )
+        assertFalse(GivingPublicationValidator.canListOrganization(organization))
+        assertFalse(
+            GivingPublicationValidator.canAcceptGivingType(
+                organization, campaign, GivingType.ZAKAT,
+                campaignReviewed = true, feeDisclosurePresent = true
+            )
+        )
+    }
+
+    @Test
+    fun verifiedCharityRequiresExplicitZakatEligibilityAndDisclosure() {
+        val organization = GivingOrganization(
+            id = "org-1",
+            name = "Verified charity",
+            countryCode = "IN",
+            registrationReference = "registration-verified",
+            verificationState = "VERIFIED",
+            website = "https://example.org",
+            impactReportingUrl = "https://example.org/impact"
+        )
+        val campaign = GivingCampaign(
+            id = "campaign-1",
+            organizationId = "org-1",
+            title = "Zakat eligible food programme",
+            description = "Reviewed programme",
+            causes = setOf(GivingCause.FOOD),
+            acceptedGivingTypes = setOf(GivingType.ZAKAT, GivingType.SADAQAH),
+            currencyCode = "INR",
+            restrictedUse = true,
+            beneficiaryRegion = "India",
+            verificationState = "VERIFIED"
+        )
+        assertTrue(GivingPublicationValidator.canListOrganization(organization))
+        assertTrue(
+            GivingPublicationValidator.canAcceptGivingType(
+                organization, campaign, GivingType.ZAKAT,
+                campaignReviewed = true, feeDisclosurePresent = true
+            )
+        )
+        assertFalse(
+            GivingPublicationValidator.canAcceptGivingType(
+                organization, campaign, GivingType.FIDYA,
+                campaignReviewed = true, feeDisclosurePresent = true
+            )
+        )
     }
 
     @Test
