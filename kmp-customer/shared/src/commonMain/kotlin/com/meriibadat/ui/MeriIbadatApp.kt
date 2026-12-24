@@ -1,5 +1,6 @@
 package com.meriibadat.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,6 +30,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -44,6 +47,31 @@ private val Rose = Color(0xFFC98291)
 private val WarmWhite = Color(0xFFFFFCF7)
 private val Ink = Color(0xFF26352B)
 private val MutedInk = Color(0xFF657267)
+
+@Composable
+private fun QalboraBrandMark(modifier: Modifier = Modifier) {
+    Canvas(modifier = modifier) {
+        val unit = size.minDimension
+        val center = Offset(size.width / 2f, size.height / 2f)
+        drawCircle(color = Forest, radius = unit * 0.48f, center = center)
+        drawCircle(color = Gold, radius = unit * 0.30f, center = Offset(center.x - unit * 0.055f, center.y + unit * 0.015f))
+        drawCircle(color = Forest, radius = unit * 0.30f, center = Offset(center.x + unit * 0.085f, center.y - unit * 0.075f))
+        val star = Path().apply {
+            moveTo(center.x + unit * 0.23f, center.y - unit * 0.39f)
+            lineTo(center.x + unit * 0.275f, center.y - unit * 0.285f)
+            lineTo(center.x + unit * 0.39f, center.y - unit * 0.275f)
+            lineTo(center.x + unit * 0.305f, center.y - unit * 0.20f)
+            lineTo(center.x + unit * 0.33f, center.y - unit * 0.085f)
+            lineTo(center.x + unit * 0.23f, center.y - unit * 0.145f)
+            lineTo(center.x + unit * 0.13f, center.y - unit * 0.085f)
+            lineTo(center.x + unit * 0.155f, center.y - unit * 0.20f)
+            lineTo(center.x + unit * 0.07f, center.y - unit * 0.275f)
+            lineTo(center.x + unit * 0.185f, center.y - unit * 0.285f)
+            close()
+        }
+        drawPath(path = star, color = Gold)
+    }
+}
 
 @Composable
 fun MeriIbadatApp() {
@@ -93,8 +121,8 @@ private fun CustomerHomeScreen() {
                 )
                 Text("Connect With Your Faith.", color = MutedInk, fontSize = 14.sp)
             }
-            Surface(color = Gold, shape = RoundedCornerShape(18.dp)) {
-                Text("☾", modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp), fontSize = 26.sp, color = Forest)
+            Surface(color = Gold, shape = RoundedCornerShape(20.dp)) {
+                QalboraBrandMark(Modifier.padding(9.dp).size(48.dp))
             }
         }
 
