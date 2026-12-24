@@ -3,7 +3,7 @@
 ## Confirmed decisions
 - Hosting: low-cost/free-tier-first for development and staging. Production reliability, backups and security take priority over a zero-cost target.
 - Launch: global. Production region and local compliance reviews must follow actual user distribution and applicable laws.
-- Authentication: managed identity provider. Supabase Auth is the initial integration candidate; no project, tenant, MFA policy or secrets are configured yet.
+- Authentication: Supabase Auth confirmed for customer and admin clients; no project URL, publishable key, production signing configuration or secrets have been supplied yet.
 - DevOps: no separate repository. CI, deployment workflows, environment templates and infrastructure definitions remain in the four product repositories.
 - Boundaries: Qalbora customer app, Qalbora-Admin, Qalbora-Backend and Qalbora-Database. Only the backend connects to PostgreSQL.
 
@@ -88,3 +88,24 @@ The repositories contain foundations and integration contracts, not a complete p
 - [ ] Load licensed and scholar-reviewed Dua text, translations, authenticity notes and school-specific rakat profiles.
 - [ ] Implement live customer sign-in callbacks and secure Android Keystore/iOS Keychain/Web session storage.
 - [ ] Implement live APIs, admin review queues, charity due diligence, payment provider and country-specific compliance.
+
+
+## Supabase Auth decision (confirmed)
+- [x] Supabase Auth selected for both KMP clients.
+- [x] Client factories use PKCE and the Supabase Kotlin Auth SDK 3.9.0.
+- [x] Backend asymmetric JWKS verification supports RS256/ES256 and protects the authenticated identity endpoint.
+- [ ] Create isolated Supabase development, staging and production projects.
+- [ ] Configure allowed redirect URLs, email delivery, abuse controls and privileged-admin MFA.
+- [ ] Supply publishable keys through environment configuration and implement secure platform session persistence.
+- [ ] Add backend user provisioning, database-backed roles, tenant/resource authorization and MFA assurance enforcement.
+- [ ] Run signed-token integration tests against a real non-production Supabase project.
+
+## Dua, Salah and giving acceptance details
+- [x] Daily Dua taxonomy includes after each named salah, Janazah, meals, drinks, sleep/waking, wudu, home, toilet, masjid, adhkar and common activities.
+- [x] Add client-side publication checks for Dua source, license, attribution and reviewer evidence.
+- [x] Add Fard rakat count validation and separate optional-prayer categories.
+- [x] Add admin-side religious content evidence and self-approval guardrails.
+- [x] Add charity verification and explicit campaign giving-type eligibility checks.
+- [ ] Import licensed Dua text/translations with source grades, attribution and qualified review.
+- [ ] Approve school-specific Sunnah/Nafl/Witr profiles and step-by-step Wudu/Salah/Janazah illustrations.
+- [ ] Implement production charity due diligence, payment provider integration, country-specific rates and beneficiary safeguarding.
