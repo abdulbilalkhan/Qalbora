@@ -36,6 +36,7 @@ kotlin {
         val wasmJsMain by getting {
             dependencies {
                 implementation("org.jetbrains.kotlinx:kotlinx-browser:0.5.0")
+                implementation("io.ktor:ktor-client-js:3.4.0")
             }
         }
         val jvmMain by getting {
@@ -50,9 +51,7 @@ kotlin {
         val iosSimulatorArm64Main by getting {
             dependencies { implementation("io.ktor:ktor-client-darwin:3.4.0") }
         }
-        val wasmJsMain by getting {
-            dependencies { implementation("io.ktor:ktor-client-js:3.4.0") }
-        }
+
         commonTest.dependencies {
             implementation(kotlin("test"))
         }
