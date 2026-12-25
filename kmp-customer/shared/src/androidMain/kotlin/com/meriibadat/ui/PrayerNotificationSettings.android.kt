@@ -24,6 +24,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
@@ -37,8 +38,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
-import java.time.LocalDateTime
-import java.time.ZoneId
 
 private const val PREFS = "qalbora_prayer_reminders"
 private const val CHANNEL_ID = "qalbora_prayer_times"
@@ -59,7 +58,7 @@ actual fun PrayerNotificationSettings(
     }
     var pendingIndex by remember { mutableIntStateOf(-1) }
     var permissionDenied by remember { androidx.compose.runtime.mutableStateOf(false) }
-    val permissionLauncher = rememberLauncherForActivityResult(
+    LaunchedEffect(prayerTimes, dateLabel) {\n        names.forEachIndexed { index, name ->\n            if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let {\n                PrayerReminderScheduler.schedule(context, name, it)\n            }\n        }\n    }\n    val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         val index = pendingIndex
@@ -77,8 +76,8 @@ actual fun PrayerNotificationSettings(
         colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4EF))
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("ADHAN REMINDERS", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("Choose which calculated prayer times should trigger a local notification.", color = Color(0xFF68766F), fontSize = 12.sp)
+            Text("PRAYER NOTIFICATIONS", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Choose which calculated prayer times should trigger a local notification. The sound follows your Android notification settings; a selectable Adhan recording is not included yet.", color = Color(0xFF68766F), fontSize = 12.sp)
             names.forEachIndexed { index, name ->
                 val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -188,7 +187,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL_ID)
             else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
-        builder.setSmallIcon(context.applicationInfo.icon)
+        builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("$prayer prayer time")
             .setContentText("The calculated $prayer prayer time has arrived.")
             .setAutoCancel(true)
