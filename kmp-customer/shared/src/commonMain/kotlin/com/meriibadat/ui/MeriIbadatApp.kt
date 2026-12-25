@@ -88,8 +88,6 @@ private fun appText(language: QalboraLanguage, key: String): String {
         "Qibla" to listOf("Qibla", "क़िबला", "قبلہ"),
         "Read & listen" to listOf("Read & listen", "पढ़ें और सुनें", "پڑھیں اور سنیں"),
         "Find places nearby" to listOf("Find places nearby", "पास की जगहें खोजें", "قریبی مقامات تلاش کریں"),
-        "Daily remembrance" to listOf("Daily remembrance", "रोज़ाना ज़िक्र", "روزانہ ذکر"),
-        "Daily supplications" to listOf("Daily supplications", "रोज़ाना की दुआएँ", "روزانہ کی دعائیں"),
         "Surah list" to listOf("Surah list", "सूरह सूची", "سورتوں کی فہرست"),
         "Listen to this Surah" to listOf("Listen to this Surah", "इस सूरह को सुनें", "اس سورت کو سنیں"),
         "Choose Qari" to listOf("Choose Qari", "क़ारी चुनें", "قاری منتخب کریں"),
@@ -100,7 +98,16 @@ private fun appText(language: QalboraLanguage, key: String): String {
         "Places around you" to listOf("Places around you", "आपके आस-पास की जगहें", "آپ کے آس پاس کے مقامات"),
         "Salah & Wudu" to listOf("Salah & Wudu", "नमाज़ और वुज़ू", "نماز اور وضو"),
         "Estimate & giving" to listOf("Estimate & giving", "अनुमान और दान", "اندازہ اور عطیہ"),
-        "Sehri & Iftar" to listOf("Sehri & Iftar", "सहरी और इफ़्तार", "سحری اور افطار")
+        "Sehri & Iftar" to listOf("Sehri & Iftar", "सहरी और इफ़्तार", "سحری اور افطار"),
+        "Explore Qalbora" to listOf("Explore Qalbora", "Qalbora देखें", "Qalbora دریافت کریں"),
+        "Open feature" to listOf("Open feature", "फ़ीचर खोलें", "فیچر کھولیں"),
+        "A moment of reflection" to listOf("A moment of reflection", "चिंतन का एक पल", "غور و فکر کا ایک لمحہ"),
+        "Make room for prayer, gratitude and remembrance in your day." to listOf("Make room for prayer, gratitude and remembrance in your day.", "अपने दिन में नमाज़, शुक्र और ज़िक्र के लिए जगह बनाएँ।", "اپنے دن میں نماز، شکر اور ذکر کے لیے جگہ بنائیں۔"),
+        "Load prayer times" to listOf("Load prayer times", "नमाज़ के समय देखें", "نماز کے اوقات دیکھیں"),
+        "VIEW ALL  ›" to listOf("VIEW ALL  ›", "सभी देखें  ›", "سب دیکھیں  ›"),
+        "List" to listOf("List", "सूची", "فہرست"),
+        "Map" to listOf("Map", "नक्शा", "نقشہ"),
+        "View on map" to listOf("View on map", "नक्शे पर देखें", "نقشے پر دیکھیں")
     )
     val index = when(language) { QalboraLanguage.ENGLISH -> 0; QalboraLanguage.HINDI -> 1; QalboraLanguage.URDU -> 2 }
     return table[key]?.get(index) ?: key
@@ -302,8 +309,8 @@ private fun HomeContent(
                     Text("✦", Modifier.padding(12.dp), color = Forest, fontSize = 24.sp)
                 }
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("A moment of reflection", color = Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                    Text("Make room for prayer, gratitude and remembrance in your day.", color = Muted, fontSize = 12.sp)
+                    Text(appText(language, "A moment of reflection"), color = Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(appText(language, "Make room for prayer, gratitude and remembrance in your day."), color = Muted, fontSize = 12.sp)
                 }
             }
         }
@@ -317,13 +324,13 @@ private fun HomeContent(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
                     Text(appText(language, "Daily prayer").uppercase(), color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text("VIEW ALL  ›", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                    Text(appText(language, "VIEW ALL  ›"), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(prayer?.cityLabel ?: city, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
                 if (prayer == null) {
                     Text("Your prayer schedule, in one peaceful place.", color = Color.White.copy(alpha = .82f), fontSize = 13.sp)
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Gold, contentColor = Forest)) {
-                        Text("Load prayer times")
+                        Text(appText(language, "Load prayer times"))
                     }
                 } else {
                     Text("${prayer.dateLabel}  •  ${prayer.hijriDate}", color = Color.White.copy(alpha = .78f), fontSize = 11.sp)
@@ -540,8 +547,8 @@ private fun FeatureDetail(
                 PrimaryAction("Find nearby Masjids (5 km)", onLoadMasjids)
                 if (masjids.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ChoiceChip("List", !mapMode) { mapMode = false }
-                        ChoiceChip("Map", mapMode) { mapMode = true }
+                        ChoiceChip(appText(language, "List"), !mapMode) { mapMode = false }
+                        ChoiceChip(appText(language, "Map"), mapMode) { mapMode = true }
                     }
                     if (mapMode) {
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
@@ -562,7 +569,7 @@ private fun FeatureDetail(
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text(place.name, color = Ink, fontWeight = FontWeight.SemiBold)
                                     Text((place.distanceKm * 1000).roundToInt().toString() + " m away • " + place.latitude + ", " + place.longitude, color = Muted, fontSize = 12.sp)
-                                    OutlinedButton(onClick = { uriHandler.openUri("https://www.google.com/maps/search/?api=1&query=" + place.latitude + "%2C" + place.longitude) }) { Text("View on map") }
+                                    OutlinedButton(onClick = { uriHandler.openUri("https://www.google.com/maps/search/?api=1&query=" + place.latitude + "%2C" + place.longitude) }) { Text(appText(language, "View on map")) }
                                 }
                             }
                         }
@@ -697,9 +704,9 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
 @Composable
 private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("Explore Qalbora", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(appText(language, "Explore Qalbora"), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + (if (compassAvailable) listOf("Qibla") else emptyList())).forEach {
-            FeatureCard("✦", appText(language, it), "Open feature", Mint) { onFeature(it) }
+            FeatureCard("✦", appText(language, it), appText(language, "Open feature"), Mint) { onFeature(it) }
         }
         InfoCard("Settings & privacy", "On Android, nearby Masjid search can request your current device location. Language preference is saved. Secure account settings, notifications and remaining privacy controls still need production integration.", Gold)
     }
