@@ -34,6 +34,14 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material3.Switch
+import kotlinx.coroutines.delay
+import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -393,6 +401,61 @@ private fun HomeContent(
     }
 }
 
+
+@Composable
+private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(prayer) {
+        while (true) {
+            now = Clock.System.now()
+            delay(1_000)
+        }
+    }
+    val zone = remember { TimeZone.currentSystemDefault() }
+    val today = now.toLocalDateTime(zone).date
+    val upcoming = listOf(
+        "Fajr" to prayer.fajr,
+        "Dhuhr" to prayer.dhuhr,
+        "Asr" to prayer.asr,
+        "Maghrib" to prayer.maghrib,
+        "Isha" to prayer.isha
+    ).mapNotNull { (name, rawTime) ->
+        val cleanTime = rawTime.trim().substringBefore(" ")
+        runCatching {
+            val time = LocalDateTime.parse("${today}T${cleanTime}:00")
+            val instant = time.toInstant(zone)
+            if (instant > now) name to instant else null
+        }.getOrNull()
+    }.firstOrNull()
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Forest)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text("NEXT PRAYER", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            if (upcoming == null) {
+                Text("Today's prayers complete", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Refresh the schedule for the next prayer day.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+            } else {
+                val seconds = (upcoming.second - now).inWholeSeconds.coerceAtLeast(0)
+                val hours = seconds / 3600
+                val minutes = (seconds % 3600) / 60
+                val remainder = seconds % 60
+                Text(upcoming.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(
+                    "%02d:%02d:%02d".format(hours, minutes, remainder),
+                    color = Color.White,
+                    fontSize = 32.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 1.4.sp
+                )
+                Text("Remaining until the calculated prayer start", color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
+            }
+        }
+    }
+}
+
 @Composable
 private fun FeatureCard(icon: String, title: String, subtitle: String, color: Color, onClick: () -> Unit) {
     Card(
@@ -478,6 +541,7 @@ private fun FeatureDetail(
                 }
                 PrimaryAction("Update prayer schedule", onLoadPrayer)
                 prayer?.let {
+                    NextPrayerCountdown(it)
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
@@ -495,7 +559,20 @@ private fun FeatureDetail(
                         }
                     }
                 }
-                InfoCard("Prayer time accuracy", "These are calculated prayer start times, not a Masjid's Jamaat times. Confirm local timetables where needed. A live next-prayer countdown and Azaan notifications still require scheduling and notification integration.", Gold)
+                prayer?.let { schedule ->
+                    PrayerNotificationSettings(
+                        prayerTimes = listOf(
+                            "Fajr" to schedule.fajr,
+                            "Dhuhr" to schedule.dhuhr,
+                            "Asr" to schedule.asr,
+                            "Maghrib" to schedule.maghrib,
+                            "Isha" to schedule.isha
+                        ),
+                        dateLabel = schedule.dateLabel,
+                        cityLabel = schedule.cityLabel
+                    )
+                }
+                InfoCard("Prayer time accuracy", "Calculated prayer start times are estimates, not a Masjid's Jamaat times. Android reminders use inexact system alarms and may be delayed by battery controls. Open Qalbora daily to refresh the schedule; local notifications are not a substitute for a verified local timetable.", Gold)
             }
             "Qibla" -> {
                 Text("Keep your phone flat and rotate until the live compass needle points to the Qibla.", color = Muted)
