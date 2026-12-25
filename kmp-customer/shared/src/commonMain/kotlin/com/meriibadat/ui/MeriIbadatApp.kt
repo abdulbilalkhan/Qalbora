@@ -561,8 +561,8 @@ private fun FeatureDetail(
                 Text("Choose a dhikr and count your remembrance. The counter works offline while this app session is open.", color = Muted)
                 OutlinedTextField(dhikr, onDhikr, label = { Text("Dhikr") }, modifier = Modifier.fillMaxWidth())
                 OutlinedTextField(tasbihTarget.toString(), { onTasbihTarget(it.toIntOrNull()?.coerceIn(1, 100000) ?: tasbihTarget) }, label = { Text("Target") }, modifier = Modifier.fillMaxWidth())
-                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage)) {
-                    Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC))) {
+                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                         Text(dhikr, color = Forest, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         Text(tasbihCount.toString(), color = Ink, fontSize = 56.sp, fontWeight = FontWeight.Bold)
                         Text("Target: $tasbihTarget • Remaining: ${(tasbihTarget - tasbihCount).coerceAtLeast(0)}", color = Muted)
@@ -589,7 +589,7 @@ private fun FeatureDetail(
                         ChoiceChip(appText(language, "Map"), mapMode) { mapMode = true }
                     }
                     if (mapMode) {
-                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
+                        Card(Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC)), shape = RoundedCornerShape(22.dp)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Masjids around you", color = Forest, fontWeight = FontWeight.Bold)
                                 Text("Open a live map search for nearby Masjids around your current location.", color = Muted, fontSize = 12.sp)
@@ -603,7 +603,7 @@ private fun FeatureDetail(
                         masjids.forEach { place -> InfoCard(place.name, (place.distanceKm * 1000).roundToInt().toString() + " m away", Mint) }
                     } else {
                         masjids.forEach { place ->
-                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(16.dp)) {
+                            Card(Modifier.fillMaxWidth(), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC)), shape = RoundedCornerShape(18.dp)) {
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text(place.name, color = Ink, fontWeight = FontWeight.SemiBold)
                                     Text((place.distanceKm * 1000).roundToInt().toString() + " m away • " + place.latitude + ", " + place.longitude, color = Muted, fontSize = 12.sp)
@@ -857,9 +857,15 @@ private fun PrimaryAction(label: String, onClick: () -> Unit) {
 
 @Composable
 private fun PrayerTimeRow(name: String, time: String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Text(time, color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color.White.copy(alpha = 0.82f),
+        shape = RoundedCornerShape(13.dp)
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 13.dp, vertical = 11.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text(name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Medium)
+            Text(time, color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+        }
     }
 }
 
