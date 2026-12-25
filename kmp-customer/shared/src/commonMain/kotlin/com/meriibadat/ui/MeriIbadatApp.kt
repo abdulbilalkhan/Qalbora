@@ -61,8 +61,7 @@ private val Muted = Color(0xFF657267)
 private val Rose = Color(0xFFC98291)
 
 private enum class QalboraTab(val title: String, val symbol: String) {
-    HOME("Home", "⌂"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"),
-    QIBLA("Qibla", "⌖"), MORE("More", "☰")
+    HOME("Home", "⌂"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰")
 }
 
 @Composable
@@ -198,7 +197,6 @@ fun MeriIbadatApp() {
                         )
                         tab == QalboraTab.PRAYER -> Text("Choose Prayer from the bottom navigation to open prayer settings.", color = Muted)
                         tab == QalboraTab.QURAN -> Text("Choose Quran from the bottom navigation to browse Surahs.", color = Muted)
-                        tab == QalboraTab.QIBLA -> Text("Choose Qibla from the bottom navigation to calculate its bearing.", color = Muted)
                         else -> MoreContent(onFeature = { feature = it })
                     }
                 }
@@ -215,7 +213,6 @@ fun MeriIbadatApp() {
                                 tab = item
                                 if (item == QalboraTab.PRAYER) feature = "Prayer Times"
                                 if (item == QalboraTab.QURAN) feature = "Al Quran"
-                                if (item == QalboraTab.QIBLA) feature = "Qibla"
                             },
                             icon = {
                                 Surface(
@@ -308,7 +305,7 @@ private fun HomeContent(
         ) {
             val items = listOf(
                 Triple("۞", "Al Quran", "Read & listen") ,
-                Triple("🧭", "Qibla", "Find direction"),
+                Triple("🕌", "Nearby Masjids", "Find places nearby"),
                 Triple("📿", "Tasbih", "Daily remembrance"),
                 Triple("🤲", "Duas & Azkar", "Daily supplications")
             )
