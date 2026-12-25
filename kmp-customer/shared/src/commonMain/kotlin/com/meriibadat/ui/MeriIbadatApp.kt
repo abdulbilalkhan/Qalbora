@@ -176,6 +176,20 @@ fun MeriIbadatApp() {
         }
     }
 
+    LaunchedEffect(feature, latitude, longitude) {
+        if (feature == "Qibla") runRemote {
+            qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
+        }
+    }
+
+    AppBackHandler(enabled = feature != null || selectedSurah != null || tab != QalboraTab.HOME) {
+        when {
+            selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
+            feature != null -> feature = null
+            else -> tab = QalboraTab.HOME
+        }
+    }
+
     CompositionLocalProvider(LocalLayoutDirection provides if (language == QalboraLanguage.URDU) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(
         colorScheme = lightColorScheme(
@@ -192,28 +206,18 @@ fun MeriIbadatApp() {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     if (tab == QalboraTab.HOME && feature == null && selectedSurah == null) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
-                                Surface(color = Forest, shape = RoundedCornerShape(13.dp)) {
-                                    Text("Q", Modifier.padding(horizontal = 11.dp, vertical = 5.dp), color = Gold, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                            Column(horizontalAlignment = Alignment.End) {
+                                Surface(color = Sage, shape = RoundedCornerShape(14.dp), modifier = Modifier.clickable { languageMenu = true }) {
+                                    Text(language.code.uppercase() + "  ▾", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                                 }
-                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                                    Text("QALBORA", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                                    Text("A companion for your deen", color = Muted, fontSize = 11.sp)
+                                DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+                                    QalboraLanguage.entries.forEach { option ->
+                                        DropdownMenuItem(text = { Text(option.label) }, onClick = { savedLanguage.value = option.code; languageMenu = false })
+                                    }
                                 }
                             }
                         }
-                        Column(horizontalAlignment = Alignment.End) {
-                            Surface(color = Sage, shape = RoundedCornerShape(14.dp), modifier = Modifier.clickable { languageMenu = true }) {
-                                Text(language.code.uppercase() + "  ▾", Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                            }
-                            DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-                                QalboraLanguage.entries.forEach { option -> DropdownMenuItem(text = { Text(option.label) }, onClick = { savedLanguage.value = option.code; languageMenu = false }) }
-                            }
-                            Text("☾", color = Forest, fontSize = 20.sp, modifier = Modifier.padding(top = 7.dp, end = 10.dp))
-                        }
-                    }
                     }
                     if (error != null) {
                         InfoCard("Could not load live data", error ?: "", Blush)
@@ -289,7 +293,7 @@ fun MeriIbadatApp() {
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                         QalboraTab.entries.forEach { item ->
                             val selected = tab == item
                             Column(Modifier.weight(1f).clickable {
@@ -298,9 +302,9 @@ fun MeriIbadatApp() {
                                 if (item == QalboraTab.QURAN) feature = "Al Quran"
                             }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Surface(color = if (selected) Color(0xFFE5F1EA) else Color.Transparent, shape = RoundedCornerShape(14.dp)) {
-                                    Text(item.symbol, Modifier.padding(horizontal = 18.dp, vertical = 7.dp), color = if (selected) Forest else Muted, fontSize = 27.sp)
+                                    Text(item.symbol, Modifier.padding(horizontal = 13.dp, vertical = 7.dp), color = if (selected) Forest else Muted, fontSize = 33.sp)
                                 }
-                                Text(appText(language, item.title), color = if (selected) Forest else Muted, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                Text(appText(language, item.title), color = if (selected) Forest else Muted, fontSize = 12.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
@@ -312,90 +316,63 @@ fun MeriIbadatApp() {
 }
 
 @Composable
-private fun HomeContent(
-    city: String, prayer: LivePrayerTimes?, language: QalboraLanguage, compassAvailable: Boolean,
-    onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit
-) {
+private fun HomeContent(city: String, prayer: LivePrayerTimes?, language: QalboraLanguage, compassAvailable: Boolean, onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit) {
+    val hijriParts = prayer?.hijriDateArabic?.split(" ") ?: emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(17.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("Assalamu Alaikum", color = Muted, fontSize = 13.sp)
-                Text("Make today meaningful.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Surface(color = Color(0xFFEAF4EF), shape = RoundedCornerShape(18.dp)) {
-                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text("⌖", color = Forest, fontSize = 15.sp)
-                        Spacer(Modifier.width(6.dp))
-                        Text(city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Assalamu Alaikum", color = Muted, fontSize = 14.sp)
+            Text("Make today meaningful.", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Surface(color = Sage, shape = RoundedCornerShape(18.dp)) {
+                Row(Modifier.padding(horizontal = 13.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("⌖", color = Forest, fontSize = 17.sp); Spacer(Modifier.width(7.dp))
+                    Text(city, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
-            Surface(color = Color(0xFFEAF4EF), shape = RoundedCornerShape(17.dp)) {
-                Text("☾", Modifier.padding(horizontal = 14.dp, vertical = 12.dp), color = Forest, fontSize = 24.sp)
-            }
         }
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Sage),
-            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
-        ) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 17.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("التاريخ الهجري", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                    Text(prayer?.hijriDateArabic ?: "التاريخ الهجري", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text(prayer?.hijriDate ?: "Hijri date will appear with today's prayer schedule", color = Muted, fontSize = 11.sp)
-                }
-                Text("☾", color = Gold, fontSize = 30.sp)
-            }
-        }
-        Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPrayer), shape = RoundedCornerShape(25.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF087653)),
-            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("TODAY'S PRAYER", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                    Text("VIEW ALL  ›", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                }
-                Text(if (prayer == null) "Prayer times for your location" else prayer.cityLabel, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                if (prayer == null) {
-                    Text("Set your location to see today's Salah schedule.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
-                    Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
-                        Text("Show prayer times", color = Forest, fontWeight = FontWeight.Bold)
+                    if (prayer != null && hijriParts.size >= 3) {
+                        Text(hijriParts.joinToString(" "), color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text("اليوم " + hijriParts[0] + "  •  " + hijriParts[1] + "  •  " + hijriParts[2] + " هـ", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Gregorian  •  " + prayer.dateLabel, color = Muted, fontSize = 11.sp)
+                    } else {
+                        Text("التاريخ الهجري", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("Hijri day, month and year appear with today's prayer schedule.", color = Muted, fontSize = 11.sp)
                     }
-                } else {
-                    Text(prayer.dateLabel, color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
-                    Card(modifier = Modifier.fillMaxWidth().clickable { onFeature("Al Quran") }, shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F2F8))) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                Surface(color = Color(0xFFE5F0EA), shape = RoundedCornerShape(16.dp)) {
-                    Text("۞", Modifier.padding(13.dp), color = Forest, fontSize = 25.sp)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("CONTINUE READING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text("Your Quran journey", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Open the Surah list and continue reciting.", color = Muted, fontSize = 11.sp)
-                }
-                Text("›", color = Forest, fontSize = 25.sp)
+                Text("☾", color = Gold, fontSize = 34.sp, modifier = Modifier.padding(start = 8.dp))
             }
         }
-        Card(modifier = Modifier.fillMaxWidth().clickable { onFeature("Duas & Azkar") }, shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F2F8))) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-                Surface(color = Color(0xFFE5F0EA), shape = RoundedCornerShape(16.dp)) {
-                    Text("🤲", Modifier.padding(13.dp), fontSize = 23.sp)
+        Card(Modifier.fillMaxWidth().clickable(onClick = onPrayer), shape = RoundedCornerShape(25.dp), colors = CardDefaults.cardColors(containerColor = Forest), elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+            Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("TODAY'S PRAYER", color = Color(0xFFCDE9D9), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
+                    Text("VIEW SCHEDULE  ›", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("DAILY REMEMBRANCE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text("A beautiful Dua", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                    Text("Explore supplications for everyday moments.", color = Muted, fontSize = 11.sp)
+                Text(prayer?.cityLabel ?: "Prayer times for your location", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+                if (prayer == null) {
+                    Text("Load today's prayer times for your location.", color = Color.White.copy(alpha = 0.84f), fontSize = 13.sp)
+                    Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) { Text("Show prayer times", color = Forest, fontWeight = FontWeight.Bold) }
+                } else {
+                    Text(prayer.dateLabel, color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+                    NextPrayerCountdown(prayer)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr).forEach { (name, time) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { Text(name, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp); Text(time, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        listOf("Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
+                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) { Text(name, color = Color.White.copy(alpha = 0.72f), fontSize = 11.sp); Text(time, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold) }
+                        }
+                    }
                 }
-                Text("♡", color = Forest, fontSize = 23.sp)
             }
         }
     }
 }
-
 
 @Composable
 private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
@@ -501,9 +478,8 @@ private fun FeatureDetail(
 ) {
     var selectedDua by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Back to Qalbora", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
+        Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
         Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("A calmer space for your daily worship.", color = Muted, fontSize = 12.sp)
         when (feature) {
             "Prayer Times" -> {
                 Card(
@@ -571,34 +547,36 @@ private fun FeatureDetail(
                 InfoCard("Prayer time accuracy", "Calculated prayer start times are estimates, not a Masjid's Jamaat times. Android reminders use inexact system alarms and may be delayed by battery controls. Open Qalbora daily to refresh the schedule; local notifications are not a substitute for a verified local timetable.", Gold)
             }
             "Qibla" -> {
-                Text("Point the arrow toward the Kaaba. Keep your phone flat and rotate slowly until the gold arrow aligns with the Qibla marker.", color = Muted)
+                Text("The compass rotates with your phone. Follow the Kaaba marker and the turn instruction to face Qibla.", color = Muted)
                 qibla?.let { bearing ->
                     if (compassHeading != null) {
                         val relativeBearing = ((bearing - compassHeading + 540.0) % 360.0) - 180.0
                         val cardinal = cardinalDirection(bearing)
+                        val turnText = when {
+                            kotlin.math.abs(relativeBearing) <= 5.0 -> "You are facing Qibla"
+                            relativeBearing > 0.0 -> "Turn right " + kotlin.math.abs(relativeBearing).roundToInt() + "°"
+                            else -> "Turn left " + kotlin.math.abs(relativeBearing).roundToInt() + "°"
+                        }
                         Card(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("QIBLA DIRECTION", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.3.sp)
-                                Text(cardinal, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                                Text("${bearing.roundToInt()}° from true north", color = Forest, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                            Column(Modifier.fillMaxWidth().padding(18.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("QIBLA COMPASS", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.3.sp)
+                                Text(cardinal, color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                                Text(bearing.roundToInt().toString() + "° clockwise from true north", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                                Surface(color = if (kotlin.math.abs(relativeBearing) <= 5.0) Color(0xFFDDF2E4) else Color.White, shape = RoundedCornerShape(16.dp)) {
+                                    Text(turnText, Modifier.padding(horizontal = 18.dp, vertical = 11.dp), color = Forest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                }
                                 QiblaCompassDial(relativeBearing = relativeBearing.toFloat())
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("QIBLA BEARING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                        Text("${bearing.roundToInt()}°", color = Forest, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                                    }
-                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                        Text("PHONE HEADING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                        Text("${compassHeading.roundToInt()}°", color = Forest, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("QIBLA BEARING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(bearing.roundToInt().toString() + "°", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("PHONE HEADING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(compassHeading.roundToInt().toString() + "°", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                                 }
-                                Text("Gold arrow = Qibla • N = true north", color = Muted, fontSize = 11.sp)
-                                Text("For best accuracy, keep the phone flat and away from magnets or metal objects.", color = Muted, fontSize = 11.sp)
+                                Text("The 🕋 marker shows the direction to turn. N / E / S / W are compass directions.", color = Muted, fontSize = 11.sp)
+                                Text("Keep the phone flat. Move away from magnets and metal; calibrate by moving the phone in a figure-eight if the heading jumps.", color = Muted, fontSize = 11.sp)
                             }
                         }
-                    } else InfoCard("Compass unavailable", "This device or platform does not expose a supported compass sensor. The Qibla bearing is still available when loaded.", Gold)
-                } ?: PrimaryAction("Find Qibla direction", onLoadQibla)
-                if (qibla != null) OutlinedButton(onClick = onLoadQibla, modifier = Modifier.fillMaxWidth()) { Text("Refresh bearing") }
+                    } else InfoCard("Compass unavailable", "The Qibla bearing is calculated, but this device or platform does not currently provide a supported live compass heading.", Gold)
+                } ?: InfoCard("Finding Qibla", "Calculating the Qibla bearing for your selected coordinates…", Sage)
+                OutlinedButton(onClick = onLoadQibla, modifier = Modifier.fillMaxWidth()) { Text("Refresh Qibla direction") }
             }
             "Al Quran" -> {
                 Text("Browse the complete Surah index from the live Quran data provider.", color = Muted)
@@ -778,35 +756,39 @@ private fun cardinalDirection(degrees: Double): String {
 
 @Composable
 private fun QiblaCompassDial(relativeBearing: Float) {
+    val markerX = (kotlin.math.sin(relativeBearing * kotlin.math.PI.toFloat() / 180f) * 91f).dp
+    val markerY = (-kotlin.math.cos(relativeBearing * kotlin.math.PI.toFloat() / 180f) * 91f).dp
     Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val center = Offset(size.width / 2f, size.height / 2f)
             val radius = size.minDimension * 0.46f
             drawCircle(color = Color.White, radius = radius, center = center)
-            drawCircle(color = Forest.copy(alpha = 0.24f), radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
-            drawCircle(color = Gold.copy(alpha = 0.5f), radius = radius * 0.78f, center = center, style = Stroke(width = 1.dp.toPx()))
-            for (i in 0 until 36) {
-                val angle = Math.PI * 2.0 * i / 36.0 - Math.PI / 2.0
-                val outer = radius * 0.91f
-                val inner = if (i % 3 == 0) radius * 0.80f else radius * 0.85f
+            drawCircle(color = Forest.copy(alpha = 0.28f), radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
+            drawCircle(color = Gold.copy(alpha = 0.55f), radius = radius * 0.78f, center = center, style = Stroke(width = 1.dp.toPx()))
+            for (i in 0 until 72) {
+                val angle = Math.PI * 2.0 * i / 72.0 - Math.PI / 2.0
+                val outer = radius * 0.93f
+                val inner = if (i % 6 == 0) radius * 0.78f else if (i % 3 == 0) radius * 0.83f else radius * 0.87f
                 val start = Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner)
                 val end = Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer)
-                drawLine(if (i % 3 == 0) Forest else Muted.copy(alpha = 0.5f), start, end, strokeWidth = if (i % 3 == 0) 2.dp.toPx() else 1.dp.toPx())
+                drawLine(if (i % 6 == 0) Forest else Muted.copy(alpha = 0.45f), start, end, strokeWidth = if (i % 6 == 0) 2.dp.toPx() else 1.dp.toPx())
             }
             val angle = Math.PI * relativeBearing / 180.0 - Math.PI / 2.0
-            val tip = Offset(center.x + kotlin.math.cos(angle).toFloat() * radius * 0.72f, center.y + kotlin.math.sin(angle).toFloat() * radius * 0.72f)
-            val baseLeft = Offset(center.x + kotlin.math.cos(angle + 2.55).toFloat() * radius * 0.20f, center.y + kotlin.math.sin(angle + 2.55).toFloat() * radius * 0.20f)
-            val baseRight = Offset(center.x + kotlin.math.cos(angle - 2.55).toFloat() * radius * 0.20f, center.y + kotlin.math.sin(angle - 2.55).toFloat() * radius * 0.20f)
+            val tip = Offset(center.x + kotlin.math.cos(angle).toFloat() * radius * 0.68f, center.y + kotlin.math.sin(angle).toFloat() * radius * 0.68f)
+            val baseLeft = Offset(center.x + kotlin.math.cos(angle + 2.55).toFloat() * radius * 0.18f, center.y + kotlin.math.sin(angle + 2.55).toFloat() * radius * 0.18f)
+            val baseRight = Offset(center.x + kotlin.math.cos(angle - 2.55).toFloat() * radius * 0.18f, center.y + kotlin.math.sin(angle - 2.55).toFloat() * radius * 0.18f)
             val arrow = Path().apply { moveTo(tip.x, tip.y); lineTo(baseLeft.x, baseLeft.y); lineTo(baseRight.x, baseRight.y); close() }
             drawLine(Gold, center, tip, strokeWidth = 5.dp.toPx())
             drawPath(arrow, Gold)
-            drawCircle(Forest, radius = 9.dp.toPx(), center = center)
+            drawCircle(Forest, radius = 8.dp.toPx(), center = center)
         }
-        Column(Modifier.align(Alignment.TopCenter).padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text("N", color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
-            Text("↑", color = Forest, fontSize = 18.sp)
+        Text("N", color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 7.dp))
+        Text("E", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp))
+        Text("S", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp))
+        Text("W", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 7.dp))
+        Surface(color = Gold, shape = RoundedCornerShape(18.dp), shadowElevation = 3.dp, modifier = Modifier.offset(x = markerX, y = markerY)) {
+            Text("🕋", Modifier.padding(horizontal = 6.dp, vertical = 4.dp), fontSize = 17.sp)
         }
-        Text("🕋", fontSize = 23.sp, modifier = Modifier.offset(y = (-88).dp))
     }
 }
 
