@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -40,6 +41,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.meriibadat.audio.QuranAudioPlayer
 import com.meriibadat.network.LivePrayerTimes
 import com.meriibadat.network.NearbyMasjid
 import com.meriibadat.network.QalboraLiveRepository
@@ -310,7 +312,7 @@ private fun HomeContent(
                 Triple("📿", "Tasbih", "Daily remembrance"),
                 Triple("🤲", "Duas & Azkar", "Daily supplications")
             )
-            items.forEachIndexed { index, item ->
+            items.forEachIndexed { index, entry ->
                 item {
                     val tint = listOf(Mint, Blush, Gold, Sage)[index]
                     Card(
@@ -320,11 +322,11 @@ private fun HomeContent(
                     ) {
                         Column(Modifier.fillMaxSize().padding(15.dp), verticalArrangement = Arrangement.SpaceBetween) {
                             Surface(color = Color.White.copy(alpha = .78f), shape = RoundedCornerShape(13.dp)) {
-                                Text(item.first, Modifier.padding(9.dp), fontSize = 21.sp)
+                                Text(entry.first, Modifier.padding(9.dp), fontSize = 21.sp)
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(item.second, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(item.third, color = Muted, fontSize = 11.sp)
+                                Text(entry.second, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(entry.third, color = Muted, fontSize = 11.sp)
                             }
                         }
                     }
@@ -546,14 +548,31 @@ private fun FeatureDetail(
 
 @Composable
 private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: () -> Unit) {
+    val audioPlayer = remember { QuranAudioPlayer() }
+    var audioPlaying by remember { mutableStateOf(false) }
+    DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Surah list", color = Forest, modifier = Modifier.clickable(onClick = onBack))
-        Text("${surah.englishName} • ${surah.arabicName}", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text("${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted)
+        Text("‹  Surah list", color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; onBack() })
+        Text(surah.englishName + " • " + surah.arabicName, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text(surah.ayahCount.toString() + " Ayahs • " + surah.revelationType, color = Muted)
+        if (audioPlayer.supported) {
+            Card(colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
+                Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Listen to this Surah", color = Forest, fontWeight = FontWeight.SemiBold)
+                        Text("Mishary Rashid Alafasy • streamed audio", color = Muted, fontSize = 11.sp)
+                    }
+                    Button(onClick = {
+                        if (audioPlaying) { audioPlayer.pause(); audioPlaying = false }
+                        else { audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/" + surah.number + ".mp3"); audioPlaying = true }
+                    }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if (audioPlaying) "Ⅱ Pause" else "▶ Play") }
+                }
+            }
+        }
         verses.forEach { verse ->
             Card(colors = CardDefaults.cardColors(containerColor = Mint), modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Ayah ${verse.numberInSurah}", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("Ayah " + verse.numberInSurah, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     Text(verse.arabic, color = Ink, fontSize = 25.sp)
                     Text(verse.translation, color = Muted, fontSize = 14.sp)
                 }
@@ -562,7 +581,6 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
         if (verses.isEmpty()) Text("Loading verses…", color = Muted)
     }
 }
-
 @Composable
 private fun MoreContent(onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
