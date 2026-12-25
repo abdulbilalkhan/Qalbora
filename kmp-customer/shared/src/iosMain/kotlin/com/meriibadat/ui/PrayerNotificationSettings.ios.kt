@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
 @Composable
-actual fun PrayerNotificationSettings(prayerTimes: List<Pair<String, String>>, dateLabel: String, cityLabel: String) {
+actual fun PrayerNotificationSettings(prayerTimes: List<Pair<String, String>>, dateLabel: String, cityLabel: String, timeZoneId: String) {
     Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4EF))) {
         Column(Modifier.padding(16.dp)) {
             Text("Prayer notifications", color = Color(0xFF087653))
