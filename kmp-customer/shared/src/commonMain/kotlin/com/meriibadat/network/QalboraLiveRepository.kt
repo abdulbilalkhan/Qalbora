@@ -3,6 +3,7 @@ package com.meriibadat.network
 import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
+import io.ktor.http.URLBuilder
 import io.ktor.client.statement.bodyAsText
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
@@ -39,6 +40,14 @@ data class QuranVerse(
 
 data class LiveQibla(
     val directionDegrees: Double
+)
+
+data class NearbyMasjid(
+    val id: Long,
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val distanceKm: Double
 )
 
 class QalboraLiveRepository(
@@ -141,6 +150,40 @@ class QalboraLiveRepository(
                 time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan"
             )
         }
+    }
+
+    suspend fun nearbyMasjids(latitude: Double, longitude: Double, radiusMeters: Int = 5000): List<NearbyMasjid> {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        require(radiusMeters in 250..20000)
+        val query = """
+            [out:json][timeout:20];
+            (
+              node["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+              way["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+              relation["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+            );
+            out center tags;
+        """.trimIndent()
+        val url = URLBuilder("https://overpass-api.de/api/interpreter").apply {
+            parameters.append("data", query)
+        }.buildString()
+        val response = client.get(url).bodyAsText()
+        val elements = json.parseToJsonElement(response).jsonObject.getValue("elements").jsonArray
+        return elements.mapNotNull { element ->
+            val obj = element.jsonObject
+            val tags = obj["tags"]?.jsonObject ?: return@mapNotNull null
+            val name = tags["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val lat = obj["lat"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: obj["center"]?.jsonObject?.get("lat")?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: return@mapNotNull null
+            val lon = obj["lon"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: obj["center"]?.jsonObject?.get("lon")?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: return@mapNotNull null
+            val id = obj["id"]?.jsonPrimitive?.content?.toLongOrNull() ?: return@mapNotNull null
+            val dLat = (lat - latitude) * 111.0
+            val dLon = (lon - longitude) * 111.0 * kotlin.math.cos(latitude * kotlin.math.PI / 180.0)
+            NearbyMasjid(id, name, lat, lon, kotlin.math.sqrt(dLat * dLat + dLon * dLon))
+        }.sortedBy { it.distanceKm }
     }
 
     fun close() = client.close()
