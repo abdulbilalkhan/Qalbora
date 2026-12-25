@@ -277,9 +277,8 @@ fun MeriIbadatApp() {
                             } }
                         )
                         tab == QalboraTab.HOME -> HomeContent(
-                            city = city, prayer = prayer, language = language, compassAvailable = compassHeading != null,
+                            city = city, prayer = prayer,
                             onPrayer = { feature = "Prayer Times" },
-                            onFeature = { feature = it },
                             onLoadPrayer = { runRemote {
                                 prayer = repository.prayerTimes(
                                     latitude.toDouble(), longitude.toDouble(), method,
@@ -315,8 +314,12 @@ fun MeriIbadatApp() {
     }
 }
 
+private fun arabicIndicDigits(value: String): String = value.map { character ->
+    if (character in '0'..'9') ('٠'.code + (character.code - '0'.code)).toChar() else character
+}.joinToString("")
+
 @Composable
-private fun HomeContent(city: String, prayer: LivePrayerTimes?, language: QalboraLanguage, compassAvailable: Boolean, onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit) {
+private fun HomeContent(city: String, prayer: LivePrayerTimes?, onPrayer: () -> Unit, onLoadPrayer: () -> Unit) {
     val hijriParts = prayer?.hijriDateArabic?.split(" ") ?: emptyList()
     Column(verticalArrangement = Arrangement.spacedBy(17.dp)) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -334,8 +337,8 @@ private fun HomeContent(city: String, prayer: LivePrayerTimes?, language: Qalbor
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text("التاريخ الهجري", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                     if (prayer != null && hijriParts.size >= 3) {
-                        Text(hijriParts.joinToString(" "), color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-                        Text("اليوم " + hijriParts[0] + "  •  " + hijriParts[1] + "  •  " + hijriParts[2] + " هـ", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        Text(arabicIndicDigits(hijriParts[0]) + " " + hijriParts[1], color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                        Text(arabicIndicDigits(hijriParts[2]) + " هـ", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         Text("Gregorian  •  " + prayer.dateLabel, color = Muted, fontSize = 11.sp)
                     } else {
                         Text("التاريخ الهجري", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
