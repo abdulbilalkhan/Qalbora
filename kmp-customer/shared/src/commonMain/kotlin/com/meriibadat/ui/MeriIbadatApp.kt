@@ -583,7 +583,11 @@ private fun FeatureDetail(
                                 Text("Keep the phone flat. Move away from magnets and metal; calibrate by moving the phone in a figure-eight if the heading jumps.", color = Muted, fontSize = 11.sp)
                             }
                         }
-                    } else InfoCard("Compass unavailable", "The Qibla bearing is calculated, but this device or platform does not currently provide a supported live compass heading.", Gold)
+                    } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Qibla is toward " + cardinalDirection(bearing), color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text(bearing.roundToInt().toString() + "° clockwise from true north", color = Forest, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        InfoCard("Live compass unavailable", "This device or platform does not provide a supported live compass heading. Use the displayed true-north bearing with a physical compass.", Gold)
+                    }
                 } ?: InfoCard("Finding Qibla", "Calculating the Qibla bearing for your selected coordinates…", Sage)
                 OutlinedButton(onClick = onLoadQibla, modifier = Modifier.fillMaxWidth()) { Text("Refresh Qibla direction") }
             }
