@@ -1,8 +1,11 @@
 package com.meriibadat.ui
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -51,7 +54,10 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -164,6 +170,12 @@ fun MeriIbadatApp() {
         }
     }
 
+    LaunchedEffect(Unit) {
+        runRemote {
+            prayer = repository.prayerTimes(latitude.toDouble(), longitude.toDouble(), method, if (hanafi) 1 else 0, city)
+        }
+    }
+
     CompositionLocalProvider(LocalLayoutDirection provides if (language == QalboraLanguage.URDU) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(
         colorScheme = lightColorScheme(
@@ -179,6 +191,7 @@ fun MeriIbadatApp() {
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
+                    if (tab == QalboraTab.HOME && feature == null && selectedSurah == null) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
@@ -200,6 +213,7 @@ fun MeriIbadatApp() {
                             }
                             Text("☾", color = Forest, fontSize = 20.sp, modifier = Modifier.padding(top = 7.dp, end = 10.dp))
                         }
+                    }
                     }
                     if (error != null) {
                         InfoCard("Could not load live data", error ?: "", Blush)
@@ -232,7 +246,7 @@ fun MeriIbadatApp() {
                             onLoadQibla = { runRemote {
                                 qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
                             } },
-                            onBack = { feature = null; tab = QalboraTab.HOME },
+                            onBack = { feature = null },
                             surahs = surahs, onLoadSurahs = { runRemote { surahs = repository.surahs() } },
                             onSelectSurah = { s -> runRemote {
                                 selectedSurah = s
@@ -284,9 +298,9 @@ fun MeriIbadatApp() {
                                 if (item == QalboraTab.QURAN) feature = "Al Quran"
                             }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Surface(color = if (selected) Color(0xFFE5F1EA) else Color.Transparent, shape = RoundedCornerShape(14.dp)) {
-                                    Text(item.symbol, Modifier.padding(horizontal = 16.dp, vertical = 5.dp), color = if (selected) Forest else Muted, fontSize = 20.sp)
+                                    Text(item.symbol, Modifier.padding(horizontal = 18.dp, vertical = 7.dp), color = if (selected) Forest else Muted, fontSize = 27.sp)
                                 }
-                                Text(appText(language, item.title), color = if (selected) Forest else Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                                Text(appText(language, item.title), color = if (selected) Forest else Muted, fontSize = 11.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                             }
                         }
                     }
@@ -319,6 +333,22 @@ private fun HomeContent(
                 Text("☾", Modifier.padding(horizontal = 14.dp, vertical = 12.dp), color = Forest, fontSize = 24.sp)
             }
         }
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Sage),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 17.dp, vertical = 14.dp),
+                horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("التاريخ الهجري", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(prayer?.hijriDateArabic ?: "التاريخ الهجري", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(prayer?.hijriDate ?: "Hijri date will appear with today's prayer schedule", color = Muted, fontSize = 11.sp)
+                }
+                Text("☾", color = Gold, fontSize = 30.sp)
+            }
+        }
         Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPrayer), shape = RoundedCornerShape(25.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFF087653)),
             elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
@@ -334,37 +364,8 @@ private fun HomeContent(
                         Text("Show prayer times", color = Forest, fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Text(prayer.dateLabel + "  •  " + prayer.hijriDate, color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
-                            Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(name, color = Color.White.copy(alpha = 0.72f), fontSize = 9.sp)
-                                Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
-                    Text("Calculated prayer schedule • " + prayer.calculationMethod, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp)
-                }
-            }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Your features", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("Explore all  ›", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onFeature("Duas & Azkar") })
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("◈" to "Qibla", "♧" to "Duas", "۞" to "Tasbih", "▤" to "Masjid").forEachIndexed { index, item ->
-                Column(Modifier.weight(1f).clickable {
-                    onFeature(when (index) { 0 -> "Qibla"; 1 -> "Duas & Azkar"; 2 -> "Tasbih"; else -> "Nearby Masjids" })
-                }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Surface(color = Color(0xFFEAF0EE), shape = RoundedCornerShape(18.dp)) {
-                        Text(item.first, Modifier.padding(horizontal = 15.dp, vertical = 13.dp), color = Forest, fontSize = 22.sp)
-                    }
-                    Text(item.second, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-                }
-            }
-        }
-        Card(modifier = Modifier.fillMaxWidth().clickable { onFeature("Al Quran") }, shape = RoundedCornerShape(22.dp),
+                    Text(prayer.dateLabel, color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
+                    Card(modifier = Modifier.fillMaxWidth().clickable { onFeature("Al Quran") }, shape = RoundedCornerShape(22.dp),
             colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F2F8))) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
                 Surface(color = Color(0xFFE5F0EA), shape = RoundedCornerShape(16.dp)) {
@@ -392,11 +393,6 @@ private fun HomeContent(
                 Text("♡", color = Forest, fontSize = 23.sp)
             }
         }
-        Text("Explore Qalbora", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("🌙", "Ramadan", "Sehri and Iftar calendar", Color(0xFFF4EAF2)) { onFeature("Ramadan") }
-        FeatureCard("🧎", "How to Pray", "Salah, Wudu and Janazah", Color(0xFFEAF4EF)) { onFeature("How to Pray") }
-        FeatureCard("🕌", "Nearby Masjids", "Find places around you", Color(0xFFF4EAF2)) { onFeature("Nearby Masjids") }
-        FeatureCard("💚", "Zakat & Giving", "Estimate and giving guidance", Color(0xFFEAF4EF)) { onFeature("Zakat & Giving") }
     }
 }
 
@@ -575,21 +571,34 @@ private fun FeatureDetail(
                 InfoCard("Prayer time accuracy", "Calculated prayer start times are estimates, not a Masjid's Jamaat times. Android reminders use inexact system alarms and may be delayed by battery controls. Open Qalbora daily to refresh the schedule; local notifications are not a substitute for a verified local timetable.", Gold)
             }
             "Qibla" -> {
-                Text("Keep your phone flat and rotate until the live compass needle points to the Qibla.", color = Muted)
+                Text("Point the arrow toward the Kaaba. Keep your phone flat and rotate slowly until the gold arrow aligns with the Qibla marker.", color = Muted)
                 qibla?.let { bearing ->
                     if (compassHeading != null) {
-                        Card(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
-                            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text("LIVE QIBLA COMPASS", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                                Text("🧭", modifier = Modifier.graphicsLayer { rotationZ = (bearing - compassHeading).toFloat() }, fontSize = 88.sp)
-                                Text(bearing.roundToInt().toString() + "°", color = Forest, fontSize = 38.sp, fontWeight = FontWeight.Bold)
-                                Text("Live heading: " + compassHeading.roundToInt() + "° from true north", color = Muted)
-                                Text("Rotate your phone slowly and keep it away from magnets.", color = Muted, fontSize = 11.sp)
+                        val relativeBearing = ((bearing - compassHeading + 540.0) % 360.0) - 180.0
+                        val cardinal = cardinalDirection(bearing)
+                        Card(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(28.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(20.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("QIBLA DIRECTION", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp, letterSpacing = 1.3.sp)
+                                Text(cardinal, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                                Text("${bearing.roundToInt()}° from true north", color = Forest, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                                QiblaCompassDial(relativeBearing = relativeBearing.toFloat())
+                                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("QIBLA BEARING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        Text("${bearing.roundToInt()}°", color = Forest, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                        Text("PHONE HEADING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                        Text("${compassHeading.roundToInt()}°", color = Forest, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                                    }
+                                }
+                                Text("Gold arrow = Qibla • N = true north", color = Muted, fontSize = 11.sp)
+                                Text("For best accuracy, keep the phone flat and away from magnets or metal objects.", color = Muted, fontSize = 11.sp)
                             }
                         }
-                    } else InfoCard("Compass unavailable", "This device or platform does not expose a supported compass sensor. Qibla compass is hidden on unsupported devices.", Gold)
-                } ?: PrimaryAction("Start live Qibla compass", onLoadQibla)
-                if (qibla != null) PrimaryAction("Refresh Qibla bearing", onLoadQibla)
+                    } else InfoCard("Compass unavailable", "This device or platform does not expose a supported compass sensor. The Qibla bearing is still available when loaded.", Gold)
+                } ?: PrimaryAction("Find Qibla direction", onLoadQibla)
+                if (qibla != null) OutlinedButton(onClick = onLoadQibla, modifier = Modifier.fillMaxWidth()) { Text("Refresh bearing") }
             }
             "Al Quran" -> {
                 Text("Browse the complete Surah index from the live Quran data provider.", color = Muted)
@@ -758,6 +767,46 @@ private fun FeatureDetail(
             }
             else -> InfoCard("Coming into the customer workflow", "This module is being connected to its live data and reviewed content source.", Gold)
         }
+    }
+}
+
+private fun cardinalDirection(degrees: Double): String {
+    val directions = listOf("North", "North-Northeast", "Northeast", "East-Northeast", "East", "East-Southeast", "Southeast", "South-Southeast", "South", "South-Southwest", "Southwest", "West-Southwest", "West", "West-Northwest", "Northwest", "North-Northwest")
+    val index = (((degrees % 360.0 + 360.0) % 360.0) / 22.5).toInt() % 16
+    return directions[index]
+}
+
+@Composable
+private fun QiblaCompassDial(relativeBearing: Float) {
+    Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val center = Offset(size.width / 2f, size.height / 2f)
+            val radius = size.minDimension * 0.46f
+            drawCircle(color = Color.White, radius = radius, center = center)
+            drawCircle(color = Forest.copy(alpha = 0.24f), radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
+            drawCircle(color = Gold.copy(alpha = 0.5f), radius = radius * 0.78f, center = center, style = Stroke(width = 1.dp.toPx()))
+            for (i in 0 until 36) {
+                val angle = Math.PI * 2.0 * i / 36.0 - Math.PI / 2.0
+                val outer = radius * 0.91f
+                val inner = if (i % 3 == 0) radius * 0.80f else radius * 0.85f
+                val start = Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner)
+                val end = Offset(center.x + kotlin.math.cos(angle).toFloat() * outer, center.y + kotlin.math.sin(angle).toFloat() * outer)
+                drawLine(if (i % 3 == 0) Forest else Muted.copy(alpha = 0.5f), start, end, strokeWidth = if (i % 3 == 0) 2.dp.toPx() else 1.dp.toPx())
+            }
+            val angle = Math.PI * relativeBearing / 180.0 - Math.PI / 2.0
+            val tip = Offset(center.x + kotlin.math.cos(angle).toFloat() * radius * 0.72f, center.y + kotlin.math.sin(angle).toFloat() * radius * 0.72f)
+            val baseLeft = Offset(center.x + kotlin.math.cos(angle + 2.55).toFloat() * radius * 0.20f, center.y + kotlin.math.sin(angle + 2.55).toFloat() * radius * 0.20f)
+            val baseRight = Offset(center.x + kotlin.math.cos(angle - 2.55).toFloat() * radius * 0.20f, center.y + kotlin.math.sin(angle - 2.55).toFloat() * radius * 0.20f)
+            val arrow = Path().apply { moveTo(tip.x, tip.y); lineTo(baseLeft.x, baseLeft.y); lineTo(baseRight.x, baseRight.y); close() }
+            drawLine(Gold, center, tip, strokeWidth = 5.dp.toPx())
+            drawPath(arrow, Gold)
+            drawCircle(Forest, radius = 9.dp.toPx(), center = center)
+        }
+        Column(Modifier.align(Alignment.TopCenter).padding(top = 18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("N", color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp)
+            Text("↑", color = Forest, fontSize = 18.sp)
+        }
+        Text("🕋", fontSize = 23.sp, modifier = Modifier.offset(y = (-88).dp))
     }
 }
 
