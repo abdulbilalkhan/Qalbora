@@ -20,7 +20,8 @@ data class LivePrayerTimes(
     val asr: String,
     val maghrib: String,
     val isha: String,
-    val calculationMethod: String
+    val calculationMethod: String,
+    val timeZoneId: String = "UTC"
 )
 
 data class SurahSummary(
@@ -77,13 +78,14 @@ class QalboraLiveRepository(
             hijri.getValue("month").jsonObject.getValue("en").jsonPrimitive.content,
             hijri.getValue("year").jsonPrimitive.content
         ).joinToString(" ")
-        val methodName = data.getValue("meta").jsonObject
-            .getValue("method").jsonObject.getValue("name").jsonPrimitive.content
+        val metadata = data.getValue("meta").jsonObject
+        val methodName = metadata.getValue("method").jsonObject.getValue("name").jsonPrimitive.content
+        val timeZoneId = metadata["timezone"]?.jsonPrimitive?.content ?: "UTC"
         fun time(key: String) = timings.getValue(key).jsonPrimitive.content.substringBefore(" ")
         return LivePrayerTimes(
             readable, hijriLabel, cityLabel,
             time("Fajr"), time("Sunrise"), time("Dhuhr"),
-            time("Asr"), time("Maghrib"), time("Isha"), methodName
+            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId
         )
     }
 
@@ -145,11 +147,12 @@ class QalboraLiveRepository(
             val date = data.getValue("date").jsonObject
             val hijri = date.getValue("hijri").jsonObject
             fun time(key: String) = timings.getValue(key).jsonPrimitive.content.substringBefore(" ")
+            val timeZoneId = data["meta"]?.jsonObject?.get("timezone")?.jsonPrimitive?.content ?: "UTC"
             LivePrayerTimes(
                 date.getValue("readable").jsonPrimitive.content,
                 "${hijri.getValue("day").jsonPrimitive.content} ${hijri.getValue("month").jsonObject.getValue("en").jsonPrimitive.content}",
                 "Selected location", time("Fajr"), time("Sunrise"), time("Dhuhr"),
-                time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan"
+                time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan", timeZoneId
             )
         }
     }
