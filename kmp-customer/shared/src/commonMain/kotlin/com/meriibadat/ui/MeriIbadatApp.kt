@@ -185,7 +185,10 @@ fun MeriIbadatApp() {
     AppBackHandler(enabled = feature != null || selectedSurah != null || tab != QalboraTab.HOME) {
         when {
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
-            feature != null -> feature = null
+            feature != null -> {
+                feature = null
+                if (tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN) tab = QalboraTab.HOME
+            }
             else -> tab = QalboraTab.HOME
         }
     }
@@ -250,7 +253,10 @@ fun MeriIbadatApp() {
                             onLoadQibla = { runRemote {
                                 qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
                             } },
-                            onBack = { feature = null },
+                            onBack = {
+                                feature = null
+                                if (tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN) tab = QalboraTab.HOME
+                            },
                             surahs = surahs, onLoadSurahs = { runRemote { surahs = repository.surahs() } },
                             onSelectSurah = { s -> runRemote {
                                 selectedSurah = s
