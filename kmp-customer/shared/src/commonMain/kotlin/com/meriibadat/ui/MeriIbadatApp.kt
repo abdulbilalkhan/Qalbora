@@ -547,7 +547,7 @@ private fun FeatureDetail(
                         Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Masjids around you", color = Forest, fontWeight = FontWeight.Bold)
-                                Text("Open the live OpenStreetMap view centred on your location.", color = Muted, fontSize = 12.sp)
+                                Text("Open a live map search for nearby Masjids around your current location.", color = Muted, fontSize = 12.sp)
                                 PrimaryAction("Open nearby Masjids on map") {
                                     val lat = latitude.toDoubleOrNull() ?: 19.0760
                                     val lon = longitude.toDoubleOrNull() ?: 72.8777
@@ -701,7 +701,7 @@ private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, on
         (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + (if (compassAvailable) listOf("Qibla") else emptyList())).forEach {
             FeatureCard("✦", appText(language, it), "Open feature", Mint) { onFeature(it) }
         }
-        InfoCard("Settings & privacy", "Location is entered manually in this development build. GPS permissions, persistent preferences, secure account settings, notifications and privacy controls require platform integration before release.", Gold)
+        InfoCard("Settings & privacy", "On Android, nearby Masjid search can request your current device location. Language preference is saved. Secure account settings, notifications and remaining privacy controls still need production integration.", Gold)
     }
 }
 
