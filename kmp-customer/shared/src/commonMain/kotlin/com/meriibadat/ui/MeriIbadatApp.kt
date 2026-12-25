@@ -504,7 +504,7 @@ private fun FeatureDetail(
                             Text("TODAY'S PRAYER SCHEDULE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                             Text(it.dateLabel, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                             Text(it.cityLabel + " • Hijri " + it.hijriDate, color = Muted, fontSize = 12.sp)
-                            Divider(color = Forest.copy(alpha = 0.12f))
+                            Surface(Modifier.fillMaxWidth().height(1.dp), color = Forest.copy(alpha = 0.12f)) {}
                             listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) ->
                                 PrayerTimeRow(name, time)
                             }
