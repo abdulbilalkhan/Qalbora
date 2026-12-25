@@ -157,7 +157,7 @@ fun MeriIbadatApp() {
                             onLoadQibla = { runRemote {
                                 qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
                             } },
-                            onBack = { feature = null },
+                            onBack = { feature = null; tab = QalboraTab.HOME },
                             surahs = surahs, onLoadSurahs = { runRemote { surahs = repository.surahs() } },
                             onSelectSurah = { s -> runRemote {
                                 selectedSurah = s
@@ -194,18 +194,9 @@ fun MeriIbadatApp() {
                                 )
                             } }
                         )
-                        tab == QalboraTab.PRAYER -> {
-                            feature = "Prayer Times"
-                            Text("Opening prayer settings…", color = Muted)
-                        }
-                        tab == QalboraTab.QURAN -> {
-                            feature = "Al Quran"
-                            Text("Opening Quran…", color = Muted)
-                        }
-                        tab == QalboraTab.QIBLA -> {
-                            feature = "Qibla"
-                            Text("Opening Qibla…", color = Muted)
-                        }
+                        tab == QalboraTab.PRAYER -> Text("Choose Prayer from the bottom navigation to open prayer settings.", color = Muted)
+                        tab == QalboraTab.QURAN -> Text("Choose Quran from the bottom navigation to browse Surahs.", color = Muted)
+                        tab == QalboraTab.QIBLA -> Text("Choose Qibla from the bottom navigation to calculate its bearing.", color = Muted)
                         else -> MoreContent(onFeature = { feature = it })
                     }
                 }
@@ -343,7 +334,7 @@ private fun FeatureDetail(
                 }
                 Text("Calculation method", color = Forest, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    listOf(1 to "Karachi", 2 to "ISNA", 3 to "Egypt").forEach { (id, label) ->
+                    listOf(1 to "Karachi", 2 to "ISNA", 5 to "Egypt").forEach { (id, label) ->
                         ChoiceChip(label, method == id) { onMethod(id) }
                     }
                 }
