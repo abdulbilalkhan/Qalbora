@@ -10,7 +10,7 @@ kotlin {
 
     android {
         namespace = "com.meriibadat.shared"
-        compileSdk = 37
+        compileSdk { version = release(37) { minorApiLevel = 1 } }
         minSdk = 24
         withHostTest {
             isIncludeAndroidResources = false
@@ -28,6 +28,7 @@ kotlin {
         commonMain.dependencies {
             implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
             implementation("io.ktor:ktor-client-core:3.4.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)

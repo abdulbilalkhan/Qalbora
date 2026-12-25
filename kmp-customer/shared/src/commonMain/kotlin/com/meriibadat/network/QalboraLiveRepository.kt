@@ -1,0 +1,192 @@
+package com.meriibadat.network
+
+import io.ktor.client.HttpClient
+import io.ktor.client.call.body
+import io.ktor.client.request.get
+import io.ktor.http.URLBuilder
+import io.ktor.client.statement.bodyAsText
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+
+data class LivePrayerTimes(
+    val dateLabel: String,
+    val hijriDate: String,
+    val cityLabel: String,
+    val fajr: String,
+    val sunrise: String,
+    val dhuhr: String,
+    val asr: String,
+    val maghrib: String,
+    val isha: String,
+    val calculationMethod: String
+)
+
+data class SurahSummary(
+    val number: Int,
+    val arabicName: String,
+    val englishName: String,
+    val englishMeaning: String,
+    val ayahCount: Int,
+    val revelationType: String
+)
+
+data class QuranVerse(
+    val numberInSurah: Int,
+    val arabic: String,
+    val translation: String
+)
+
+data class LiveQibla(
+    val directionDegrees: Double
+)
+
+data class NearbyMasjid(
+    val id: Long,
+    val name: String,
+    val latitude: Double,
+    val longitude: Double,
+    val distanceKm: Double
+)
+
+class QalboraLiveRepository(
+    private val client: HttpClient = createPlatformHttpClient()
+) {
+    private val json = Json { ignoreUnknownKeys = true }
+
+    suspend fun prayerTimes(
+        latitude: Double,
+        longitude: Double,
+        method: Int = 1,
+        school: Int = 0,
+        cityLabel: String
+    ): LivePrayerTimes {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        val response = client.get(
+            "https://api.aladhan.com/v1/timings?latitude=$latitude&longitude=$longitude&method=$method&school=$school"
+        ).bodyAsText()
+        val root = json.parseToJsonElement(response).jsonObject
+        val data = root.getValue("data").jsonObject
+        val timings = data.getValue("timings").jsonObject
+        val date = data.getValue("date").jsonObject
+        val readable = date.getValue("readable").jsonPrimitive.content
+        val hijri = date.getValue("hijri").jsonObject
+        val hijriLabel = listOf(
+            hijri.getValue("day").jsonPrimitive.content,
+            hijri.getValue("month").jsonObject.getValue("en").jsonPrimitive.content,
+            hijri.getValue("year").jsonPrimitive.content
+        ).joinToString(" ")
+        val methodName = data.getValue("meta").jsonObject
+            .getValue("method").jsonObject.getValue("name").jsonPrimitive.content
+        fun time(key: String) = timings.getValue(key).jsonPrimitive.content.substringBefore(" ")
+        return LivePrayerTimes(
+            readable, hijriLabel, cityLabel,
+            time("Fajr"), time("Sunrise"), time("Dhuhr"),
+            time("Asr"), time("Maghrib"), time("Isha"), methodName
+        )
+    }
+
+    suspend fun surahs(): List<SurahSummary> {
+        val response = client.get("https://api.alquran.cloud/v1/surah").bodyAsText()
+        val data = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
+        return data.map { item ->
+            val obj = item.jsonObject
+            SurahSummary(
+                number = obj.getValue("number").jsonPrimitive.content.toInt(),
+                arabicName = obj.getValue("name").jsonPrimitive.content,
+                englishName = obj.getValue("englishName").jsonPrimitive.content,
+                englishMeaning = obj.getValue("englishNameTranslation").jsonPrimitive.content,
+                ayahCount = obj.getValue("numberOfAyahs").jsonPrimitive.content.toInt(),
+                revelationType = obj.getValue("revelationType").jsonPrimitive.content
+            )
+        }
+    }
+
+    suspend fun surahVerses(number: Int): List<QuranVerse> {
+        require(number in 1..114)
+        val response = client.get(
+            "https://api.alquran.cloud/v1/surah/$number/editions/quran-uthmani,en.sahih"
+        ).bodyAsText()
+        val editions = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
+        val arabicAyahs = editions[0].jsonObject.getValue("ayahs").jsonArray
+        val translatedAyahs = editions[1].jsonObject.getValue("ayahs").jsonArray
+        return arabicAyahs.mapIndexed { index, ayah ->
+            val arabic = ayah.jsonObject.getValue("text").jsonPrimitive.content
+            val translation = translatedAyahs[index].jsonObject.getValue("text").jsonPrimitive.content
+            val numberInSurah = ayah.jsonObject.getValue("numberInSurah").jsonPrimitive.content.toInt()
+            QuranVerse(numberInSurah, arabic, translation)
+        }
+    }
+
+    suspend fun qibla(latitude: Double, longitude: Double): LiveQibla {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        val response = client.get("https://api.aladhan.com/v1/qibla/$latitude/$longitude").bodyAsText()
+        val data = json.parseToJsonElement(response).jsonObject.getValue("data").jsonObject
+        return LiveQibla(data.getValue("direction").jsonPrimitive.content.toDouble())
+    }
+
+    suspend fun ramadanCalendar(
+        latitude: Double,
+        longitude: Double,
+        year: Int,
+        month: Int,
+        method: Int = 1,
+        school: Int = 0
+    ): List<LivePrayerTimes> {
+        require(month in 1..12)
+        val response = client.get(
+            "https://api.aladhan.com/v1/calendar/$year/$month?latitude=$latitude&longitude=$longitude&method=$method&school=$school"
+        ).bodyAsText()
+        val days = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
+        return days.map { item ->
+            val data = item.jsonObject
+            val timings = data.getValue("timings").jsonObject
+            val date = data.getValue("date").jsonObject
+            val hijri = date.getValue("hijri").jsonObject
+            fun time(key: String) = timings.getValue(key).jsonPrimitive.content.substringBefore(" ")
+            LivePrayerTimes(
+                date.getValue("readable").jsonPrimitive.content,
+                "${hijri.getValue("day").jsonPrimitive.content} ${hijri.getValue("month").jsonObject.getValue("en").jsonPrimitive.content}",
+                "Selected location", time("Fajr"), time("Sunrise"), time("Dhuhr"),
+                time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan"
+            )
+        }
+    }
+
+    suspend fun nearbyMasjids(latitude: Double, longitude: Double, radiusMeters: Int = 5000): List<NearbyMasjid> {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        require(radiusMeters in 250..20000)
+        val query = """
+            [out:json][timeout:20];
+            (
+              node["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+              way["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+              relation["amenity"="place_of_worship"]["religion"="muslim"](around:$radiusMeters,$latitude,$longitude);
+            );
+            out center tags;
+        """.trimIndent()
+        val url = URLBuilder("https://overpass-api.de/api/interpreter").apply {
+            parameters.append("data", query)
+        }.buildString()
+        val response = client.get(url).bodyAsText()
+        val elements = json.parseToJsonElement(response).jsonObject.getValue("elements").jsonArray
+        return elements.mapNotNull { element ->
+            val obj = element.jsonObject
+            val tags = obj["tags"]?.jsonObject ?: return@mapNotNull null
+            val name = tags["name"]?.jsonPrimitive?.content ?: return@mapNotNull null
+            val lat = obj["lat"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: obj["center"]?.jsonObject?.get("lat")?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: return@mapNotNull null
+            val lon = obj["lon"]?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: obj["center"]?.jsonObject?.get("lon")?.jsonPrimitive?.content?.toDoubleOrNull()
+                ?: return@mapNotNull null
+            val id = obj["id"]?.jsonPrimitive?.content?.toLongOrNull() ?: return@mapNotNull null
+            val dLat = (lat - latitude) * 111.0
+            val dLon = (lon - longitude) * 111.0 * kotlin.math.cos(latitude * kotlin.math.PI / 180.0)
+            NearbyMasjid(id, name, lat, lon, kotlin.math.sqrt(dLat * dLat + dLon * dLon))
+        }.sortedBy { it.distanceKm }
+    }
+
+    fun close() = client.close()
+}
