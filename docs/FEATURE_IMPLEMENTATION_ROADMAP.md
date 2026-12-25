@@ -1,6 +1,12 @@
 # QALBORA Feature Implementation Roadmap
 
-Status: requirements and acceptance criteria. This document does not claim that the features below are implemented.
+Status: implementation is in progress. The first Android countdown/reminder code has been committed, but it has not yet passed a build or device test.
+
+## Delivery status — 26 December 2026
+- Next-prayer countdown: added to the shared Prayer screen using AlAdhan's location timezone. It counts down to the next of the five obligatory prayer times in the loaded daily schedule.
+- Android prayer notifications: per-prayer switches, Android 13+ notification permission request, local inexact AlarmManager reminders, notification channel, and rescheduling after reboot, clock/time-zone changes, and app replacement.
+- Current limitations: reminders cover the currently loaded day's schedule only; users must refresh the schedule daily. The sound follows the Android notification channel; a selectable Adhan audio recording is not implemented. iOS, desktop and web currently show platform-unavailable notices. Android build and device behavior remain unverified because no CI run is available yet.
+
 
 ## 1. Next-prayer countdown and Adhan notifications
 
