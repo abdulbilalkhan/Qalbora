@@ -80,8 +80,9 @@ class QuranContentRepository(private val store: QuranContentStore, private val r
     suspend fun arabicVerses(chapterId: Int, edition: QuranScriptEdition): List<QuranVerse> {
         val cached = store.getArabicChapter(chapterId, edition)
         if (cached.isNotEmpty()) return cached
-        // Backend must provide this from approved Content Sync snapshot, never ordinary API response.
-        return remote.verses(chapterId, emptyList()).also { store.saveArabicChapter(chapterId, edition, it) }
+        // A normal Content API response must not be turned into an offline copy.
+        // Until the Content Sync adapter is wired, return online data without storing it.
+        return remote.verses(chapterId, emptyList())
     }
     suspend fun translatedVerses(chapterId: Int, translationResourceIds: List<Int>): List<QuranVerse> =
         remote.verses(chapterId, translationResourceIds)
