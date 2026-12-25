@@ -46,7 +46,8 @@ private const val CHANNEL_ID = "qalbora_prayer_times"
 actual fun PrayerNotificationSettings(
     prayerTimes: List<Pair<String, String>>,
     dateLabel: String,
-    cityLabel: String
+    cityLabel: String,
+    timeZoneId: String
 ) {
     val context = LocalContext.current
     val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
@@ -62,7 +63,7 @@ actual fun PrayerNotificationSettings(
     LaunchedEffect(prayerTimes, dateLabel) {
         names.forEachIndexed { index, name ->
             if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let { time ->
-                if (!PrayerReminderScheduler.schedule(context, name, time)) {
+                if (!PrayerReminderScheduler.schedule(context, name, time, timeZoneId)) {
                     values[index] = false
                     prefs.edit().putBoolean("enabled_$name", false).apply()
                 }
@@ -76,7 +77,7 @@ actual fun PrayerNotificationSettings(
         if (granted && index in names.indices) {
             values[index] = true
             prefs.edit().putBoolean("enabled_${names[index]}", true).apply()
-            val scheduled = PrayerReminderScheduler.schedule(context, names[index], prayerTimes.first { it.first == names[index] }.second)
+            val scheduled = PrayerReminderScheduler.schedule(context, names[index], prayerTimes.first { it.first == names[index] }.second, timeZoneId)
             if (!scheduled) {
                 values[index] = false
                 prefs.edit().putBoolean("enabled_${names[index]}", false).apply()
@@ -114,7 +115,7 @@ actual fun PrayerNotificationSettings(
                                 pendingIndex = index
                                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                val scheduled = PrayerReminderScheduler.schedule(context, name, time)
+                                val scheduled = PrayerReminderScheduler.schedule(context, name, time, timeZoneId)
                                 values[index] = scheduled
                                 prefs.edit().putBoolean("enabled_$name", scheduled).apply()
                                 scheduleMessage = if (scheduled) "" else "That prayer time has passed today. Refresh tomorrow's schedule to set its reminder."
@@ -136,16 +137,18 @@ actual fun PrayerNotificationSettings(
 }
 
 internal object PrayerReminderScheduler {
-    fun schedule(context: Context, prayer: String, time: String): Boolean {
+    fun schedule(context: Context, prayer: String, time: String, timeZoneId: String): Boolean {
         val clean = time.trim().substringBefore(" ")
         val parsed = runCatching { java.time.LocalTime.parse(clean) }.getOrNull() ?: return false
-        val now = java.time.ZonedDateTime.now()
-        val trigger = now.toLocalDate().atTime(parsed).atZone(now.zone)
+        val zone = runCatching { java.time.ZoneId.of(timeZoneId) }.getOrElse { java.time.ZoneId.systemDefault() }
+        val now = java.time.ZonedDateTime.now(zone)
+        val trigger = now.toLocalDate().atTime(parsed).atZone(zone)
         if (!trigger.isAfter(now)) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit()
             .putString("time_$prayer", clean)
             .putString("scheduled_date", now.toLocalDate().toString())
+            .putString("scheduled_timezone", zone.id)
             .apply()
         ensureChannel(context)
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
@@ -175,10 +178,12 @@ internal object PrayerReminderScheduler {
 
     fun rescheduleSaved(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (prefs.getString("scheduled_date", null) != LocalDate.now().toString()) return
+        val zone = runCatching { java.time.ZoneId.of(prefs.getString("scheduled_timezone", null) ?: "UTC") }
+            .getOrElse { java.time.ZoneId.systemDefault() }
+        if (prefs.getString("scheduled_date", null) != LocalDate.now(zone).toString()) return
         listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { name ->
             if (prefs.getBoolean("enabled_$name", false)) {
-                prefs.getString("time_$name", null)?.let { schedule(context, name, it) }
+                prefs.getString("time_$name", null)?.let { schedule(context, name, it, zone.id) }
             }
         }
     }
