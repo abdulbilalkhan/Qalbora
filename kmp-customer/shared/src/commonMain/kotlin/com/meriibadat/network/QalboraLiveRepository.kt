@@ -59,11 +59,12 @@ class QalboraLiveRepository(
         latitude: Double,
         longitude: Double,
         method: Int = 1,
+        school: Int = 0,
         cityLabel: String
     ): LivePrayerTimes {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         val response = client.get(
-            "https://api.aladhan.com/v1/timings?latitude=$latitude&longitude=$longitude&method=$method"
+            "https://api.aladhan.com/v1/timings?latitude=$latitude&longitude=$longitude&method=$method&school=$school"
         ).bodyAsText()
         val root = json.parseToJsonElement(response).jsonObject
         val data = root.getValue("data").jsonObject
@@ -130,11 +131,12 @@ class QalboraLiveRepository(
         longitude: Double,
         year: Int,
         month: Int,
-        method: Int = 1
+        method: Int = 1,
+        school: Int = 0
     ): List<LivePrayerTimes> {
         require(month in 1..12)
         val response = client.get(
-            "https://api.aladhan.com/v1/calendar/$year/$month?latitude=$latitude&longitude=$longitude&method=$method"
+            "https://api.aladhan.com/v1/calendar/$year/$month?latitude=$latitude&longitude=$longitude&method=$method&school=$school"
         ).bodyAsText()
         val days = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
         return days.map { item ->
