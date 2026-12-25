@@ -206,8 +206,23 @@ private fun IbaadaatScreen(onSection: (String) -> Unit, onNavigate: (String) -> 
 @Composable
 private fun QiblaScreen() {
     Text("Qibla", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-    Text("Find the direction of the Kaaba from your current location.", color = MutedInk, fontSize = 13.sp)
-    PlatformQiblaContent()
+    Text("Face the direction of the Kaaba.", color = MutedInk, fontSize = 13.sp)
+    Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("🕋", fontSize = 30.sp); Text("QIBLA COMPASS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Surface(color = WarmWhite, shape = RoundedCornerShape(120.dp)) {
+                Column(Modifier.padding(28.dp).size(190.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween) {
+                    Text("N", color = Forest, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("◉", color = AntiqueGold, fontSize = 76.sp)
+                    Text("S", color = MutedInk, fontSize = 13.sp)
+                }
+            }
+            Text("Live compass integration pending", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text("Location permission and device heading will be required to calculate and display the live Qibla direction.", color = MutedInk, fontSize = 12.sp)
+        }
+    }
 }
 
 @Composable
