@@ -21,7 +21,8 @@ data class LivePrayerTimes(
     val maghrib: String,
     val isha: String,
     val calculationMethod: String,
-    val timeZoneId: String = "UTC"
+    val timeZoneId: String = "UTC",
+    val hijriDateArabic: String = hijriDate
 )
 
 data class SurahSummary(
@@ -73,11 +74,11 @@ class QalboraLiveRepository(
         val date = data.getValue("date").jsonObject
         val readable = date.getValue("readable").jsonPrimitive.content
         val hijri = date.getValue("hijri").jsonObject
-        val hijriLabel = listOf(
-            hijri.getValue("day").jsonPrimitive.content,
-            hijri.getValue("month").jsonObject.getValue("en").jsonPrimitive.content,
-            hijri.getValue("year").jsonPrimitive.content
-        ).joinToString(" ")
+        val hijriDay = hijri.getValue("day").jsonPrimitive.content
+        val hijriYear = hijri.getValue("year").jsonPrimitive.content
+        val hijriMonth = hijri.getValue("month").jsonObject
+        val hijriLabel = listOf(hijriDay, hijriMonth.getValue("en").jsonPrimitive.content, hijriYear).joinToString(" ")
+        val hijriLabelArabic = listOf(hijriDay, hijriMonth.getValue("ar").jsonPrimitive.content, hijriYear).joinToString(" ")
         val metadata = data.getValue("meta").jsonObject
         val methodName = metadata.getValue("method").jsonObject.getValue("name").jsonPrimitive.content
         val timeZoneId = metadata["timezone"]?.jsonPrimitive?.content ?: "UTC"
@@ -85,7 +86,7 @@ class QalboraLiveRepository(
         return LivePrayerTimes(
             readable, hijriLabel, cityLabel,
             time("Fajr"), time("Sunrise"), time("Dhuhr"),
-            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId
+            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId, hijriLabelArabic
         )
     }
 
@@ -148,11 +149,15 @@ class QalboraLiveRepository(
             val hijri = date.getValue("hijri").jsonObject
             fun time(key: String) = timings.getValue(key).jsonPrimitive.content.substringBefore(" ")
             val timeZoneId = data["meta"]?.jsonObject?.get("timezone")?.jsonPrimitive?.content ?: "UTC"
+            val hijriDay = hijri.getValue("day").jsonPrimitive.content
+            val hijriMonth = hijri.getValue("month").jsonObject
+            val hijriYear = hijri.getValue("year").jsonPrimitive.content
             LivePrayerTimes(
                 date.getValue("readable").jsonPrimitive.content,
-                "${hijri.getValue("day").jsonPrimitive.content} ${hijri.getValue("month").jsonObject.getValue("en").jsonPrimitive.content}",
+                "$hijriDay ${hijriMonth.getValue("en").jsonPrimitive.content} $hijriYear",
                 "Selected location", time("Fajr"), time("Sunrise"), time("Dhuhr"),
-                time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan", timeZoneId
+                time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan", timeZoneId,
+                "$hijriDay ${hijriMonth.getValue("ar").jsonPrimitive.content} $hijriYear"
             )
         }
     }
