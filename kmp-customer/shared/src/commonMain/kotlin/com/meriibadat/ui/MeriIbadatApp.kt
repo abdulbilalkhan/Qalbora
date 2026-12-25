@@ -61,14 +61,14 @@ import com.meriibadat.network.SurahSummary
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val Forest = Color(0xFF174C3C)
-private val Sage = Color(0xFFE9F1E8)
-private val Mint = Color(0xFFEAF4EC)
+private val Forest = Color(0xFF087653)
+private val Sage = Color(0xFFEAF4EF)
+private val Mint = Color(0xFFF8F2F8)
 private val Gold = Color(0xFFD5B46B)
 private val Blush = Color(0xFFF4E2E5)
-private val WarmWhite = Color(0xFFFAF8F2)
-private val Ink = Color(0xFF26352B)
-private val Muted = Color(0xFF657267)
+private val WarmWhite = Color(0xFFFFFFFF)
+private val Ink = Color(0xFF1D2B25)
+private val Muted = Color(0xFF68766F)
 private val Rose = Color(0xFFC98291)
 
 private enum class QalboraLanguage(val code: String, val label: String) { ENGLISH("en", "English"), HINDI("hi", "हिन्दी"), URDU("ur", "اردو") }
@@ -748,7 +748,7 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
             Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F3ED)), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("AYAH " + verse.numberInSurah, color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text(verse.arabic, color = Ink, fontSize = 25.sp)
+                    Text(verse.arabic, modifier = Modifier.fillMaxWidth(), color = Ink, fontSize = 28.sp)
                     Text(verse.translation, color = Muted, fontSize = 14.sp)
                 }
             }
@@ -759,30 +759,30 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
 @Composable
 private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text("Explore Qalbora", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-            Text("A thoughtful collection for your daily worship.", color = Muted, fontSize = 13.sp)
+            Text("Your everyday tools for worship and remembrance.", color = Muted, fontSize = 13.sp)
         }
         Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = Forest)) {
-            Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-                Text("YOUR FAITH, EVERY DAY", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                Text("Make space for what matters.", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("YOUR FAITH, EVERY DAY", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("A little closer, every day.", color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text("Prayer • Quran • Remembrance • Giving", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
             }
         }
         Text("WORSHIP & REMEMBRANCE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        FeatureCard("📿", appText(language, "Tasbih"), "Keep count of your dhikr", Mint) { onFeature("Tasbih") }
-        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Color(0xFFF3E8E5)) { onFeature("Duas & Azkar") }
-        FeatureCard("📖", appText(language, "Al Quran"), "Read and listen to the Quran", Sage) { onFeature("Al Quran") }
-        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Color(0xFFF4EBD8)) { onFeature("How to Pray") }
-        Text("PLACES & SEASONS", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Mint) { onFeature("Nearby Masjids") }
-        FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Color(0xFFF3E8E5)) { onFeature("Ramadan") }
-        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Sage) { onFeature("Qibla") }
+        FeatureCard("📿", appText(language, "Tasbih"), "Keep count of your dhikr", Color(0xFFF8F2F8)) { onFeature("Tasbih") }
+        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Sage) { onFeature("Duas & Azkar") }
+        FeatureCard("📖", appText(language, "Al Quran"), "Read and listen to the Quran", Color(0xFFF8F2F8)) { onFeature("Al Quran") }
+        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Sage) { onFeature("How to Pray") }
+        Text("PLACES & ISLAMIC CALENDAR", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+        FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Color(0xFFF8F2F8)) { onFeature("Nearby Masjids") }
+        FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
+        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Color(0xFFF8F2F8)) { onFeature("Qibla") }
         Text("GIVING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-        FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Color(0xFFF4EBD8)) { onFeature("Zakat & Giving") }
-        InfoCard("Settings & privacy", "Your language preference is saved. Account sign-in, cloud sync, prayer reminders, notification controls and full privacy settings are still part of the production integration.", Gold)
+        FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
+        InfoCard("Settings & privacy", "Language preference is saved. Account sign-in, cloud sync, prayer reminders and full privacy controls remain part of the production integration.", Color(0xFFFFF3D9))
     }
 }
 
