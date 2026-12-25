@@ -585,6 +585,13 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
     val audioPlayer = remember { QuranAudioPlayer() }
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
+    var selectedQari by remember { mutableStateOf("ar.alafasy") }
+    var qariMenu by remember { mutableStateOf(false) }
+    val qaris = listOf(
+        "Mishary Rashid Alafasy" to "ar.alafasy",
+        "Abdurrahman As-Sudais" to "ar.abdurrahmaansudais",
+        "Maher Al-Muaiqly" to "ar.mahermuaiqly"
+    )
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹  Surah list", color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() })
@@ -595,13 +602,28 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text("Listen to this Surah", color = Forest, fontWeight = FontWeight.SemiBold)
-                        Text("Mishary Rashid Alafasy • streamed audio", color = Muted, fontSize = 11.sp)
+                        Text(qaris.first { it.second == selectedQari }.first + " • streamed audio", color = Muted, fontSize = 11.sp)
+                        OutlinedButton(onClick = { qariMenu = true }) { Text("Choose Qari ▾") }
+                        DropdownMenu(expanded = qariMenu, onDismissRequest = { qariMenu = false }) {
+                            qaris.forEach { qari ->
+                                DropdownMenuItem(text = { Text(qari.first) }, onClick = {
+                                    selectedQari = qari.second
+                                    qariMenu = false
+                                    audioPlayer.release()
+                                    audioStarted = false
+                                    audioPlaying = false
+                                })
+                            }
+                        }
                     }
                     Button(onClick = {
                         if (audioPlaying) { audioPlayer.pause(); audioPlaying = false }
                         else {
                             if (audioStarted) audioPlayer.resume()
-                            else { audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/" + surah.number + ".mp3"); audioStarted = true }
+                            else {
+                                audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3")
+                                audioStarted = true
+                            }
                             audioPlaying = true
                         }
                     }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if (audioPlaying) "Ⅱ Pause" else "▶ Play") }
