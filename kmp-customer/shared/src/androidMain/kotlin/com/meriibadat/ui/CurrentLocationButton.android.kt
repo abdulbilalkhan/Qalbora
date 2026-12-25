@@ -31,7 +31,7 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
         } else {
             val manager = context.getSystemService(LocationManager::class.java)
             val provider = when {
-                manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
+                fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
                 manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
                 else -> null
             }
