@@ -58,7 +58,14 @@ actual fun PrayerNotificationSettings(
     }
     var pendingIndex by remember { mutableIntStateOf(-1) }
     var permissionDenied by remember { androidx.compose.runtime.mutableStateOf(false) }
-    LaunchedEffect(prayerTimes, dateLabel) {\n        names.forEachIndexed { index, name ->\n            if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let {\n                PrayerReminderScheduler.schedule(context, name, it)\n            }\n        }\n    }\n    val permissionLauncher = rememberLauncherForActivityResult(
+    LaunchedEffect(prayerTimes, dateLabel) {
+        names.forEachIndexed { index, name ->
+            if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let {
+                PrayerReminderScheduler.schedule(context, name, it)
+            }
+        }
+    }
+    val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         val index = pendingIndex
