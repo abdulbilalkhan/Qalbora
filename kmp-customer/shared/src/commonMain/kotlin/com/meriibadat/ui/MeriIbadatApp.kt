@@ -89,7 +89,9 @@ private fun appText(language: QalboraLanguage, key: String): String {
         "Read & listen" to listOf("Read & listen", "पढ़ें और सुनें", "پڑھیں اور سنیں"),
         "Find places nearby" to listOf("Find places nearby", "पास की जगहें खोजें", "قریبی مقامات تلاش کریں"),
         "Daily remembrance" to listOf("Daily remembrance", "रोज़ाना ज़िक्र", "روزانہ ذکر"),
-        "Daily supplications" to listOf("Daily supplications", "रोज़ाना की दुआएँ", "روزانہ کی دعائیں")
+        "Daily supplications" to listOf("Daily supplications", "रोज़ाना की दुआएँ", "روزانہ کی دعائیں"),
+        "Surah list" to listOf("Surah list", "सूरह सूची", "سورتوں کی فہرست"),
+        "Listen to this Surah" to listOf("Listen to this Surah", "इस सूरह को सुनें", "اس سورت کو سنیں")
     )
     val index = when(language) { QalboraLanguage.ENGLISH -> 0; QalboraLanguage.HINDI -> 1; QalboraLanguage.URDU -> 2 }
     return table[key]?.get(index) ?: key
@@ -99,7 +101,8 @@ private fun appText(language: QalboraLanguage, key: String): String {
 fun MeriIbadatApp() {
     val repository = remember { QalboraLiveRepository() }
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
-    var language by remember { mutableStateOf(QalboraLanguage.ENGLISH) }
+    val savedLanguage = rememberPreferredLanguage()
+    val language = QalboraLanguage.entries.firstOrNull { it.code == savedLanguage.value } ?: QalboraLanguage.ENGLISH
     var languageMenu by remember { mutableStateOf(false) }
     var feature by remember { mutableStateOf<String?>(null) }
     var latitude by remember { mutableStateOf("19.0760") }
@@ -163,7 +166,7 @@ fun MeriIbadatApp() {
                                 Text(language.code.uppercase() + "  ▾", Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
                             }
                             DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-                                QalboraLanguage.entries.forEach { option -> DropdownMenuItem(text = { Text(option.label) }, onClick = { language = option; languageMenu = false }) }
+                                QalboraLanguage.entries.forEach { option -> DropdownMenuItem(text = { Text(option.label) }, onClick = { savedLanguage.value = option.code; languageMenu = false }) }
                             }
                             Text("☾", color = Forest, fontSize = 20.sp, modifier = Modifier.padding(top = 7.dp, end = 10.dp))
                         }
@@ -177,7 +180,7 @@ fun MeriIbadatApp() {
                     }
                     when {
                         selectedSurah != null -> QuranReader(
-                            surah = selectedSurah!!, verses = verses,
+                            surah = selectedSurah!!, verses = verses, language = language,
                             onBack = { selectedSurah = null; verses = emptyList() }
                         )
                         feature != null -> FeatureDetail(
@@ -621,7 +624,7 @@ private fun FeatureDetail(
 }
 
 @Composable
-private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: () -> Unit) {
+private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language: QalboraLanguage, onBack: () -> Unit) {
     val audioPlayer = remember { QuranAudioPlayer() }
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
@@ -634,14 +637,14 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
     )
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Surah list", color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() })
+        Text("‹  " + appText(language, "Surah list"), color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() })
         Text(surah.englishName + " • " + surah.arabicName, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(surah.ayahCount.toString() + " Ayahs • " + surah.revelationType, color = Muted)
         if (audioPlayer.supported) {
             Card(colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
-                        Text("Listen to this Surah", color = Forest, fontWeight = FontWeight.SemiBold)
+                        Text(appText(language, "Listen to this Surah"), color = Forest, fontWeight = FontWeight.SemiBold)
                         Text(qaris.first { it.second == selectedQari }.first + " • streamed audio", color = Muted, fontSize = 11.sp)
                         OutlinedButton(onClick = { qariMenu = true }) { Text("Choose Qari ▾") }
                         DropdownMenu(expanded = qariMenu, onDismissRequest = { qariMenu = false }) {
