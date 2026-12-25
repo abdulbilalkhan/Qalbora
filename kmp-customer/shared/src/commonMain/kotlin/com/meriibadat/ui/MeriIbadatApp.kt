@@ -1,6 +1,5 @@
 package com.meriibadat.ui
 
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,275 +15,545 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.meriibadat.design.MeriIbadatPalette
+import com.meriibadat.network.LivePrayerTimes
+import com.meriibadat.network.NearbyMasjid
+import com.meriibadat.network.QalboraLiveRepository
+import com.meriibadat.network.QuranVerse
+import com.meriibadat.network.SurahSummary
+import kotlinx.coroutines.launch
+import kotlin.math.roundToInt
 
+private val Forest = Color(0xFF315B43)
 private val Sage = Color(0xFFDCEBDD)
 private val Mint = Color(0xFFEAF4EC)
-private val Forest = Color(0xFF315B43)
 private val Gold = Color(0xFFF3E4B7)
-private val AntiqueGold = Color(0xFFB18A3B)
 private val Blush = Color(0xFFF6E1E6)
-private val Rose = Color(0xFFC98291)
 private val WarmWhite = Color(0xFFFFFCF7)
 private val Ink = Color(0xFF26352B)
-private val MutedInk = Color(0xFF657267)
+private val Muted = Color(0xFF657267)
+private val Rose = Color(0xFFC98291)
 
-@Composable
-private fun QalboraBrandMark(modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        val unit = size.minDimension
-        val center = Offset(size.width / 2f, size.height / 2f)
-        drawCircle(color = Forest, radius = unit * 0.48f, center = center)
-        drawCircle(color = Gold, radius = unit * 0.30f, center = Offset(center.x - unit * 0.055f, center.y + unit * 0.015f))
-        drawCircle(color = Forest, radius = unit * 0.30f, center = Offset(center.x + unit * 0.085f, center.y - unit * 0.075f))
-        val star = Path().apply {
-            moveTo(center.x + unit * 0.23f, center.y - unit * 0.39f)
-            lineTo(center.x + unit * 0.275f, center.y - unit * 0.285f)
-            lineTo(center.x + unit * 0.39f, center.y - unit * 0.275f)
-            lineTo(center.x + unit * 0.305f, center.y - unit * 0.20f)
-            lineTo(center.x + unit * 0.33f, center.y - unit * 0.085f)
-            lineTo(center.x + unit * 0.23f, center.y - unit * 0.145f)
-            lineTo(center.x + unit * 0.13f, center.y - unit * 0.085f)
-            lineTo(center.x + unit * 0.155f, center.y - unit * 0.20f)
-            lineTo(center.x + unit * 0.07f, center.y - unit * 0.275f)
-            lineTo(center.x + unit * 0.185f, center.y - unit * 0.285f)
-            close()
-        }
-        drawPath(path = star, color = Gold)
-    }
+private enum class QalboraTab(val title: String, val symbol: String) {
+    HOME("Home", "⌂"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"),
+    QIBLA("Qibla", "⌖"), MORE("More", "☰")
 }
 
 @Composable
 fun MeriIbadatApp() {
+    val repository = remember { QalboraLiveRepository() }
+    var tab by remember { mutableStateOf(QalboraTab.HOME) }
+    var feature by remember { mutableStateOf<String?>(null) }
+    var latitude by remember { mutableStateOf("19.0760") }
+    var longitude by remember { mutableStateOf("72.8777") }
+    var city by remember { mutableStateOf("Mumbai, India") }
+    var method by remember { mutableIntStateOf(1) }
+    var hanafi by remember { mutableStateOf(true) }
+    var prayer by remember { mutableStateOf<LivePrayerTimes?>(null) }
+    var qibla by remember { mutableStateOf<Double?>(null) }
+    var surahs by remember { mutableStateOf<List<SurahSummary>>(emptyList()) }
+    var verses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
+    var selectedSurah by remember { mutableStateOf<SurahSummary?>(null) }
+    var masjids by remember { mutableStateOf<List<NearbyMasjid>>(emptyList()) }
+    var ramadanRows by remember { mutableStateOf<List<LivePrayerTimes>>(emptyList()) }
+    var ramadanMonth by remember { mutableStateOf("3") }
+    var ramadanYear by remember { mutableStateOf("2027") }
+    var tasbihCount by remember { mutableIntStateOf(0) }
+    var tasbihTarget by remember { mutableIntStateOf(100) }
+    var dhikr by remember { mutableStateOf("SubhanAllah") }
+    var assets by remember { mutableStateOf("0") }
+    var liabilities by remember { mutableStateOf("0") }
+    var nisab by remember { mutableStateOf("0") }
+    var zakatResult by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+
+    fun runRemote(block: suspend () -> Unit) {
+        scope.launch {
+            loading = true
+            error = null
+            try { block() } catch (e: Exception) {
+                error = e.message ?: "Unable to load data. Check your connection and try again."
+            } finally { loading = false }
+        }
+    }
+
     MaterialTheme(
         colorScheme = lightColorScheme(
-            primary = Forest,
-            onPrimary = Color.White,
-            secondary = AntiqueGold,
-            onSecondary = Ink,
-            tertiary = Rose,
-            onTertiary = Ink,
-            background = WarmWhite,
-            onBackground = Ink,
-            surface = WarmWhite,
-            onSurface = Ink
+            primary = Forest, onPrimary = Color.White, secondary = Gold,
+            tertiary = Rose, background = WarmWhite, surface = WarmWhite,
+            onSurface = Ink, onBackground = Ink
         )
     ) {
-        Surface(modifier = Modifier.fillMaxSize(), color = WarmWhite) {
-            CustomerHomeScreen()
-        }
-    }
-}
-
-@Composable
-private fun CustomerHomeScreen() {
-    var selectedSection by remember { mutableStateOf<String?>(null) }
-    selectedSection?.let { section ->
-        SectionDetailScreen(section = section, onBack = { selectedSection = null })
-        return
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WarmWhite)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Assalamu Alaikum", color = Forest, fontSize = 14.sp)
-                Text(
-                    "QALBORA",
-                    color = Ink,
-                    fontSize = 29.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text("Connect With Your Faith.", color = MutedInk, fontSize = 14.sp)
-            }
-            Surface(color = Gold, shape = RoundedCornerShape(20.dp)) {
-                QalboraBrandMark(Modifier.padding(9.dp).size(48.dp))
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Sage)
-        ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("TODAY'S PRAYER TIMES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Set your location", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Prayer times will be shown after location and calculation preferences are configured.",
-                    color = MutedInk,
-                    fontSize = 14.sp
-                )
-                Text("Calculation + verified Masjid timetable supported", color = Forest, fontSize = 12.sp)
-            }
-        }
-
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Your daily essentials", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(8.dp))
-            Text("✦", color = AntiqueGold, fontSize = 17.sp)
-        }
-
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FeatureCard("📖", "Al Quran", "Read, listen and continue your recitation", Mint)
-            FeatureCard("🧭", "Qibla", "Find the direction of the Kaaba", Blush)
-            FeatureCard("📿", "Tasbih", "Keep your daily dhikr close", Gold)
-            FeatureCard("🕌", "Nearby Masjids", "Discover verified local prayer schedules", Sage)
-            FeatureCard("🌙", "Ramadan", "Sehri, Iftar and fasting calendar", Blush)
-            FeatureCard("🤲", "Duas & Azkar", "Daily supplications for everyday life", Mint, onClick = { selectedSection = "duas" })
-            FeatureCard("🕌", "How to Pray", "Salah steps and Fard, Sunnah and Nafl rakats", Sage, onClick = { selectedSection = "prayer" })
-            FeatureCard("💚", "Zakat & Giving", "Zakat, Fitra, Sadaqah and trusted causes", Gold, onClick = { selectedSection = "giving" })
-        }
-
-        Text(
-            "Thoughtfully designed with soft sage, warm gold and blush accents.",
-            color = MutedInk,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-        )
-    }
-}
-
-@Composable
-private fun FeatureCard(
-    icon: String,
-    title: String,
-    subtitle: String,
-    background: Color,
-    onClick: () -> Unit = {}
-) {
-    Card(
-        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = background)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Surface(color = Color.White.copy(alpha = 0.72f), shape = RoundedCornerShape(14.dp)) {
-                Text(icon, modifier = Modifier.padding(12.dp), fontSize = 22.sp)
-            }
-            Spacer(Modifier.width(14.dp))
-            Column {
-                Text(title, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(3.dp))
-                Text(subtitle, color = MutedInk, fontSize = 12.sp)
-            }
-        }
-    }
-}
-
-
-@Composable
-private fun SectionDetailScreen(section: String, onBack: () -> Unit) {
-    var selectedSchool by remember { mutableStateOf<String?>(null) }
-    Column(
-        modifier = Modifier.fillMaxSize().background(WarmWhite)
-            .verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
-    ) {
-        Text("‹  Back", color = Forest, fontSize = 16.sp,
-            modifier = Modifier.clickable(onClick = onBack).padding(vertical = 8.dp))
-        when (section) {
-            "duas" -> {
-                Text("Duas & Azkar", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text("A daily supplication library, organized by the moments of your day.", color = MutedInk)
-                val categories = listOf(
-                    "After every salah", "After Fajr", "After Dhuhr", "After Asr", "After Maghrib", "After Isha", "Janazah supplications", "Before eating", "After eating",
-                    "Before drinking", "After drinking", "Before sleeping", "After waking",
-                    "Before wudu", "After wudu", "Entering the toilet", "Leaving the toilet",
-                    "Entering home", "Leaving home", "Entering the masjid", "Leaving the masjid",
-                    "Morning adhkar", "Evening adhkar", "Travel duas", "Dressing",
-                    "Sneezing", "Illness and healing", "Rain", "For parents and family",
-                    "Distress and anxiety"
-                )
-                categories.forEach { CategoryRow(it, "Arabic • transliteration • translation • source") }
-                Text("Religious text will be published only after source, authenticity, translation and licensing review.", color = MutedInk, fontSize = 12.sp)
-            }
-            "prayer" -> {
-                Text("How to Pray", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text("Daily obligatory Fard rakats", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                listOf("Fajr" to "2 Fard", "Dhuhr" to "4 Fard", "Asr" to "4 Fard", "Maghrib" to "3 Fard", "Isha" to "4 Fard").forEach { CategoryRow(it.first, it.second) }
-                Text("Select your madhhab", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf("Hanafi", "Shafi", "Maliki", "Hanbali").forEach { school ->
-                        Surface(
-                            modifier = Modifier.clickable { selectedSchool = school },
-                            color = if (selectedSchool == school) Sage else Mint,
-                            shape = RoundedCornerShape(12.dp)
+        Surface(Modifier.fillMaxSize(), color = WarmWhite) {
+            Column(Modifier.fillMaxSize()) {
+                Column(
+                    Modifier.weight(1f).verticalScroll(rememberScrollState())
+                        .padding(horizontal = 18.dp, vertical = 18.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Assalamu Alaikum", color = Forest, fontSize = 13.sp)
+                            Text("QALBORA", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                            Text("Connect With Your Faith.", color = Muted, fontSize = 13.sp)
+                        }
+                        Surface(color = Gold, shape = RoundedCornerShape(18.dp)) {
+                            Text("☾", Modifier.padding(15.dp), color = Forest, fontSize = 28.sp)
+                        }
+                    }
+                    if (error != null) {
+                        InfoCard("Could not load live data", error ?: "", Blush)
+                    }
+                    if (loading) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                        Text("Loading live data…", color = Muted, fontSize = 13.sp)
+                    }
+                    when {
+                        selectedSurah != null -> QuranReader(
+                            surah = selectedSurah!!, verses = verses,
+                            onBack = { selectedSurah = null; verses = emptyList() }
+                        )
+                        feature != null -> FeatureDetail(
+                            feature = feature!!,
+                            latitude = latitude, onLatitude = { latitude = it },
+                            longitude = longitude, onLongitude = { longitude = it },
+                            city = city, onCity = { city = it },
+                            method = method, onMethod = { method = it },
+                            hanafi = hanafi, onHanafi = { hanafi = it },
+                            prayer = prayer,
+                            onLoadPrayer = { runRemote {
+                                prayer = repository.prayerTimes(
+                                    latitude.toDouble(), longitude.toDouble(), method,
+                                    if (hanafi) 1 else 0, city
+                                )
+                            } },
+                            qibla = qibla,
+                            onLoadQibla = { runRemote {
+                                qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
+                            } },
+                            onBack = { feature = null },
+                            surahs = surahs, onLoadSurahs = { runRemote { surahs = repository.surahs() } },
+                            onSelectSurah = { s -> runRemote {
+                                selectedSurah = s
+                                verses = repository.surahVerses(s.number)
+                            } },
+                            masjids = masjids, onLoadMasjids = { runRemote {
+                                masjids = repository.nearbyMasjids(latitude.toDouble(), longitude.toDouble())
+                            } },
+                            tasbihCount = tasbihCount, onTasbihCount = { tasbihCount = it },
+                            tasbihTarget = tasbihTarget, onTasbihTarget = { tasbihTarget = it },
+                            dhikr = dhikr, onDhikr = { dhikr = it },
+                            assets = assets, onAssets = { assets = it },
+                            liabilities = liabilities, onLiabilities = { liabilities = it },
+                            nisab = nisab, onNisab = { nisab = it },
+                            zakatResult = zakatResult, onZakatResult = { zakatResult = it },
+                            ramadanMonth = ramadanMonth, onRamadanMonth = { ramadanMonth = it },
+                            ramadanYear = ramadanYear, onRamadanYear = { ramadanYear = it },
+                            ramadanRows = ramadanRows, onLoadRamadan = { runRemote {
+                                ramadanRows = repository.ramadanCalendar(
+                                    latitude.toDouble(), longitude.toDouble(),
+                                    ramadanYear.toInt(), ramadanMonth.toInt(), method,
+                                    if (hanafi) 1 else 0
+                                )
+                            } }
+                        )
+                        tab == QalboraTab.HOME -> HomeContent(
+                            city = city, prayer = prayer,
+                            onPrayer = { feature = "Prayer Times" },
+                            onFeature = { feature = it },
+                            onLoadPrayer = { runRemote {
+                                prayer = repository.prayerTimes(
+                                    latitude.toDouble(), longitude.toDouble(), method,
+                                    if (hanafi) 1 else 0, city
+                                )
+                            } }
+                        )
+                        tab == QalboraTab.PRAYER -> {
+                            feature = "Prayer Times"
+                            Text("Opening prayer settings…", color = Muted)
+                        }
+                        tab == QalboraTab.QURAN -> {
+                            feature = "Al Quran"
+                            Text("Opening Quran…", color = Muted)
+                        }
+                        tab == QalboraTab.QIBLA -> {
+                            feature = "Qibla"
+                            Text("Opening Qibla…", color = Muted)
+                        }
+                        else -> MoreContent(onFeature = { feature = it })
+                    }
+                }
+                Row(
+                    Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 6.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly
+                ) {
+                    QalboraTab.entries.forEach { item ->
+                        Column(
+                            Modifier.weight(1f).clickable {
+                                feature = null
+                                selectedSurah = null
+                                tab = item
+                                if (item == QalboraTab.PRAYER) feature = "Prayer Times"
+                                if (item == QalboraTab.QURAN) feature = "Al Quran"
+                                if (item == QalboraTab.QIBLA) feature = "Qibla"
+                            }.padding(vertical = 4.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
                         ) {
-                            Text(school, modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp), color = Forest, fontSize = 12.sp)
+                            Text(item.symbol, color = if (tab == item) Forest else Muted, fontSize = 19.sp)
+                            Text(item.title, color = if (tab == item) Forest else Muted, fontSize = 10.sp,
+                                fontWeight = if (tab == item) FontWeight.Bold else FontWeight.Normal)
                         }
                     }
                 }
-                Text(
-                    selectedSchool?.let { "Selected: $it. School-reviewed Sunnah, Nafl and Witr details will be loaded when the reviewed guide is published." }
-                        ?: "Choose a madhhab to see its reviewed Sunnah Muakkadah, Sunnah Ghair Muakkadah, Nafl and Witr guidance. No school is preselected.",
-                    color = MutedInk
-                )
-                Text("Prayer sequence", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                listOf("Prepare and face the Qibla", "Make intention and begin with Takbir", "Stand for recitation (Qiyam)", "Perform Ruku", "Rise from Ruku", "Perform Sujood", "Sit between the two prostrations", "Complete the remaining rakats", "Final Tashahhud, salawat and Salam").forEachIndexed { index, step -> CategoryRow("${index + 1}. $step", "Learning illustration and evidence reviewed before publication") }
-                Text("Other learning guides", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                listOf("Wudu step-by-step", "Janazah prayer (separate guide; not a normal rakat prayer)", "Jumuah and travel prayer").forEach { CategoryRow(it, "Step-by-step guide • evidence references • reviewed") }
-                Text("Prayer guides will include school-specific differences and references reviewed by qualified scholars.", color = MutedInk, fontSize = 12.sp)
-            }
-            "giving" -> {
-                Text("Zakat & Giving", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-                Text("Learn, calculate and give through verified charitable organizations.", color = MutedInk)
-                listOf(
-                    "Zakat" to "A guided calculator with assets, eligible liabilities, nisab basis and scholar-method notes.",
-                    "Zakat al-Fitr (Fitra)" to "Per-person amount and local authority guidance for the selected country and year.",
-                    "Sadaqah" to "Voluntary giving to eligible causes.",
-                    "Sadaqah Jariyah" to "Ongoing-benefit projects such as water, education and sustainable services.",
-                    "Fidya" to "Guidance and locally reviewed rates where applicable.",
-                    "Kaffarah" to "Guidance with the relevant scholarly and local authority references.",
-                    "Ushr" to "Agricultural giving guidance where applicable.",
-                    "Qurbani / Udhiyah" to "Seasonal options with transparent animal, region and distribution details.",
-                    "General charity" to "Food, clean water, healthcare, education, shelter, orphans, refugees and disaster relief."
-                ).forEach { CategoryRow(it.first, it.second) }
-                CategoryRow("Request assistance", "People and families can request food, clean water, medical care, education, shelter, clothing, emergency cash, livelihood or disaster support.")
-                CategoryRow("Aid delivery and impact", "Track approved distributions and privacy-safe impact reports by region and cause.")
-                Text("No fixed global rates are assumed. Calculations depend on currency, date, local authority and scholarly method. Charity organizations must be verified before donations are enabled; fees, restrictions and impact reports will be shown.", color = MutedInk, fontSize = 12.sp)
             }
         }
     }
 }
 
 @Composable
-private fun CategoryRow(title: String, subtitle: String) {
+private fun HomeContent(
+    city: String, prayer: LivePrayerTimes?,
+    onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Card(colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(22.dp),
+            modifier = Modifier.fillMaxWidth().clickable(onClick = onPrayer)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("TODAY'S PRAYER TIMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(prayer?.cityLabel ?: city, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
+                if (prayer == null) {
+                    Text("Load accurate times for your selected location.", color = Muted, fontSize = 13.sp)
+                    Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
+                        Text("Load today's prayer times")
+                    }
+                } else {
+                    Text(prayer.dateLabel + "  •  " + prayer.hijriDate, color = Muted, fontSize = 12.sp)
+                    PrayerTimeRow("Fajr", prayer.fajr)
+                    PrayerTimeRow("Sunrise", prayer.sunrise)
+                    PrayerTimeRow("Dhuhr", prayer.dhuhr)
+                    PrayerTimeRow("Asr", prayer.asr)
+                    PrayerTimeRow("Maghrib", prayer.maghrib)
+                    PrayerTimeRow("Isha", prayer.isha)
+                    Text("Calculated using ${prayer.calculationMethod}", color = Muted, fontSize = 10.sp)
+                }
+            }
+        }
+        Text("Your daily essentials", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+        val cards = listOf(
+            Triple("📖", "Al Quran", "114 Surahs • Arabic and translation"),
+            Triple("🧭", "Qibla", "Live direction from your coordinates"),
+            Triple("📿", "Tasbih", "Counter, target and dhikr"),
+            Triple("🕌", "Nearby Masjids", "Explore OpenStreetMap places of worship"),
+            Triple("🌙", "Ramadan", "Monthly fasting timetable"),
+            Triple("🤲", "Duas & Azkar", "Supplication categories and reviewed content"),
+            Triple("🧎", "How to Pray", "Salah, Wudu and school selection"),
+            Triple("💚", "Zakat & Giving", "Estimate Zakat and explore causes")
+        )
+        cards.forEachIndexed { index, item ->
+            val backgrounds = listOf(Mint, Blush, Gold, Sage)
+            FeatureCard(item.first, item.second, item.third, backgrounds[index % backgrounds.size]) {
+                onFeature(item.second.substringBefore(" •"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun FeatureCard(icon: String, title: String, subtitle: String, color: Color, onClick: () -> Unit) {
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = Mint)
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = color)
     ) {
-        Column(modifier = Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(subtitle, color = MutedInk, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = Color.White.copy(alpha = 0.75f), shape = RoundedCornerShape(13.dp)) {
+                Text(icon, Modifier.padding(11.dp), fontSize = 22.sp)
+            }
+            Spacer(Modifier.width(13.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = Muted, fontSize = 11.sp)
+            }
+            Text("›", color = Forest, fontSize = 25.sp)
+        }
+    }
+}
+
+@Composable
+private fun FeatureDetail(
+    feature: String,
+    latitude: String, onLatitude: (String) -> Unit,
+    longitude: String, onLongitude: (String) -> Unit,
+    city: String, onCity: (String) -> Unit,
+    method: Int, onMethod: (Int) -> Unit,
+    hanafi: Boolean, onHanafi: (Boolean) -> Unit,
+    prayer: LivePrayerTimes?, onLoadPrayer: () -> Unit,
+    qibla: Double?, onLoadQibla: () -> Unit,
+    onBack: () -> Unit,
+    surahs: List<SurahSummary>, onLoadSurahs: () -> Unit,
+    onSelectSurah: (SurahSummary) -> Unit,
+    masjids: List<NearbyMasjid>, onLoadMasjids: () -> Unit,
+    tasbihCount: Int, onTasbihCount: (Int) -> Unit,
+    tasbihTarget: Int, onTasbihTarget: (Int) -> Unit,
+    dhikr: String, onDhikr: (String) -> Unit,
+    assets: String, onAssets: (String) -> Unit,
+    liabilities: String, onLiabilities: (String) -> Unit,
+    nisab: String, onNisab: (String) -> Unit,
+    zakatResult: String?, onZakatResult: (String?) -> Unit,
+    ramadanMonth: String, onRamadanMonth: (String) -> Unit,
+    ramadanYear: String, onRamadanYear: (String) -> Unit,
+    ramadanRows: List<LivePrayerTimes>, onLoadRamadan: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("‹  Back", color = Forest, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 6.dp))
+        Text(feature, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        when (feature) {
+            "Prayer Times" -> {
+                Text("Set your location and prayer calculation preferences. Times are fetched live.", color = Muted, fontSize = 13.sp)
+                OutlinedTextField(city, onCity, label = { Text("City / location label") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(latitude, onLatitude, label = { Text("Latitude") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(longitude, onLongitude, label = { Text("Longitude") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
+                Text("Calculation method", color = Forest, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(1 to "Karachi", 2 to "ISNA", 3 to "Egypt").forEach { (id, label) ->
+                        ChoiceChip(label, method == id) { onMethod(id) }
+                    }
+                }
+                Text("Asr calculation", color = Forest, fontWeight = FontWeight.SemiBold)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ChoiceChip("Hanafi", hanafi) { onHanafi(true) }
+                    ChoiceChip("Shafi / Maliki / Hanbali", !hanafi) { onHanafi(false) }
+                }
+                PrimaryAction("Fetch live prayer times", onLoadPrayer)
+                prayer?.let {
+                    InfoCard("Prayer schedule • ${it.dateLabel}", "${it.cityLabel}\nHijri: ${it.hijriDate}\nMethod: ${it.calculationMethod}", Sage)
+                    listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) -> PrayerTimeRow(name, time) }
+                }
+                InfoCard("Important", "These are calculated prayer start times. They are not a Masjid's Jamaat times. A verified local timetable must be shown separately.", Gold)
+            }
+            "Qibla" -> {
+                Text("Find the Qibla bearing from your selected coordinates.", color = Muted)
+                LocationFields(latitude, onLatitude, longitude, onLongitude)
+                PrimaryAction("Calculate Qibla direction", onLoadQibla)
+                qibla?.let {
+                    Card(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("🧭", fontSize = 54.sp)
+                            Text("${it.roundToInt()}°", color = Forest, fontSize = 42.sp, fontWeight = FontWeight.Bold)
+                            Text("Clockwise from true north", color = Muted)
+                        }
+                    }
+                }
+                InfoCard("Compass note", "This is the true-north bearing from your coordinates. A live magnetic compass, sensor calibration and permission-aware map fallback are still platform work; do not treat this number as a live compass needle.", Gold)
+            }
+            "Al Quran" -> {
+                Text("Browse the complete Surah index from the live Quran data provider.", color = Muted)
+                PrimaryAction("Load 114 Surahs", onLoadSurahs)
+                surahs.forEach { surah ->
+                    Card(Modifier.fillMaxWidth().clickable { onSelectSurah(surah) },
+                        colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
+                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(surah.number.toString(), color = Forest, fontWeight = FontWeight.Bold)
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(surah.englishName, color = Ink, fontWeight = FontWeight.SemiBold)
+                                Text("${surah.englishMeaning} • ${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted, fontSize = 11.sp)
+                            }
+                            Text(surah.arabicName, color = Forest, fontSize = 18.sp)
+                        }
+                    }
+                }
+                InfoCard("Content attribution", "Arabic text and Sahih International English translation are retrieved from AlQuran Cloud. Confirm redistribution and display rights for your chosen editions before production release.", Gold)
+            }
+            "Tasbih" -> {
+                Text("Choose a dhikr and count your remembrance. The counter works offline while this app session is open.", color = Muted)
+                OutlinedTextField(dhikr, onDhikr, label = { Text("Dhikr") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tasbihTarget.toString(), { onTasbihTarget(it.toIntOrNull()?.coerceIn(1, 100000) ?: tasbihTarget) }, label = { Text("Target") }, modifier = Modifier.fillMaxWidth())
+                Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage)) {
+                    Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text(dhikr, color = Forest, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tasbihCount.toString(), color = Ink, fontSize = 56.sp, fontWeight = FontWeight.Bold)
+                        Text("Target: $tasbihTarget • Remaining: ${(tasbihTarget - tasbihCount).coerceAtLeast(0)}", color = Muted)
+                        Button(onClick = { onTasbihCount(tasbihCount + 1) }, modifier = Modifier.size(116.dp),
+                            shape = RoundedCornerShape(60.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("COUNT", fontSize = 16.sp) }
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(onClick = { onTasbihCount((tasbihCount - 1).coerceAtLeast(0)) }) { Text("Undo") }
+                            OutlinedButton(onClick = { onTasbihCount(0) }) { Text("Reset") }
+                        }
+                        if (tasbihCount >= tasbihTarget) Text("Target reached. May your remembrance be accepted.", color = Forest)
+                    }
+                }
+            }
+            "Nearby Masjids" -> {
+                Text("Search OpenStreetMap for nearby places tagged as Muslim places of worship. Listings are community map data, not verified Jamaat schedules.", color = Muted)
+                LocationFields(latitude, onLatitude, longitude, onLongitude)
+                PrimaryAction("Find nearby Masjids (5 km)", onLoadMasjids)
+                masjids.forEach {
+                    InfoCard(it.name, "${(it.distanceKm * 1000).roundToInt()} m away\n${it.latitude}, ${it.longitude}\nOpenStreetMap place ID: ${it.id}", Mint)
+                }
+                if (masjids.isEmpty()) Text("No results loaded yet. Tap Find nearby Masjids.", color = Muted)
+                InfoCard("Verification", "OpenStreetMap does not verify religious affiliation, management, prayer timings or safety. Confirm a Masjid before relying on its schedule.", Gold)
+            }
+            "Ramadan" -> {
+                Text("Load a location-based calendar and review the Hijri date returned for each day. Ramadan dates remain subject to local moon-sighting authority.", color = Muted)
+                LocationFields(latitude, onLatitude, longitude, onLongitude)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(ramadanMonth, onRamadanMonth, label = { Text("Gregorian month 1–12") }, modifier = Modifier.weight(1f), singleLine = true)
+                    OutlinedTextField(ramadanYear, onRamadanYear, label = { Text("Gregorian year") }, modifier = Modifier.weight(1f), singleLine = true)
+                }
+                PrimaryAction("Load monthly Sehri / Iftar timetable", onLoadRamadan)
+                ramadanRows.forEach {
+                    InfoCard("${it.dateLabel} • ${it.hijriDate}", "Sehri ends (Fajr): ${it.fajr}\nIftar (Maghrib): ${it.maghrib}\nSource: ${it.calculationMethod}", Mint)
+                }
+                InfoCard("Local authority", "Calculated Fajr and Maghrib are estimates for the selected method. Follow a verified local Ramadan timetable where available.", Gold)
+            }
+            "Duas & Azkar" -> {
+                Text("Browse the daily dua categories requested for Qalbora.", color = Muted)
+                val categories = listOf(
+                    "Dua after every Salah", "Dua after Fajr", "Dua after Dhuhr", "Dua after Asr",
+                    "Dua after Maghrib", "Dua after Isha", "Janazah supplications",
+                    "Before eating", "After eating", "Before drinking", "After drinking",
+                    "Before sleeping", "After waking", "Before Wudu", "After Wudu",
+                    "Entering and leaving the toilet", "Entering and leaving home",
+                    "Entering and leaving the Masjid", "Morning Azkar", "Evening Azkar",
+                    "Travel duas", "Dressing", "Sneezing", "Illness and healing", "Rain",
+                    "Dua for parents", "Distress and anxiety"
+                )
+                categories.forEach { InfoCard(it, "Open the reviewed Arabic text, transliteration, translation, source reference and audio when published.", Mint) }
+                InfoCard("Published content required", "The customer API and reviewed, licensed dua catalogue must be connected before actual Arabic supplications are displayed. No unverified religious text is fabricated in this build.", Gold)
+            }
+            "How to Pray" -> {
+                Text("Choose a school before viewing detailed optional-prayer guidance.", color = Muted)
+                InfoCard("Fajr", "2 Fard", Mint)
+                InfoCard("Dhuhr", "4 Fard", Mint)
+                InfoCard("Asr", "4 Fard", Mint)
+                InfoCard("Maghrib", "3 Fard", Mint)
+                InfoCard("Isha", "4 Fard", Mint)
+                InfoCard("Wudu", "A reviewed step-by-step guide with evidence references is required before publishing detailed instructions.", Gold)
+                InfoCard("Janazah", "A separate funeral prayer guide is needed; it is not a regular rakat-based Salah.", Gold)
+                InfoCard("School-specific details", "Hanafi, Shafi, Maliki and Hanbali differences in Sunnah, Nafl and Witr need qualified review and cited sources.", Gold)
+            }
+            "Zakat & Giving" -> {
+                Text("Estimate Zakat using your own nisab threshold and eligible asset figures. This is an estimate, not a religious ruling.", color = Muted)
+                OutlinedTextField(assets, onAssets, label = { Text("Eligible assets (INR)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(liabilities, onLiabilities, label = { Text("Eligible short-term liabilities (INR)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(nisab, onNisab, label = { Text("Nisab threshold (INR, selected basis)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                PrimaryAction("Calculate 2.5% estimate") {
+                    val net = (assets.toDoubleOrNull() ?: 0.0) - (liabilities.toDoubleOrNull() ?: 0.0)
+                    val threshold = nisab.toDoubleOrNull() ?: 0.0
+                    onZakatResult(if (threshold <= 0.0) "Enter a valid nisab threshold first."
+                    else if (net < threshold) "Net eligible assets: ₹${net.coerceAtLeast(0.0).roundToInt()}. Below the entered nisab threshold; no estimate calculated."
+                    else "Net eligible assets: ₹${net.roundToInt()}. Indicative 2.5%: ₹${(net * 0.025).roundToInt()}. Confirm lunar-year/haul and your chosen scholarly method.")
+                }
+                zakatResult?.let { InfoCard("Your estimate", it, Sage) }
+                listOf("Zakat", "Zakat al-Fitr / Fitra", "Sadaqah", "Sadaqah Jariyah", "Fidya", "Kaffarah", "Ushr", "Qurbani / Udhiyah", "General charity").forEach {
+                    InfoCard(it, "Verified organizations and published campaigns will appear after the giving API and payment provider are configured.", Mint)
+                }
+                InfoCard("Donation safety", "No donation is collected in this build. Only verified organizations, eligible campaigns, fee disclosures and a secure payment provider should be enabled.", Gold)
+            }
+            else -> InfoCard("Coming into the customer workflow", "This module is being connected to its live data and reviewed content source.", Gold)
+        }
+    }
+}
+
+@Composable
+private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("‹  Surah list", color = Forest, modifier = Modifier.clickable(onClick = onBack))
+        Text("${surah.englishName} • ${surah.arabicName}", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted)
+        verses.forEach { verse ->
+            Card(colors = CardDefaults.cardColors(containerColor = Mint), modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text("Ayah ${verse.numberInSurah}", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text(verse.arabic, color = Ink, fontSize = 25.sp)
+                    Text(verse.translation, color = Muted, fontSize = 14.sp)
+                }
+            }
+        }
+        if (verses.isEmpty()) Text("Loading verses…", color = Muted)
+    }
+}
+
+@Composable
+private fun MoreContent(onFeature: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Explore Qalbora", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving").forEach {
+            FeatureCard("✦", it, "Open feature", Mint) { onFeature(it) }
+        }
+        InfoCard("Settings & privacy", "Location is entered manually in this development build. GPS permissions, persistent preferences, secure account settings, notifications and privacy controls require platform integration before release.", Gold)
+    }
+}
+
+@Composable
+private fun LocationFields(latitude: String, onLatitude: (String) -> Unit, longitude: String, onLongitude: (String) -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        OutlinedTextField(latitude, onLatitude, label = { Text("Latitude") }, modifier = Modifier.weight(1f), singleLine = true)
+        OutlinedTextField(longitude, onLongitude, label = { Text("Longitude") }, modifier = Modifier.weight(1f), singleLine = true)
+    }
+}
+
+@Composable
+private fun ChoiceChip(label: String, selected: Boolean, onClick: () -> Unit) {
+    if (selected) Button(onClick = onClick, colors = ButtonDefaults.buttonColors(containerColor = Forest),
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+        Text(label, fontSize = 11.sp)
+    } else OutlinedButton(onClick = onClick,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 7.dp)) {
+        Text(label, fontSize = 11.sp)
+    }
+}
+
+@Composable
+private fun PrimaryAction(label: String, onClick: () -> Unit) {
+    Button(onClick = onClick, modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(label) }
+}
+
+@Composable
+private fun PrayerTimeRow(name: String, time: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(name, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(time, color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun InfoCard(title: String, body: String, color: Color) {
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = color)) {
+        Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+            Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(body, color = Muted, fontSize = 12.sp)
         }
     }
 }
