@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -81,6 +82,7 @@ private fun appText(language: QalboraLanguage, key: String): String {
 @Composable
 fun MeriIbadatApp() {
     val repository = remember { QalboraLiveRepository() }
+    val compassHeading = rememberCompassHeading(latitude.toDoubleOrNull() ?: 19.0760, longitude.toDoubleOrNull() ?: 72.8777)
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
     var language by remember { mutableStateOf(QalboraLanguage.ENGLISH) }
     var languageMenu by remember { mutableStateOf(false) }
@@ -176,7 +178,7 @@ fun MeriIbadatApp() {
                                     if (hanafi) 1 else 0, city
                                 )
                             } },
-                            qibla = qibla,
+                            qibla = qibla, compassHeading = compassHeading,
                             onLoadQibla = { runRemote {
                                 qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
                             } },
@@ -207,7 +209,7 @@ fun MeriIbadatApp() {
                             } }
                         )
                         tab == QalboraTab.HOME -> HomeContent(
-                            city = city, prayer = prayer, language = language,
+                            city = city, prayer = prayer, language = language, compassAvailable = compassHeading != null,
                             onPrayer = { feature = "Prayer Times" },
                             onFeature = { feature = it },
                             onLoadPrayer = { runRemote {
@@ -219,7 +221,7 @@ fun MeriIbadatApp() {
                         )
                         tab == QalboraTab.PRAYER -> Text("Choose Prayer from the bottom navigation to open prayer settings.", color = Muted)
                         tab == QalboraTab.QURAN -> Text("Choose Quran from the bottom navigation to browse Surahs.", color = Muted)
-                        else -> MoreContent(onFeature = { feature = it })
+                        else -> MoreContent(compassAvailable = compassHeading != null, onFeature = { feature = it })
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 14.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
@@ -246,7 +248,7 @@ fun MeriIbadatApp() {
 
 @Composable
 private fun HomeContent(
-    city: String, prayer: LivePrayerTimes?, language: QalboraLanguage,
+    city: String, prayer: LivePrayerTimes?, language: QalboraLanguage, compassAvailable: Boolean,
     onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
@@ -349,6 +351,7 @@ private fun HomeContent(
             FeatureCard("🧎", "How to Pray", "Salah & Wudu", Sage) { onFeature("How to Pray") }
             FeatureCard("💚", "Zakat", "Estimate & giving", Gold) { onFeature("Zakat & Giving") }
         }
+        if (compassAvailable) FeatureCard("🧭", "Qibla", "Live phone compass", Mint) { onFeature("Qibla") }
     }
 }
 
@@ -382,7 +385,7 @@ private fun FeatureDetail(
     method: Int, onMethod: (Int) -> Unit,
     hanafi: Boolean, onHanafi: (Boolean) -> Unit,
     prayer: LivePrayerTimes?, onLoadPrayer: () -> Unit,
-    qibla: Double?, onLoadQibla: () -> Unit,
+    qibla: Double?, compassHeading: Double?, onLoadQibla: () -> Unit,
     onBack: () -> Unit,
     surahs: List<SurahSummary>, onLoadSurahs: () -> Unit,
     onSelectSurah: (SurahSummary) -> Unit,
@@ -428,19 +431,21 @@ private fun FeatureDetail(
                 InfoCard("Important", "These are calculated prayer start times. They are not a Masjid's Jamaat times. A verified local timetable must be shown separately.", Gold)
             }
             "Qibla" -> {
-                Text("Find the Qibla bearing from your selected coordinates.", color = Muted)
-                LocationFields(latitude, onLatitude, longitude, onLongitude)
-                PrimaryAction("Calculate Qibla direction", onLoadQibla)
-                qibla?.let {
-                    Card(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("🧭", fontSize = 54.sp)
-                            Text("${it.roundToInt()}°", color = Forest, fontSize = 42.sp, fontWeight = FontWeight.Bold)
-                            Text("Clockwise from true north", color = Muted)
+                Text("Keep your phone flat and rotate until the live compass needle points to the Qibla.", color = Muted)
+                qibla?.let { bearing ->
+                    if (compassHeading != null) {
+                        Card(colors = CardDefaults.cardColors(containerColor = Sage), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp)) {
+                            Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text("LIVE QIBLA COMPASS", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("🧭", modifier = Modifier.graphicsLayer { rotationZ = (bearing - compassHeading).toFloat() }, fontSize = 88.sp)
+                                Text(bearing.roundToInt().toString() + "°", color = Forest, fontSize = 38.sp, fontWeight = FontWeight.Bold)
+                                Text("Live heading: " + compassHeading.roundToInt() + "° from true north", color = Muted)
+                                Text("Rotate your phone slowly and keep it away from magnets.", color = Muted, fontSize = 11.sp)
+                            }
                         }
-                    }
-                }
-                InfoCard("Compass note", "This is the true-north bearing from your coordinates. A live magnetic compass, sensor calibration and permission-aware map fallback are still platform work; do not treat this number as a live compass needle.", Gold)
+                    } else InfoCard("Compass unavailable", "This device or platform does not expose a supported compass sensor. Qibla compass is hidden on unsupported devices.", Gold)
+                } ?: PrimaryAction("Start live Qibla compass", onLoadQibla)
+                if (qibla != null) PrimaryAction("Refresh Qibla bearing", onLoadQibla)
             }
             "Al Quran" -> {
                 Text("Browse the complete Surah index from the live Quran data provider.", color = Muted)
@@ -643,10 +648,10 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
     }
 }
 @Composable
-private fun MoreContent(onFeature: (String) -> Unit) {
+private fun MoreContent(compassAvailable: Boolean, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Explore Qalbora", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving").forEach {
+        (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + if (compassAvailable) listOf("Qibla") else emptyList()).forEach {
             FeatureCard("✦", it, "Open feature", Mint) { onFeature(it) }
         }
         InfoCard("Settings & privacy", "Location is entered manually in this development build. GPS permissions, persistent preferences, secure account settings, notifications and privacy controls require platform integration before release.", Gold)
