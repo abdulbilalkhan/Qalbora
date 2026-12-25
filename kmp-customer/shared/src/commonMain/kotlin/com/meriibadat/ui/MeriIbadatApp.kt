@@ -54,12 +54,12 @@ import com.meriibadat.network.SurahSummary
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
-private val Forest = Color(0xFF315B43)
-private val Sage = Color(0xFFDCEBDD)
+private val Forest = Color(0xFF174C3C)
+private val Sage = Color(0xFFE9F1E8)
 private val Mint = Color(0xFFEAF4EC)
-private val Gold = Color(0xFFF3E4B7)
-private val Blush = Color(0xFFF6E1E6)
-private val WarmWhite = Color(0xFFFFFCF7)
+private val Gold = Color(0xFFD5B46B)
+private val Blush = Color(0xFFF4E2E5)
+private val WarmWhite = Color(0xFFFAF8F2)
 private val Ink = Color(0xFF26352B)
 private val Muted = Color(0xFF657267)
 private val Rose = Color(0xFFC98291)
@@ -138,9 +138,8 @@ fun MeriIbadatApp() {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("Assalamu Alaikum", color = Forest, fontSize = 13.sp)
-                            Text("QALBORA", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                            Text("Connect With Your Faith.", color = Muted, fontSize = 13.sp)
+                            Text("QALBORA", color = Forest, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                            Text("Connect With Your Faith.", color = Muted, fontSize = 12.sp)
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Surface(color = Sage, shape = RoundedCornerShape(14.dp), modifier = Modifier.clickable { languageMenu = true }) {
@@ -260,6 +259,22 @@ private fun HomeContent(
             }
             Surface(color = Blush, shape = RoundedCornerShape(18.dp)) {
                 Text("☾", Modifier.padding(13.dp), color = Forest, fontSize = 25.sp)
+            }
+        }
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Gold.copy(alpha = 0.24f))
+        ) {
+            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                Surface(color = Color.White.copy(alpha = 0.85f), shape = RoundedCornerShape(15.dp)) {
+                    Text("✦", Modifier.padding(12.dp), color = Forest, fontSize = 24.sp)
+                }
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("A moment of reflection", color = Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text("Make room for prayer, gratitude and remembrance in your day.", color = Muted, fontSize = 12.sp)
+                }
             }
         }
 
