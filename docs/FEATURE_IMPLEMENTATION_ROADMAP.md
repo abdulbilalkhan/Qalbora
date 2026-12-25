@@ -8,6 +8,12 @@ Status: implementation is in progress. The first Android countdown/reminder code
 - Current limitations: reminders cover the currently loaded day's schedule only; users must refresh the schedule daily. The sound follows the Android notification channel; a selectable Adhan audio recording is not implemented. iOS, desktop and web currently show platform-unavailable notices. Android build and device behavior remain unverified because no CI run is available yet.
 
 
+## UI refinement delivery — 26 December 2026
+- Dashboard: removed the repeated brand/logo header and redundant Quran/Dua shortcut cards; added a clearer Hijri date display with Arabic month name and Arabic-Indic day/year digits, alongside the Gregorian date.
+- Navigation: enlarged bottom navigation symbols and labels; added a shared back-navigation handler for Android system Back, while retaining visible in-screen back actions for feature details and the Quran reader.
+- Qibla: opens with an automatic bearing lookup; the compass rose and N/E/S/W labels rotate against the live, declination-corrected phone heading; the Kaaba marker moves to the calculated Qibla direction; and a turn-left/right instruction is shown.
+- Verification: source changes are committed, but no Android/iOS/desktop/web build or physical-device compass test has been run. Compass accuracy still depends on device sensors and calibration.
+
 ## 1. Next-prayer countdown and Adhan notifications
 
 ### Countdown
