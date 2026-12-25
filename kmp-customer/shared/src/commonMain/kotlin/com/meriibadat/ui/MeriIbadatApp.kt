@@ -197,6 +197,7 @@ fun MeriIbadatApp() {
                         )
                         feature != null -> FeatureDetail(
                             feature = feature!!,
+                            language = language,
                             latitude = latitude, onLatitude = { latitude = it },
                             longitude = longitude, onLongitude = { longitude = it },
                             city = city, onCity = { city = it },

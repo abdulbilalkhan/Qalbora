@@ -8,6 +8,6 @@ import com.meriibadat.ui.MeriIbadatApp
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { MeriIbadatApp() }
+        setContent { (MeriIbadatApp()) }
     }
 }
