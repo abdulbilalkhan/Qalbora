@@ -444,7 +444,7 @@ private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
                 val remainder = seconds % 60
                 Text(upcoming.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(
-                    "%02d:%02d:%02d".format(hours, minutes, remainder),
+                    hours.toString().padStart(2, '0') + ":" + minutes.toString().padStart(2, '0') + ":" + remainder.toString().padStart(2, '0'),
                     color = Color.White,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,
