@@ -58,6 +58,7 @@ actual fun PrayerNotificationSettings(
     }
     var pendingIndex by remember { mutableIntStateOf(-1) }
     var permissionDenied by remember { androidx.compose.runtime.mutableStateOf(false) }
+    var scheduleMessage by remember { androidx.compose.runtime.mutableStateOf("") }
     LaunchedEffect(prayerTimes, dateLabel) {
         names.forEachIndexed { index, name ->
             if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let {
@@ -105,17 +106,21 @@ actual fun PrayerNotificationSettings(
                                 pendingIndex = index
                                 permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                             } else {
-                                values[index] = true
-                                prefs.edit().putBoolean("enabled_$name", true).apply()
-                                PrayerReminderScheduler.schedule(context, name, time)
+                                val scheduled = PrayerReminderScheduler.schedule(context, name, time)
+                                values[index] = scheduled
+                                prefs.edit().putBoolean("enabled_$name", scheduled).apply()
+                                scheduleMessage = if (scheduled) "" else "That prayer time has passed today. Refresh tomorrow's schedule to set its reminder."
                             }
                         }
                     )
                 }
             }
             Text(
-                if (permissionDenied) "Notifications are disabled in Android settings. Allow Qalbora notifications to enable reminders."
-                else "Schedule: $dateLabel • $cityLabel. Android may delay inexact alarms to save battery. Open Qalbora daily to refresh the next day's schedule.",
+                when {
+                    permissionDenied -> "Notifications are disabled in Android settings. Allow Qalbora notifications to enable reminders."
+                    scheduleMessage.isNotEmpty() -> scheduleMessage
+                    else -> "Schedule: $dateLabel • $cityLabel. Android may delay inexact alarms to save battery. Open Qalbora daily to refresh the next day's schedule."
+                },
                 color = Color(0xFF68766F), fontSize = 11.sp
             )
         }
@@ -123,12 +128,12 @@ actual fun PrayerNotificationSettings(
 }
 
 internal object PrayerReminderScheduler {
-    fun schedule(context: Context, prayer: String, time: String) {
+    fun schedule(context: Context, prayer: String, time: String): Boolean {
         val clean = time.trim().substringBefore(" ")
-        val parsed = runCatching { java.time.LocalTime.parse(clean) }.getOrNull() ?: return
+        val parsed = runCatching { java.time.LocalTime.parse(clean) }.getOrNull() ?: return false
         val now = java.time.ZonedDateTime.now()
         val trigger = now.toLocalDate().atTime(parsed).atZone(now.zone)
-        if (!trigger.isAfter(now)) return
+        if (!trigger.isAfter(now)) return false
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit()
             .putString("time_$prayer", clean)
@@ -145,6 +150,7 @@ internal object PrayerReminderScheduler {
         )
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
         alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toInstant().toEpochMilli(), pending)
+        return true
     }
 
     fun cancel(context: Context, prayer: String) {
