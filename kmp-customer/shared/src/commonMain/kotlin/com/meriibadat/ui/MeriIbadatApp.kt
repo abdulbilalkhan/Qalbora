@@ -237,7 +237,7 @@ fun MeriIbadatApp() {
                         )
                         tab == QalboraTab.PRAYER -> Text("Choose Prayer from the bottom navigation to open prayer settings.", color = Muted)
                         tab == QalboraTab.QURAN -> Text("Choose Quran from the bottom navigation to browse Surahs.", color = Muted)
-                        else -> MoreContent(compassAvailable = compassHeading != null, onFeature = { feature = it })
+                        else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 14.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
@@ -366,8 +366,8 @@ private fun HomeContent(
                                 Text(entry.first, Modifier.padding(9.dp), fontSize = 21.sp)
                             }
                             Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(entry.second, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(entry.third, color = Muted, fontSize = 11.sp)
+                                Text(appText(language, entry.second), color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                                Text(appText(language, entry.third), color = Muted, fontSize = 11.sp)
                             }
                         }
                     }
@@ -377,14 +377,14 @@ private fun HomeContent(
 
         Text(appText(language, "Explore more"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("🕌", "Nearby Masjids", "Places around you", Mint) { onFeature("Nearby Masjids") }
-            FeatureCard("🌙", "Ramadan", "Sehri & Iftar", Blush) { onFeature("Ramadan") }
+            FeatureCard("🕌", appText(language, "Nearby Masjids"), "Places around you", Mint) { onFeature("Nearby Masjids") }
+            FeatureCard("🌙", appText(language, "Ramadan"), "Sehri & Iftar", Blush) { onFeature("Ramadan") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("🧎", "How to Pray", "Salah & Wudu", Sage) { onFeature("How to Pray") }
-            FeatureCard("💚", "Zakat", "Estimate & giving", Gold) { onFeature("Zakat & Giving") }
+            FeatureCard("🧎", appText(language, "How to Pray"), "Salah & Wudu", Sage) { onFeature("How to Pray") }
+            FeatureCard("💚", appText(language, "Zakat & Giving"), "Estimate & giving", Gold) { onFeature("Zakat & Giving") }
         }
-        if (compassAvailable) FeatureCard("🧭", "Qibla", "Live phone compass", Mint) { onFeature("Qibla") }
+        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Mint) { onFeature("Qibla") }
     }
 }
 
@@ -412,6 +412,7 @@ private fun FeatureCard(icon: String, title: String, subtitle: String, color: Co
 @Composable
 private fun FeatureDetail(
     feature: String,
+    language: QalboraLanguage,
     latitude: String, onLatitude: (String) -> Unit,
     longitude: String, onLongitude: (String) -> Unit,
     city: String, onCity: (String) -> Unit,
@@ -436,7 +437,7 @@ private fun FeatureDetail(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹  Back", color = Forest, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 6.dp))
-        Text(feature, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text(appText(language, feature), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         when (feature) {
             "Prayer Times" -> {
                 Text("Set your location and prayer calculation preferences. Times are fetched live.", color = Muted, fontSize = 13.sp)
@@ -538,7 +539,7 @@ private fun FeatureDetail(
                                 PrimaryAction("Open nearby Masjids on map") {
                                     val lat = latitude.toDoubleOrNull() ?: 19.0760
                                     val lon = longitude.toDoubleOrNull() ?: 72.8777
-                                    uriHandler.openUri("https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=14/" + lat + "/" + lon)
+                                    uriHandler.openUri("https://www.google.com/maps/search/?api=1&query=masjid+near+" + lat + "%2C" + lon)
                                 }
                             }
                         }
@@ -549,7 +550,7 @@ private fun FeatureDetail(
                                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
                                     Text(place.name, color = Ink, fontWeight = FontWeight.SemiBold)
                                     Text((place.distanceKm * 1000).roundToInt().toString() + " m away • " + place.latitude + ", " + place.longitude, color = Muted, fontSize = 12.sp)
-                                    OutlinedButton(onClick = { uriHandler.openUri("https://www.openstreetmap.org/?mlat=" + place.latitude + "&mlon=" + place.longitude + "#map=17/" + place.latitude + "/" + place.longitude) }) { Text("View on map") }
+                                    OutlinedButton(onClick = { uriHandler.openUri("https://www.google.com/maps/search/?api=1&query=" + place.latitude + "%2C" + place.longitude) }) { Text("View on map") }
                                 }
                             }
                         }
@@ -682,11 +683,11 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
     }
 }
 @Composable
-private fun MoreContent(compassAvailable: Boolean, onFeature: (String) -> Unit) {
+private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Explore Qalbora", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + (if (compassAvailable) listOf("Qibla") else emptyList())).forEach {
-            FeatureCard("✦", it, "Open feature", Mint) { onFeature(it) }
+            FeatureCard("✦", appText(language, it), "Open feature", Mint) { onFeature(it) }
         }
         InfoCard("Settings & privacy", "Location is entered manually in this development build. GPS permissions, persistent preferences, secure account settings, notifications and privacy controls require platform integration before release.", Gold)
     }
