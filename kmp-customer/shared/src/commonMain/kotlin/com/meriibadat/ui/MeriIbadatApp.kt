@@ -410,7 +410,7 @@ private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
             delay(1_000)
         }
     }
-    val zone = remember { TimeZone.currentSystemDefault() }
+    val zone = remember(prayer.timeZoneId) { runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() } }
     val today = now.toLocalDateTime(zone).date
     val upcoming = listOf(
         "Fajr" to prayer.fajr,
@@ -568,7 +568,8 @@ private fun FeatureDetail(
                             "Isha" to schedule.isha
                         ),
                         dateLabel = schedule.dateLabel,
-                        cityLabel = schedule.cityLabel
+                        cityLabel = schedule.cityLabel,
+                        timeZoneId = schedule.timeZoneId
                     )
                 }
                 InfoCard("Prayer time accuracy", "Calculated prayer start times are estimates, not a Masjid's Jamaat times. Android reminders use inexact system alarms and may be delayed by battery controls. Open Qalbora daily to refresh the schedule; local notifications are not a substitute for a verified local timetable.", Gold)
