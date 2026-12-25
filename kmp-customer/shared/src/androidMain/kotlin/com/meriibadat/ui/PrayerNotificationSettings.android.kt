@@ -61,8 +61,11 @@ actual fun PrayerNotificationSettings(
     var scheduleMessage by remember { androidx.compose.runtime.mutableStateOf("") }
     LaunchedEffect(prayerTimes, dateLabel) {
         names.forEachIndexed { index, name ->
-            if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let {
-                PrayerReminderScheduler.schedule(context, name, it)
+            if (values[index]) prayerTimes.firstOrNull { it.first == name }?.second?.let { time ->
+                if (!PrayerReminderScheduler.schedule(context, name, time)) {
+                    values[index] = false
+                    prefs.edit().putBoolean("enabled_$name", false).apply()
+                }
             }
         }
     }
@@ -73,7 +76,12 @@ actual fun PrayerNotificationSettings(
         if (granted && index in names.indices) {
             values[index] = true
             prefs.edit().putBoolean("enabled_${names[index]}", true).apply()
-            PrayerReminderScheduler.schedule(context, names[index], prayerTimes.first { it.first == names[index] }.second)
+            val scheduled = PrayerReminderScheduler.schedule(context, names[index], prayerTimes.first { it.first == names[index] }.second)
+            if (!scheduled) {
+                values[index] = false
+                prefs.edit().putBoolean("enabled_${names[index]}", false).apply()
+                scheduleMessage = "That prayer time has passed today. Refresh tomorrow's schedule to set its reminder."
+            }
         } else if (!granted) permissionDenied = true
         pendingIndex = -1
     }
