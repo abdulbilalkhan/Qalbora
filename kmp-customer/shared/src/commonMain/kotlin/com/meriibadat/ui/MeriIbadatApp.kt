@@ -30,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -42,6 +43,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -73,7 +76,20 @@ private fun appText(language: QalboraLanguage, key: String): String {
         "Assalamu Alaikum" to listOf("Assalamu Alaikum", "अस्सलामु अलैकुम", "السلام علیکم"),
         "Your day with Qalbora" to listOf("Your day with Qalbora", "Qalbora के साथ आपका दिन", "Qalbora کے ساتھ آپ کا دن"),
         "Continue your worship" to listOf("Continue your worship", "अपनी इबादत जारी रखें", "اپنی عبادت جاری رکھیں"),
-        "Explore more" to listOf("Explore more", "और देखें", "مزید دیکھیں"), "Daily prayer" to listOf("Daily prayer", "आज की नमाज़", "آج کی نماز")
+        "Explore more" to listOf("Explore more", "और देखें", "مزید دیکھیں"), "Daily prayer" to listOf("Daily prayer", "आज की नमाज़", "آج کی نماز"),
+        "Prayer Times" to listOf("Prayer Times", "नमाज़ के समय", "نماز کے اوقات"),
+        "Al Quran" to listOf("Al Quran", "अल-क़ुरआन", "القرآن"),
+        "Nearby Masjids" to listOf("Nearby Masjids", "आस-पास की मस्जिदें", "قریبی مساجد"),
+        "Tasbih" to listOf("Tasbih", "तस्बीह", "تسبیح"),
+        "Duas & Azkar" to listOf("Duas & Azkar", "दुआएँ और अज़कार", "دعائیں اور اذکار"),
+        "Ramadan" to listOf("Ramadan", "रमज़ान", "رمضان"),
+        "How to Pray" to listOf("How to Pray", "नमाज़ कैसे पढ़ें", "نماز کیسے پڑھیں"),
+        "Zakat & Giving" to listOf("Zakat & Giving", "ज़कात और दान", "زکوٰۃ اور عطیہ"),
+        "Qibla" to listOf("Qibla", "क़िबला", "قبلہ"),
+        "Read & listen" to listOf("Read & listen", "पढ़ें और सुनें", "پڑھیں اور سنیں"),
+        "Find places nearby" to listOf("Find places nearby", "पास की जगहें खोजें", "قریبی مقامات تلاش کریں"),
+        "Daily remembrance" to listOf("Daily remembrance", "रोज़ाना ज़िक्र", "روزانہ ذکر"),
+        "Daily supplications" to listOf("Daily supplications", "रोज़ाना की दुआएँ", "روزانہ کی دعائیں")
     )
     val index = when(language) { QalboraLanguage.ENGLISH -> 0; QalboraLanguage.HINDI -> 1; QalboraLanguage.URDU -> 2 }
     return table[key]?.get(index) ?: key
@@ -122,6 +138,7 @@ fun MeriIbadatApp() {
         }
     }
 
+    CompositionLocalProvider(LocalLayoutDirection provides if (language == QalboraLanguage.URDU) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(
         colorScheme = lightColorScheme(
             primary = Forest, onPrimary = Color.White, secondary = Gold,
@@ -242,6 +259,7 @@ fun MeriIbadatApp() {
                 }
             }
         }
+    }
     }
 }
 
