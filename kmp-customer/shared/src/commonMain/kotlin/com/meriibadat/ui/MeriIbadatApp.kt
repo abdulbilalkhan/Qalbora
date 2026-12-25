@@ -267,8 +267,8 @@ fun MeriIbadatApp() {
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                     }
                 }
-                Surface(color = Color.White, shadowElevation = 10.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color.White, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                         QalboraTab.entries.forEach { item ->
                             val selected = tab == item
                             Column(Modifier.weight(1f).clickable {
@@ -276,8 +276,8 @@ fun MeriIbadatApp() {
                                 if (item == QalboraTab.PRAYER) feature = "Prayer Times"
                                 if (item == QalboraTab.QURAN) feature = "Al Quran"
                             }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Surface(color = if (selected) Forest else Color.Transparent, shape = RoundedCornerShape(14.dp)) {
-                                    Text(item.symbol, Modifier.padding(horizontal = 17.dp, vertical = 5.dp), color = if (selected) Color.White else Muted, fontSize = 19.sp)
+                                Surface(color = if (selected) Color(0xFFE5F1EA) else Color.Transparent, shape = RoundedCornerShape(14.dp)) {
+                                    Text(item.symbol, Modifier.padding(horizontal = 16.dp, vertical = 5.dp), color = if (selected) Forest else Muted, fontSize = 20.sp)
                                 }
                                 Text(appText(language, item.title), color = if (selected) Forest else Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
                             }
@@ -295,125 +295,101 @@ private fun HomeContent(
     city: String, prayer: LivePrayerTimes?, language: QalboraLanguage, compassAvailable: Boolean,
     onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(17.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text(appText(language, "Assalamu Alaikum"), color = Muted, fontSize = 13.sp)
-                Text("A more mindful day", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text("⌖", color = Forest, fontSize = 14.sp)
-                    Text(city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Medium)
-                }
-            }
-            Surface(color = Sage, shape = RoundedCornerShape(18.dp)) {
-                Text("☾", Modifier.padding(horizontal = 15.dp, vertical = 12.dp), color = Forest, fontSize = 26.sp)
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Forest)
-        ) {
-            Column(Modifier.fillMaxWidth().padding(19.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("A MOMENT OF REFLECTION", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
-                    Text("۞", color = Gold, fontSize = 21.sp)
-                }
-                Text("Let your heart find its way back.", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
-                Text("Make room for prayer, gratitude and remembrance in your day.", color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
-                Text("A little consistency goes a long way.", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Medium)
-            }
-        }
-
-        Card(
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onPrayer),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC))
-        ) {
-            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("DAILY SALAH", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-                        Text(prayer?.cityLabel ?: city, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("Assalamu Alaikum", color = Muted, fontSize = 13.sp)
+                Text("Make today meaningful.", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Surface(color = Color(0xFFEAF4EF), shape = RoundedCornerShape(18.dp)) {
+                    Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("⌖", color = Forest, fontSize = 15.sp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Text("VIEW ALL  ›", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                 }
+            }
+            Surface(color = Color(0xFFEAF4EF), shape = RoundedCornerShape(17.dp)) {
+                Text("☾", Modifier.padding(horizontal = 14.dp, vertical = 12.dp), color = Forest, fontSize = 24.sp)
+            }
+        }
+        Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onPrayer), shape = RoundedCornerShape(25.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFF087653)),
+            elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("TODAY'S PRAYER", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                    Text("VIEW ALL  ›", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+                Text(if (prayer == null) "Prayer times for your location" else prayer.cityLabel, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 if (prayer == null) {
-                    Text("Your prayer schedule, calculated for your location.", color = Muted, fontSize = 12.sp)
-                    Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest), shape = RoundedCornerShape(13.dp)) {
-                        Text(appText(language, "Load prayer times"), fontWeight = FontWeight.SemiBold)
+                    Text("Set your location to see today's Salah schedule.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+                    Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Color.White), shape = RoundedCornerShape(14.dp)) {
+                        Text("Show prayer times", color = Forest, fontWeight = FontWeight.Bold)
                     }
                 } else {
-                    Text(prayer.dateLabel + "  •  " + prayer.hijriDate, color = Muted, fontSize = 11.sp)
+                    Text(prayer.dateLabel + "  •  " + prayer.hijriDate, color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
                             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                Text(name, color = Muted, fontSize = 9.sp)
-                                Text(time, color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                                Text(name, color = Color.White.copy(alpha = 0.72f), fontSize = 9.sp)
+                                Text(time, color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
-                    Text("Calculated schedule • ${prayer.calculationMethod}", color = Muted, fontSize = 10.sp)
+                    Text("Calculated prayer schedule • " + prayer.calculationMethod, color = Color.White.copy(alpha = 0.7f), fontSize = 10.sp)
                 }
             }
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Your daily essentials", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("Everything you need, close at hand.", color = Muted, fontSize = 12.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Text("Your features", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text("Explore all  ›", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clickable { onFeature("Duas & Azkar") })
         }
-        androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-            columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(2),
-            modifier = Modifier.fillMaxWidth().height(306.dp),
-            userScrollEnabled = false,
-            horizontalArrangement = Arrangement.spacedBy(11.dp),
-            verticalArrangement = Arrangement.spacedBy(11.dp)
-        ) {
-            val items = listOf(
-                Triple("۞", "Al Quran", "Read and listen"),
-                Triple("🕌", "Nearby Masjids", "Places around you"),
-                Triple("📿", "Tasbih", "Daily remembrance"),
-                Triple("🤲", "Duas & Azkar", "Words for every moment")
-            )
-            items.forEachIndexed { index, entry ->
-                item {
-                    val tint = listOf(Color(0xFFE7F0E8), Color(0xFFF2E9E4), Color(0xFFE9EEE7), Color(0xFFF4EBD8))[index]
-                    Card(
-                        modifier = Modifier.fillMaxWidth().height(147.dp).clickable {
-                            onFeature(when (index) {
-                                0 -> "Al Quran"
-                                1 -> "Nearby Masjids"
-                                2 -> "Tasbih"
-                                else -> "Duas & Azkar"
-                            })
-                        },
-                        shape = RoundedCornerShape(21.dp),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
-                        colors = CardDefaults.cardColors(containerColor = tint)
-                    ) {
-                        Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.SpaceBetween) {
-                            Surface(color = Color.White.copy(alpha = 0.85f), shape = RoundedCornerShape(13.dp)) {
-                                Text(entry.first, Modifier.padding(10.dp), color = Forest, fontSize = 21.sp)
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Text(entry.second, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                                Text(entry.third, color = Muted, fontSize = 11.sp)
-                            }
-                        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            listOf("◈" to "Qibla", "♧" to "Duas", "۞" to "Tasbih", "▤" to "Hadith").forEachIndexed { index, item ->
+                Column(Modifier.weight(1f).clickable {
+                    onFeature(when (index) { 0 -> "Qibla"; 1 -> "Duas & Azkar"; 2 -> "Tasbih"; else -> "Hadith" })
+                }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Surface(color = Color(0xFFEAF0EE), shape = RoundedCornerShape(18.dp)) {
+                        Text(item.first, Modifier.padding(horizontal = 15.dp, vertical = 13.dp), color = Forest, fontSize = 22.sp)
                     }
+                    Text(item.second, color = Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text("Explore Qalbora", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-            Text("Guidance and tools for your everyday faith.", color = Muted, fontSize = 12.sp)
+        Card(modifier = Modifier.fillMaxWidth().clickable { onFeature("Al Quran") }, shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F2F8))) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                Surface(color = Color(0xFFE5F0EA), shape = RoundedCornerShape(16.dp)) {
+                    Text("۞", Modifier.padding(13.dp), color = Forest, fontSize = 25.sp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("CONTINUE READING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("Your Quran journey", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Open the Surah list and continue reciting.", color = Muted, fontSize = 11.sp)
+                }
+                Text("›", color = Forest, fontSize = 25.sp)
+            }
         }
-        FeatureCard("🌙", "Ramadan", "Sehri and Iftar calendar", Color(0xFFF3E8E5)) { onFeature("Ramadan") }
-        FeatureCard("🧎", "How to Pray", "Salah, Wudu and Janazah", Sage) { onFeature("How to Pray") }
-        FeatureCard("🧭", "Qibla", "Find the direction of the Kaaba", Mint) { onFeature("Qibla") }
-        FeatureCard("💚", "Zakat & Giving", "Estimate and giving guidance", Color(0xFFF4EBD8)) { onFeature("Zakat & Giving") }
+        Card(modifier = Modifier.fillMaxWidth().clickable { onFeature("Duas & Azkar") }, shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF8F2F8))) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+                Surface(color = Color(0xFFE5F0EA), shape = RoundedCornerShape(16.dp)) {
+                    Text("🤲", Modifier.padding(13.dp), fontSize = 23.sp)
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("DAILY REMEMBRANCE", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("A beautiful Dua", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text("Explore supplications for everyday moments.", color = Muted, fontSize = 11.sp)
+                }
+                Text("♡", color = Forest, fontSize = 23.sp)
+            }
+        }
+        Text("Explore Qalbora", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("🌙", "Ramadan", "Sehri and Iftar calendar", Color(0xFFF4EAF2)) { onFeature("Ramadan") }
+        FeatureCard("🧎", "How to Pray", "Salah, Wudu and Janazah", Color(0xFFEAF4EF)) { onFeature("How to Pray") }
+        FeatureCard("🕌", "Nearby Masjids", "Find places around you", Color(0xFFF4EAF2)) { onFeature("Nearby Masjids") }
+        FeatureCard("💚", "Zakat & Giving", "Estimate and giving guidance", Color(0xFFEAF4EF)) { onFeature("Zakat & Giving") }
     }
 }
 
