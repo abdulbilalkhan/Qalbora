@@ -17,6 +17,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -60,14 +63,27 @@ private val Ink = Color(0xFF26352B)
 private val Muted = Color(0xFF657267)
 private val Rose = Color(0xFFC98291)
 
-private enum class QalboraTab(val title: String, val symbol: String) {
-    HOME("Home", "⌂"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰")
+private enum class QalboraLanguage(val code: String, val label: String) { ENGLISH("en", "English"), HINDI("hi", "हिन्दी"), URDU("ur", "اردو") }
+private enum class QalboraTab(val title: String, val symbol: String) { HOME("Home", "⌂"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰") }
+private fun appText(language: QalboraLanguage, key: String): String {
+    val table = mapOf(
+        "Home" to listOf("Home", "होम", "صفحۂ اول"), "Prayer" to listOf("Prayer", "नमाज़", "نماز"),
+        "Quran" to listOf("Quran", "क़ुरआन", "قرآن"), "More" to listOf("More", "और", "مزید"),
+        "Assalamu Alaikum" to listOf("Assalamu Alaikum", "अस्सलामु अलैकुम", "السلام علیکم"),
+        "Your day with Qalbora" to listOf("Your day with Qalbora", "Qalbora के साथ आपका दिन", "Qalbora کے ساتھ آپ کا دن"),
+        "Continue your worship" to listOf("Continue your worship", "अपनी इबादत जारी रखें", "اپنی عبادت جاری رکھیں"),
+        "Explore more" to listOf("Explore more", "और देखें", "مزید دیکھیں"), "Daily prayer" to listOf("Daily prayer", "आज की नमाज़", "آج کی نماز")
+    )
+    val index = when(language) { QalboraLanguage.ENGLISH -> 0; QalboraLanguage.HINDI -> 1; QalboraLanguage.URDU -> 2 }
+    return table[key]?.get(index) ?: key
 }
 
 @Composable
 fun MeriIbadatApp() {
     val repository = remember { QalboraLiveRepository() }
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
+    var language by remember { mutableStateOf(QalboraLanguage.ENGLISH) }
+    var languageMenu by remember { mutableStateOf(false) }
     var feature by remember { mutableStateOf<String?>(null) }
     var latitude by remember { mutableStateOf("19.0760") }
     var longitude by remember { mutableStateOf("72.8777") }
@@ -124,8 +140,14 @@ fun MeriIbadatApp() {
                             Text("QALBORA", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
                             Text("Connect With Your Faith.", color = Muted, fontSize = 13.sp)
                         }
-                        Surface(color = Gold, shape = RoundedCornerShape(18.dp)) {
-                            Text("☾", Modifier.padding(15.dp), color = Forest, fontSize = 28.sp)
+                        Column(horizontalAlignment = Alignment.End) {
+                            Surface(color = Sage, shape = RoundedCornerShape(14.dp), modifier = Modifier.clickable { languageMenu = true }) {
+                                Text(language.code.uppercase() + "  ▾", Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                            }
+                            DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
+                                QalboraLanguage.entries.forEach { option -> DropdownMenuItem(text = { Text(option.label) }, onClick = { language = option; languageMenu = false }) }
+                            }
+                            Text("☾", color = Forest, fontSize = 20.sp, modifier = Modifier.padding(top = 7.dp, end = 10.dp))
                         }
                     }
                     if (error != null) {
@@ -185,7 +207,7 @@ fun MeriIbadatApp() {
                             } }
                         )
                         tab == QalboraTab.HOME -> HomeContent(
-                            city = city, prayer = prayer,
+                            city = city, prayer = prayer, language = language,
                             onPrayer = { feature = "Prayer Times" },
                             onFeature = { feature = it },
                             onLoadPrayer = { runRemote {
@@ -200,34 +222,21 @@ fun MeriIbadatApp() {
                         else -> MoreContent(onFeature = { feature = it })
                     }
                 }
-                androidx.compose.material3.NavigationBar(
-                    containerColor = Color.White,
-                    tonalElevation = 8.dp
-                ) {
-                    QalboraTab.entries.forEach { item ->
-                        androidx.compose.material3.NavigationBarItem(
-                            selected = tab == item,
-                            onClick = {
-                                feature = null
-                                selectedSurah = null
-                                tab = item
+                Surface(color = Color.White, shadowElevation = 14.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+                        QalboraTab.entries.forEach { item ->
+                            val selected = tab == item
+                            Column(Modifier.weight(1f).clickable {
+                                feature = null; selectedSurah = null; tab = item
                                 if (item == QalboraTab.PRAYER) feature = "Prayer Times"
                                 if (item == QalboraTab.QURAN) feature = "Al Quran"
-                            },
-                            icon = {
-                                Surface(
-                                    color = if (tab == item) Sage else Color.Transparent,
-                                    shape = RoundedCornerShape(14.dp)
-                                ) { Text(item.symbol, Modifier.padding(horizontal = 13.dp, vertical = 5.dp),
-                                    color = if (tab == item) Forest else Muted, fontSize = 19.sp) }
-                            },
-                            label = { Text(item.title, fontSize = 11.sp) },
-                            colors = androidx.compose.material3.NavigationBarItemDefaults.colors(
-                                selectedIconColor = Forest, selectedTextColor = Forest,
-                                unselectedIconColor = Muted, unselectedTextColor = Muted,
-                                indicatorColor = Color.Transparent
-                            )
-                        )
+                            }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Surface(color = if (selected) Forest else Color.Transparent, shape = RoundedCornerShape(14.dp)) {
+                                    Text(item.symbol, Modifier.padding(horizontal = 17.dp, vertical = 5.dp), color = if (selected) Color.White else Muted, fontSize = 19.sp)
+                                }
+                                Text(appText(language, item.title), color = if (selected) Forest else Muted, fontSize = 10.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium)
+                            }
+                        }
                     }
                 }
             }
@@ -237,14 +246,14 @@ fun MeriIbadatApp() {
 
 @Composable
 private fun HomeContent(
-    city: String, prayer: LivePrayerTimes?,
+    city: String, prayer: LivePrayerTimes?, language: QalboraLanguage,
     onPrayer: () -> Unit, onFeature: (String) -> Unit, onLoadPrayer: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                Text("Assalamu Alaikum", color = Muted, fontSize = 13.sp)
-                Text("Your day with Qalbora", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+                Text(appText(language, "Assalamu Alaikum"), color = Muted, fontSize = 13.sp)
+                Text(appText(language, "Your day with Qalbora"), color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                 Text(city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Medium)
             }
             Surface(color = Blush, shape = RoundedCornerShape(18.dp)) {
@@ -260,7 +269,7 @@ private fun HomeContent(
             Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically) {
-                    Text("DAILY PRAYER", color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(appText(language, "Daily prayer").uppercase(), color = Gold, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                     Text("VIEW ALL  ›", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
                 }
                 Text(prayer?.cityLabel ?: city, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.SemiBold)
@@ -293,7 +302,7 @@ private fun HomeContent(
         }
 
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text("Continue your worship", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(appText(language, "Continue your worship"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
             Text("DAILY TOOLS", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         }
         androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
@@ -331,7 +340,7 @@ private fun HomeContent(
             }
         }
 
-        Text("Explore more", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        Text(appText(language, "Explore more"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             FeatureCard("🕌", "Nearby Masjids", "Places around you", Mint) { onFeature("Nearby Masjids") }
             FeatureCard("🌙", "Ramadan", "Sehri & Iftar", Blush) { onFeature("Ramadan") }
@@ -472,14 +481,42 @@ private fun FeatureDetail(
                 }
             }
             "Nearby Masjids" -> {
-                Text("Search OpenStreetMap for nearby places tagged as Muslim places of worship. Listings are community map data, not verified Jamaat schedules.", color = Muted)
+                val uriHandler = LocalUriHandler.current
+                var mapMode by remember { mutableStateOf(false) }
+                Text("Find nearby Muslim places of worship. Community map listings are not verified Jamaat schedules.", color = Muted)
                 LocationFields(latitude, onLatitude, longitude, onLongitude)
                 PrimaryAction("Find nearby Masjids (5 km)", onLoadMasjids)
-                masjids.forEach {
-                    InfoCard(it.name, "${(it.distanceKm * 1000).roundToInt()} m away\n${it.latitude}, ${it.longitude}\nOpenStreetMap place ID: ${it.id}", Mint)
-                }
-                if (masjids.isEmpty()) Text("No results loaded yet. Tap Find nearby Masjids.", color = Muted)
-                InfoCard("Verification", "OpenStreetMap does not verify religious affiliation, management, prayer timings or safety. Confirm a Masjid before relying on its schedule.", Gold)
+                if (masjids.isNotEmpty()) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        ChoiceChip("List", !mapMode) { mapMode = false }
+                        ChoiceChip("Map", mapMode) { mapMode = true }
+                    }
+                    if (mapMode) {
+                        Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
+                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text("Masjids around you", color = Forest, fontWeight = FontWeight.Bold)
+                                Text("Open the live OpenStreetMap view centred on your location.", color = Muted, fontSize = 12.sp)
+                                PrimaryAction("Open nearby Masjids on map") {
+                                    val lat = latitude.toDoubleOrNull() ?: 19.0760
+                                    val lon = longitude.toDoubleOrNull() ?: 72.8777
+                                    uriHandler.openUri("https://www.openstreetmap.org/?mlat=" + lat + "&mlon=" + lon + "#map=14/" + lat + "/" + lon)
+                                }
+                            }
+                        }
+                        masjids.forEach { place -> InfoCard(place.name, (place.distanceKm * 1000).roundToInt().toString() + " m away", Mint) }
+                    } else {
+                        masjids.forEach { place ->
+                            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(16.dp)) {
+                                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                                    Text(place.name, color = Ink, fontWeight = FontWeight.SemiBold)
+                                    Text((place.distanceKm * 1000).roundToInt().toString() + " m away • " + place.latitude + ", " + place.longitude, color = Muted, fontSize = 12.sp)
+                                    OutlinedButton(onClick = { uriHandler.openUri("https://www.openstreetmap.org/?mlat=" + place.latitude + "&mlon=" + place.longitude + "#map=17/" + place.latitude + "/" + place.longitude) }) { Text("View on map") }
+                                }
+                            }
+                        }
+                    }
+                } else Text("No results loaded yet. Tap Find nearby Masjids.", color = Muted)
+                InfoCard("Verification", "OpenStreetMap listings are community maintained. Confirm Masjid details and Jamaat times locally.", Gold)
             }
             "Ramadan" -> {
                 Text("Load a location-based calendar and review the Hijri date returned for each day. Ramadan dates remain subject to local moon-sighting authority.", color = Muted)
