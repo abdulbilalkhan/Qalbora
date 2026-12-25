@@ -346,9 +346,9 @@ private fun HomeContent(
                 modifier = Modifier.clickable { onFeature("Duas & Azkar") })
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            listOf("◈" to "Qibla", "♧" to "Duas", "۞" to "Tasbih", "▤" to "Hadith").forEachIndexed { index, item ->
+            listOf("◈" to "Qibla", "♧" to "Duas", "۞" to "Tasbih", "▤" to "Masjid").forEachIndexed { index, item ->
                 Column(Modifier.weight(1f).clickable {
-                    onFeature(when (index) { 0 -> "Qibla"; 1 -> "Duas & Azkar"; 2 -> "Tasbih"; else -> "Hadith" })
+                    onFeature(when (index) { 0 -> "Qibla"; 1 -> "Duas & Azkar"; 2 -> "Tasbih"; else -> "Nearby Masjids" })
                 }, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Surface(color = Color(0xFFEAF0EE), shape = RoundedCornerShape(18.dp)) {
                         Text(item.first, Modifier.padding(horizontal = 15.dp, vertical = 13.dp), color = Forest, fontSize = 22.sp)
