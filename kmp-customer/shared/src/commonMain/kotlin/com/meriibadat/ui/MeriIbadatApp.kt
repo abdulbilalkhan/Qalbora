@@ -97,75 +97,227 @@ fun MeriIbadatApp() {
 
 @Composable
 private fun CustomerHomeScreen() {
+    var activeTab by remember { mutableStateOf("Home") }
     var selectedSection by remember { mutableStateOf<String?>(null) }
-    selectedSection?.let { section ->
-        SectionDetailScreen(section = section, onBack = { selectedSection = null })
-        return
+    var showScriptPicker by remember { mutableStateOf(false) }
+    if (selectedSection != null) { SectionDetailScreen(section = selectedSection!!, onBack = { selectedSection = null }); return }
+    if (showScriptPicker) { QuranScriptScreen(onBack = { showScriptPicker = false }); return }
+    Column(Modifier.fillMaxSize().background(WarmWhite)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 22.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            when (activeTab) {
+                "Home" -> QalboraHomeScreen(onNavigate = { activeTab = it }, onSection = { selectedSection = it })
+                "Ibaadaat" -> IbaadaatScreen(onSection = { selectedSection = it }, onNavigate = { activeTab = it })
+                "Qibla" -> QiblaScreen()
+                "Quran" -> QuranScreen(onScript = { showScriptPicker = true })
+                "Profile" -> ProfileSettingsScreen()
+            }
+        }
+        Row(Modifier.fillMaxWidth().background(Color.White).padding(horizontal = 8.dp, vertical = 10.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
+            listOf("Home", "Ibaadaat", "Qibla", "Quran", "Profile").forEach { tab ->
+                Column(Modifier.weight(1f).clickable { activeTab = tab }.padding(vertical = 4.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text(when (tab) { "Home" -> "⌂"; "Ibaadaat" -> "☾"; "Qibla" -> "⌖"; "Quran" -> "▤"; else -> "●" },
+                        color = if (activeTab == tab) Forest else MutedInk, fontSize = 20.sp)
+                    Text(tab, color = if (activeTab == tab) Forest else MutedInk, fontSize = 10.sp,
+                        fontWeight = if (activeTab == tab) FontWeight.Bold else FontWeight.Normal)
+                }
+            }
+        }
     }
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(WarmWhite)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(18.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Assalamu Alaikum", color = Forest, fontSize = 14.sp)
-                Text(
-                    "QALBORA",
-                    color = Ink,
-                    fontSize = 29.sp,
-                    fontWeight = FontWeight.Bold
-                )
-                Text("Connect With Your Faith.", color = MutedInk, fontSize = 14.sp)
+}
+
+@Composable
+private fun QalboraHomeScreen(onNavigate: (String) -> Unit, onSection: (String) -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text("Assalamu Alaikum", color = MutedInk, fontSize = 13.sp)
+            Text("QALBORA", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+            Text("A calmer way to stay connected.", color = MutedInk, fontSize = 12.sp)
+        }
+        Surface(color = Gold, shape = RoundedCornerShape(18.dp)) { QalboraBrandMark(Modifier.padding(8.dp).size(42.dp)) }
+    }
+    Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("YOUR DAILY WORSHIP", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Make space for what matters.", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+            Text("Prayer times and reminders become available after you set your location and preferences.", color = MutedInk, fontSize = 13.sp)
+            Text("Set prayer preferences  →", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.clickable { onNavigate("Profile") }.padding(top = 4.dp))
+        }
+    }
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text("Your Ibaadaat", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.weight(1f))
+        Text("View all  →", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { onNavigate("Ibaadaat") })
+    }
+    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        HomeTile("📖", "Al Quran", Mint, Modifier.weight(1f)) { onNavigate("Quran") }
+        HomeTile("🧭", "Qibla", Blush, Modifier.weight(1f)) { onNavigate("Qibla") }
+        HomeTile("📿", "Tasbih", Gold, Modifier.weight(1f)) { onSection("duas") }
+    }
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("DUA OF THE DAY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("رَبِّ زِدْنِي عِلْمًا", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.SemiBold)
+            Text("Rabbi zidni ilma", color = Forest, fontSize = 13.sp)
+            Text("My Lord, increase me in knowledge.", color = MutedInk, fontSize = 13.sp)
+            Text("Quran 20:114", color = AntiqueGold, fontSize = 11.sp)
+        }
+    }
+    Text("Explore more", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.SemiBold)
+    FeatureCard("🤲", "Duas & Azkar", "Supplications for every moment", Mint, onClick = { onSection("duas") })
+    FeatureCard("🕌", "How to Pray", "Learn salah step by step", Sage, onClick = { onSection("prayer") })
+    FeatureCard("💚", "Zakat & Giving", "Give with knowledge and care", Gold, onClick = { onSection("giving") })
+}
+
+@Composable
+private fun HomeTile(icon: String, title: String, background: Color, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(modifier = modifier.clickable(onClick = onClick), shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = background)) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 17.dp, horizontal = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(icon, fontSize = 25.sp); Text(title, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun IbaadaatScreen(onSection: (String) -> Unit, onNavigate: (String) -> Unit) {
+    Text("Ibaadaat", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    Text("Your everyday acts of worship, all in one place.", color = MutedInk, fontSize = 13.sp)
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("A MOMENT OF REFLECTION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Small, consistent deeds are beloved.", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
+            Text("Build a gentle daily routine at your own pace.", color = MutedInk, fontSize = 12.sp)
+        }
+    }
+    FeatureCard("📖", "Al Quran", "Read and continue your recitation", Mint, onClick = { onNavigate("Quran") })
+    FeatureCard("🧭", "Qibla", "Find the direction of the Kaaba", Blush, onClick = { onNavigate("Qibla") })
+    FeatureCard("📿", "Tasbih", "Keep track of your daily dhikr", Gold, onClick = { onSection("duas") })
+    FeatureCard("🤲", "Duas & Azkar", "Morning, evening and daily supplications", Mint, onClick = { onSection("duas") })
+    FeatureCard("🕌", "How to Pray", "Salah steps and rakats", Sage, onClick = { onSection("prayer") })
+    FeatureCard("💚", "Zakat & Giving", "Zakat, Fitra and sadaqah", Gold, onClick = { onSection("giving") })
+    FeatureCard("🌙", "Ramadan", "Fasting and seasonal worship", Blush, onClick = { onSection("duas") })
+}
+
+@Composable
+private fun QiblaScreen() {
+    Text("Qibla", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    Text("Face the direction of the Kaaba.", color = MutedInk, fontSize = 13.sp)
+    Card(shape = RoundedCornerShape(26.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Column(Modifier.fillMaxWidth().padding(22.dp), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text("🕋", fontSize = 30.sp); Text("QIBLA COMPASS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Surface(color = WarmWhite, shape = RoundedCornerShape(120.dp)) {
+                Column(Modifier.padding(28.dp).size(190.dp), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.SpaceBetween) {
+                    Text("N", color = Forest, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    Text("◉", color = AntiqueGold, fontSize = 76.sp)
+                    Text("S", color = MutedInk, fontSize = 13.sp)
+                }
             }
-            Surface(color = Gold, shape = RoundedCornerShape(20.dp)) {
-                QalboraBrandMark(Modifier.padding(9.dp).size(48.dp))
+            Text("Live compass integration pending", color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+            Text("Location permission and device heading will be required to calculate and display the live Qibla direction.", color = MutedInk, fontSize = 12.sp)
+        }
+    }
+}
+
+@Composable
+private fun QuranScreen(onScript: () -> Unit) {
+    var query by remember { mutableStateOf("") }
+    val surahs = listOf("Al-Fatihah" to "الفاتحة • 7 verses", "Al-Baqarah" to "البقرة • 286 verses",
+        "Ali 'Imran" to "آل عمران • 200 verses", "An-Nisa" to "النساء • 176 verses",
+        "Al-Ma'idah" to "المائدة • 120 verses", "Al-An'am" to "الأنعام • 165 verses",
+        "Al-A'raf" to "الأعراف • 206 verses", "Al-Anfal" to "الأنفال • 75 verses",
+        "At-Tawbah" to "التوبة • 129 verses", "Yunus" to "يونس • 109 verses",
+        "Hud" to "هود • 123 verses", "Yusuf" to "يوسف • 111 verses")
+    Text("Al Quran", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    Text("The Noble Quran", color = MutedInk, fontSize = 13.sp)
+    Card(shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+        Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("READING PREFERENCE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            Text("Arabic script: choose your Mushaf style", color = Ink, fontSize = 14.sp)
+            Text("Change script  →", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.clickable(onClick = onScript))
+        }
+    }
+    androidx.compose.material3.OutlinedTextField(value = query, onValueChange = { query = it },
+        modifier = Modifier.fillMaxWidth(), singleLine = true, label = { Text("Search surah") })
+    surahs.filter { it.first.contains(query, ignoreCase = true) }.forEachIndexed { index, surah ->
+        Card(shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+            Row(Modifier.fillMaxWidth().padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Sage, shape = RoundedCornerShape(10.dp)) { Text("${index + 1}", modifier = Modifier.padding(horizontal = 11.dp, vertical = 9.dp), color = Forest, fontSize = 12.sp) }
+                Column(Modifier.weight(1f).padding(start = 12.dp)) {
+                    Text(surah.first, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text(surah.second.substringAfter(" • "), color = MutedInk, fontSize = 11.sp)
+                }
+                Text(surah.second.substringBefore(" • "), color = Forest, fontSize = 18.sp)
             }
         }
+    }
+    Text("Showing an initial surah catalogue. Full Quran text and recitation require reviewed, licensed source data before release.", color = MutedInk, fontSize = 11.sp)
+}
 
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = Sage)
-        ) {
-            Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("TODAY'S PRAYER TIMES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("Set your location", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    "Prayer times will be shown after location and calculation preferences are configured.",
-                    color = MutedInk,
-                    fontSize = 14.sp
-                )
-                Text("Calculation + verified Masjid timetable supported", color = Forest, fontSize = 12.sp)
+@Composable
+private fun QuranScriptScreen(onBack: () -> Unit) {
+    var selected by remember { mutableStateOf("Uthmani") }
+    Text("‹  Back", color = Forest, fontSize = 15.sp, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 6.dp))
+    Text("Quran script", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+    Text("Choose the Arabic script style used for reading.", color = MutedInk, fontSize = 13.sp)
+    listOf("Indo-Pak", "Uthmani").forEach { style ->
+        Card(modifier = Modifier.fillMaxWidth().clickable { selected = style }, shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = if (selected == style) Sage else Color.White)) {
+            Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(style, color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                    Text(if (style == "Indo-Pak") "Common South Asian print style" else "Madina Mushaf / standard Uthmani style", color = MutedInk, fontSize = 12.sp)
+                }
+                Text(if (selected == style) "✓" else "○", color = Forest, fontSize = 21.sp)
             }
         }
+    }
+    Text("Selected: $selected", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    Text("The preference is held for this session. Persisting it to the user's account and switching the actual Quran text source are follow-up integration work.", color = MutedInk, fontSize = 12.sp)
+}
 
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("Your daily essentials", color = Ink, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.width(8.dp))
-            Text("✦", color = AntiqueGold, fontSize = 17.sp)
+@Composable
+private fun ProfileSettingsScreen() {
+    Text("Profile & Settings", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+    Text("Manage your account and app preferences.", color = MutedInk, fontSize = 13.sp)
+    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Surface(color = WarmWhite, shape = RoundedCornerShape(40.dp)) { Text("👤", modifier = Modifier.padding(15.dp), fontSize = 24.sp) }
+            Column(Modifier.padding(start = 14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text("Your Qalbora profile", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text("Sign in to sync your preferences", color = MutedInk, fontSize = 12.sp)
+            }
         }
+    }
+    Text("PERSONALISATION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    SettingsRow("Prayer preferences", "Calculation method, madhhab and reminders")
+    SettingsRow("Location", "Set your city for prayer times and Qibla")
+    SettingsRow("Quran preferences", "Arabic script, translation and reciter")
+    SettingsRow("Notifications", "Prayer reminders and daily reflections")
+    Text("APP & SUPPORT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+    SettingsRow("Language", "Choose your preferred app language")
+    SettingsRow("Appearance", "Light theme")
+    SettingsRow("Privacy & permissions", "Manage location and notification access")
+    SettingsRow("Help & feedback", "Get support and share feedback")
+    SettingsRow("About Qalbora", "Version and app information")
+}
 
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            FeatureCard("📖", "Al Quran", "Read, listen and continue your recitation", Mint)
-            FeatureCard("🧭", "Qibla", "Find the direction of the Kaaba", Blush)
-            FeatureCard("📿", "Tasbih", "Keep your daily dhikr close", Gold)
-            FeatureCard("🕌", "Nearby Masjids", "Discover verified local prayer schedules", Sage)
-            FeatureCard("🌙", "Ramadan", "Sehri, Iftar and fasting calendar", Blush)
-            FeatureCard("🤲", "Duas & Azkar", "Daily supplications for everyday life", Mint, onClick = { selectedSection = "duas" })
-            FeatureCard("🕌", "How to Pray", "Salah steps and Fard, Sunnah and Nafl rakats", Sage, onClick = { selectedSection = "prayer" })
-            FeatureCard("💚", "Zakat & Giving", "Zakat, Fitra, Sadaqah and trusted causes", Gold, onClick = { selectedSection = "giving" })
+@Composable
+private fun SettingsRow(title: String, subtitle: String) {
+    Card(shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, color = MutedInk, fontSize = 11.sp)
+            }
+            Text("›", color = Forest, fontSize = 22.sp)
         }
-
-        Text(
-            "Thoughtfully designed with soft sage, warm gold and blush accents.",
-            color = MutedInk,
-            fontSize = 12.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 12.dp)
-        )
     }
 }
 
