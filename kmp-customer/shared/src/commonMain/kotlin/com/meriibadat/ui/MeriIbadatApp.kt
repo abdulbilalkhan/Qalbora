@@ -339,7 +339,7 @@ private fun HomeContent(
                 item {
                     val tint = listOf(Mint, Blush, Gold, Sage)[index]
                     Card(
-                        modifier = Modifier.fillMaxWidth().height(145.dp).clickable { onFeature(item.second.substringBefore(" •")) },
+                        modifier = Modifier.fillMaxWidth().height(145.dp).clickable { onFeature(entry.second.substringBefore(" •")) },
                         shape = RoundedCornerShape(22.dp),
                         colors = CardDefaults.cardColors(containerColor = tint)
                     ) {
@@ -667,7 +667,7 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
 private fun MoreContent(compassAvailable: Boolean, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Explore Qalbora", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + if (compassAvailable) listOf("Qibla") else emptyList()).forEach {
+        (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + (if (compassAvailable) listOf("Qibla") else emptyList())).forEach {
             FeatureCard("✦", it, "Open feature", Mint) { onFeature(it) }
         }
         InfoCard("Settings & privacy", "Location is entered manually in this development build. GPS permissions, persistent preferences, secure account settings, notifications and privacy controls require platform integration before release.", Gold)
