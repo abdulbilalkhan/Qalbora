@@ -550,9 +550,10 @@ private fun FeatureDetail(
 private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: () -> Unit) {
     val audioPlayer = remember { QuranAudioPlayer() }
     var audioPlaying by remember { mutableStateOf(false) }
+    var audioStarted by remember { mutableStateOf(false) }
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Surah list", color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; onBack() })
+        Text("‹  Surah list", color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() })
         Text(surah.englishName + " • " + surah.arabicName, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
         Text(surah.ayahCount.toString() + " Ayahs • " + surah.revelationType, color = Muted)
         if (audioPlayer.supported) {
@@ -564,7 +565,11 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, onBack: (
                     }
                     Button(onClick = {
                         if (audioPlaying) { audioPlayer.pause(); audioPlaying = false }
-                        else { audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/" + surah.number + ".mp3"); audioPlaying = true }
+                        else {
+                            if (audioStarted) audioPlayer.resume()
+                            else { audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/" + surah.number + ".mp3"); audioStarted = true }
+                            audioPlaying = true
+                        }
                     }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if (audioPlaying) "Ⅱ Pause" else "▶ Play") }
                 }
             }
