@@ -1,0 +1,204 @@
+package com.meriibadat.ui
+
+import android.Manifest
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.core.content.ContextCompat
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+private const val PREFS = "qalbora_prayer_reminders"
+private const val CHANNEL_ID = "qalbora_prayer_times"
+
+@Composable
+actual fun PrayerNotificationSettings(
+    prayerTimes: List<Pair<String, String>>,
+    dateLabel: String,
+    cityLabel: String
+) {
+    val context = LocalContext.current
+    val prefs = remember { context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) }
+    val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
+    val values = remember {
+        mutableStateListOf<Boolean>().apply {
+            names.forEach { add(prefs.getBoolean("enabled_$it", false)) }
+        }
+    }
+    var pendingIndex by remember { mutableIntStateOf(-1) }
+    var permissionDenied by remember { androidx.compose.runtime.mutableStateOf(false) }
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val index = pendingIndex
+        if (granted && index in names.indices) {
+            values[index] = true
+            prefs.edit().putBoolean("enabled_${names[index]}", true).apply()
+            PrayerReminderScheduler.schedule(context, names[index], prayerTimes.first { it.first == names[index] }.second)
+        } else if (!granted) permissionDenied = true
+        pendingIndex = -1
+    }
+
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4EF))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("ADHAN REMINDERS", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+            Text("Choose which calculated prayer times should trigger a local notification.", color = Color(0xFF68766F), fontSize = 12.sp)
+            names.forEachIndexed { index, name ->
+                val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.weight(1f)) {
+                        Text(name, color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold)
+                        Text(time, color = Color(0xFF68766F), fontSize = 11.sp)
+                    }
+                    Switch(
+                        checked = values[index],
+                        onCheckedChange = { enabled ->
+                            if (!enabled) {
+                                values[index] = false
+                                prefs.edit().putBoolean("enabled_$name", false).apply()
+                                PrayerReminderScheduler.cancel(context, name)
+                            } else if (Build.VERSION.SDK_INT >= 33 &&
+                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                            ) {
+                                pendingIndex = index
+                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                            } else {
+                                values[index] = true
+                                prefs.edit().putBoolean("enabled_$name", true).apply()
+                                PrayerReminderScheduler.schedule(context, name, time)
+                            }
+                        }
+                    )
+                }
+            }
+            Text(
+                if (permissionDenied) "Notifications are disabled in Android settings. Allow Qalbora notifications to enable reminders."
+                else "Schedule: $dateLabel • $cityLabel. Android may delay inexact alarms to save battery. Open Qalbora daily to refresh the next day's schedule.",
+                color = Color(0xFF68766F), fontSize = 11.sp
+            )
+        }
+    }
+}
+
+internal object PrayerReminderScheduler {
+    fun schedule(context: Context, prayer: String, time: String) {
+        val clean = time.trim().substringBefore(" ")
+        val parsed = runCatching { java.time.LocalTime.parse(clean) }.getOrNull() ?: return
+        val now = java.time.ZonedDateTime.now()
+        val trigger = now.toLocalDate().atTime(parsed).atZone(now.zone)
+        if (!trigger.isAfter(now)) return
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit()
+            .putString("time_$prayer", clean)
+            .putString("scheduled_date", now.toLocalDate().toString())
+            .apply()
+        ensureChannel(context)
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = "com.qalbora.app.PRAYER_REMINDER"
+            putExtra("prayer_name", prayer)
+        }
+        val pending = PendingIntent.getBroadcast(
+            context, prayer.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        alarm.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, trigger.toInstant().toEpochMilli(), pending)
+    }
+
+    fun cancel(context: Context, prayer: String) {
+        val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
+            action = "com.qalbora.app.PRAYER_REMINDER"
+        }
+        val pending = PendingIntent.getBroadcast(
+            context, prayer.hashCode(), intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("time_$prayer").apply()
+    }
+
+    fun rescheduleSaved(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (prefs.getString("scheduled_date", null) != LocalDate.now().toString()) return
+        listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { name ->
+            if (prefs.getBoolean("enabled_$name", false)) {
+                prefs.getString("time_$name", null)?.let { schedule(context, name, it) }
+            }
+        }
+    }
+
+    private fun ensureChannel(context: Context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            manager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "Prayer reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Local reminders for selected Qalbora prayer times"
+                }
+            )
+        }
+    }
+}
+
+class PrayerAlarmReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val prayer = intent.getStringExtra("prayer_name") ?: return
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        ) return
+        val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val launch = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val contentIntent = launch?.let {
+            PendingIntent.getActivity(context, 9001, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        }
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL_ID)
+            else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
+        builder.setSmallIcon(context.applicationInfo.icon)
+            .setContentTitle("$prayer prayer time")
+            .setContentText("The calculated $prayer prayer time has arrived.")
+            .setAutoCancel(true)
+        if (contentIntent != null) builder.setContentIntent(contentIntent)
+        manager.notify(prayer.hashCode(), builder.build())
+    }
+}
+
+class PrayerReminderRescheduleReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        PrayerReminderScheduler.rescheduleSaved(context)
+    }
+}
