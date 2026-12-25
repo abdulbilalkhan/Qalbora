@@ -2,7 +2,7 @@ name: QALBORA KMP validation
 
 on:
   push:
-    branches: [refactor/qalbora-kmp-only, "feature/**"]
+    branches: [master, refactor/qalbora-kmp-only, "feature/**"]
     paths:
       - 'kmp-customer/**'
       - '*.gradle.kts'
