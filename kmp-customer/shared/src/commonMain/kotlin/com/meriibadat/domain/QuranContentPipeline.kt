@@ -4,6 +4,7 @@ import io.ktor.client.HttpClient
 import io.ktor.client.call.body
 import io.ktor.client.request.get
 import io.ktor.http.URLBuilder
+import io.ktor.http.appendPathSegments
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
@@ -60,13 +61,13 @@ interface QuranContentStore {
 /** Calls Qalbora backend only; never put Quran Foundation client_secret in a KMP client. */
 class QuranFoundationProxyDataSource(private val client: HttpClient, private val baseUrl: String, private val json: Json = Json { ignoreUnknownKeys = true }) {
     suspend fun chapters(): List<QuranChapter> {
-        val url = URLBuilder(baseUrl).apply { encodedPath = encodedPath.trimEnd('/') + "/quran/chapters" }.build()
+        val url = URLBuilder(baseUrl).apply { appendPathSegments("quran", "chapters") }.build()
         val payload: String = client.get(url).body()
         return json.decodeFromString<QuranChapterResponse>(payload).chapters
     }
     suspend fun verses(chapterId: Int, translationIds: List<Int>): List<QuranVerse> {
         val url = URLBuilder(baseUrl).apply {
-            encodedPath = encodedPath.trimEnd('/') + "/quran/chapters/$chapterId/verses"
+            appendPathSegments("quran", "chapters", chapterId.toString(), "verses")
             if (translationIds.isNotEmpty()) parameters.append("translation_ids", translationIds.joinToString(","))
         }.build()
         val payload: String = client.get(url).body()
