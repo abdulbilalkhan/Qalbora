@@ -82,13 +82,13 @@ private fun appText(language: QalboraLanguage, key: String): String {
 @Composable
 fun MeriIbadatApp() {
     val repository = remember { QalboraLiveRepository() }
-    val compassHeading = rememberCompassHeading(latitude.toDoubleOrNull() ?: 19.0760, longitude.toDoubleOrNull() ?: 72.8777)
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
     var language by remember { mutableStateOf(QalboraLanguage.ENGLISH) }
     var languageMenu by remember { mutableStateOf(false) }
     var feature by remember { mutableStateOf<String?>(null) }
     var latitude by remember { mutableStateOf("19.0760") }
     var longitude by remember { mutableStateOf("72.8777") }
+    val compassHeading = rememberCompassHeading(latitude.toDoubleOrNull() ?: 19.0760, longitude.toDoubleOrNull() ?: 72.8777)
     var city by remember { mutableStateOf("Mumbai, India") }
     var method by remember { mutableIntStateOf(1) }
     var hanafi by remember { mutableStateOf(true) }
