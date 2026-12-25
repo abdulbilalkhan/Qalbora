@@ -3,6 +3,7 @@ plugins {
     id("com.android.kotlin.multiplatform.library")
     id("org.jetbrains.compose")
     id("org.jetbrains.kotlin.plugin.compose")
+    id("org.jetbrains.kotlin.plugin.serialization")
 }
 
 kotlin {
@@ -28,6 +29,7 @@ kotlin {
         commonMain.dependencies {
             implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
             implementation("io.ktor:ktor-client-core:3.4.0")
+            implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
