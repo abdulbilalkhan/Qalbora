@@ -3,6 +3,9 @@ package com.meriibadat.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -161,7 +164,7 @@ fun MeriIbadatApp() {
             onSurface = Ink, onBackground = Ink
         )
     ) {
-        Surface(Modifier.fillMaxSize(), color = WarmWhite) {
+        Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing), color = WarmWhite) {
             Column(Modifier.fillMaxSize()) {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState())
@@ -170,8 +173,15 @@ fun MeriIbadatApp() {
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Text("QALBORA", color = Forest, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
-                            Text("Connect With Your Faith.", color = Muted, fontSize = 12.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(9.dp)) {
+                                Surface(color = Forest, shape = RoundedCornerShape(13.dp)) {
+                                    Text("☾", Modifier.padding(horizontal = 10.dp, vertical = 5.dp), color = Gold, fontSize = 23.sp)
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                                    Text("QALBORA", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 2.sp)
+                                    Text("Connect With Your Faith.", color = Muted, fontSize = 11.sp)
+                                }
+                            }
                         }
                         Column(horizontalAlignment = Alignment.End) {
                             Surface(color = Sage, shape = RoundedCornerShape(14.dp), modifier = Modifier.clickable { languageMenu = true }) {
@@ -256,15 +266,15 @@ fun MeriIbadatApp() {
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                     }
                 }
-                Surface(color = Color.White, shadowElevation = 14.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 9.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
+                Surface(color = Color.White, shadowElevation = 10.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 7.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
                         QalboraTab.entries.forEach { item ->
                             val selected = tab == item
                             Column(Modifier.weight(1f).clickable {
                                 feature = null; selectedSurah = null; tab = item
                                 if (item == QalboraTab.PRAYER) feature = "Prayer Times"
                                 if (item == QalboraTab.QURAN) feature = "Al Quran"
-                            }.padding(vertical = 4.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Surface(color = if (selected) Forest else Color.Transparent, shape = RoundedCornerShape(14.dp)) {
                                     Text(item.symbol, Modifier.padding(horizontal = 17.dp, vertical = 5.dp), color = if (selected) Color.White else Muted, fontSize = 19.sp)
                                 }
@@ -417,7 +427,8 @@ private fun HomeContent(
 private fun FeatureCard(icon: String, title: String, subtitle: String, color: Color, onClick: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
-        shape = RoundedCornerShape(18.dp),
+        shape = RoundedCornerShape(20.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         colors = CardDefaults.cardColors(containerColor = color)
     ) {
         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -461,8 +472,9 @@ private fun FeatureDetail(
     ramadanRows: List<LivePrayerTimes>, onLoadRamadan: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Back", color = Forest, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 6.dp))
-        Text(appText(language, feature), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("‹  Back to Qalbora", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
+        Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("A calmer space for your daily worship.", color = Muted, fontSize = 12.sp)
         when (feature) {
             "Prayer Times" -> {
                 Card(
@@ -809,7 +821,8 @@ private fun PrayerTimeRow(name: String, time: String) {
 
 @Composable
 private fun InfoCard(title: String, body: String, color: Color) {
-    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp),
+    Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         colors = CardDefaults.cardColors(containerColor = color)) {
         Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Text(title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
