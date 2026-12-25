@@ -45,7 +45,7 @@ kotlin {
             dependencies { implementation("io.ktor:ktor-client-cio:3.4.0") }
         }
         val androidMain by getting {
-            dependencies { implementation("io.ktor:ktor-client-okhttp:3.4.0") }
+            dependencies {\n                implementation("io.ktor:ktor-client-okhttp:3.4.0")\n                implementation("androidx.activity:activity-compose:1.10.1")\n                implementation("androidx.core:core-ktx:1.16.0")\n            }
         }
         val iosArm64Main by getting {
             dependencies { implementation("io.ktor:ktor-client-darwin:3.4.0") }
