@@ -2,7 +2,7 @@ name: QALBORA Android APK
 
 on:
   push:
-    branches: [feature/kmp-customer-modernization]
+    branches: [master, feature/kmp-customer-modernization]
     paths:
       - "kmp-customer/**"
       - ".github/workflows/qalbora-android-apk.yml"
