@@ -490,6 +490,7 @@ private fun FeatureDetail(
                 var mapMode by remember { mutableStateOf(false) }
                 Text("Find nearby Muslim places of worship. Community map listings are not verified Jamaat schedules.", color = Muted)
                 LocationFields(latitude, onLatitude, longitude, onLongitude)
+                CurrentLocationButton { lat, lon -> onLatitude(lat.toString()); onLongitude(lon.toString()) }
                 PrimaryAction("Find nearby Masjids (5 km)", onLoadMasjids)
                 if (masjids.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
