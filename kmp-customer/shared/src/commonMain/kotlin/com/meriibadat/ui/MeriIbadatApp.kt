@@ -465,29 +465,54 @@ private fun FeatureDetail(
         Text(appText(language, feature), color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
         when (feature) {
             "Prayer Times" -> {
-                Text("Set your location and prayer calculation preferences. Times are fetched live.", color = Muted, fontSize = 13.sp)
-                OutlinedTextField(city, onCity, label = { Text("City / location label") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(latitude, onLatitude, label = { Text("Latitude") }, modifier = Modifier.weight(1f), singleLine = true)
-                    OutlinedTextField(longitude, onLongitude, label = { Text("Longitude") }, modifier = Modifier.weight(1f), singleLine = true)
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = CardDefaults.cardColors(containerColor = Forest)
+                ) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                        Text("YOUR DAILY salah", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                        Text("Prayer, at the heart of your day", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                        Text("Personalise your location and calculation preferences to view today's prayer schedule.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+                    }
                 }
-                Text("Calculation method", color = Forest, fontWeight = FontWeight.SemiBold)
+                Text("LOCATION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                OutlinedTextField(city, onCity, label = { Text("City / location label") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                LocationFields(latitude, onLatitude, longitude, onLongitude)
+                CurrentLocationButton { lat, lon ->
+                    onLatitude(lat.toString()); onLongitude(lon.toString()); onCity("Current location")
+                }
+                Text("CALCULATION METHOD", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(1 to "Karachi", 2 to "ISNA", 5 to "Egypt").forEach { (id, label) ->
                         ChoiceChip(label, method == id) { onMethod(id) }
                     }
                 }
-                Text("Asr calculation", color = Forest, fontWeight = FontWeight.SemiBold)
+                Text("ASR JURISTIC METHOD", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     ChoiceChip("Hanafi", hanafi) { onHanafi(true) }
                     ChoiceChip("Shafi / Maliki / Hanbali", !hanafi) { onHanafi(false) }
                 }
-                PrimaryAction("Fetch live prayer times", onLoadPrayer)
+                PrimaryAction("Update prayer schedule", onLoadPrayer)
                 prayer?.let {
-                    InfoCard("Prayer schedule • ${it.dateLabel}", "${it.cityLabel}\nHijri: ${it.hijriDate}\nMethod: ${it.calculationMethod}", Sage)
-                    listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) -> PrayerTimeRow(name, time) }
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = RoundedCornerShape(22.dp),
+                        colors = CardDefaults.cardColors(containerColor = Sage)
+                    ) {
+                        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text("TODAY'S PRAYER SCHEDULE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text(it.dateLabel, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                            Text(it.cityLabel + " • Hijri " + it.hijriDate, color = Muted, fontSize = 12.sp)
+                            Divider(color = Forest.copy(alpha = 0.12f))
+                            listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) ->
+                                PrayerTimeRow(name, time)
+                            }
+                            Text("Calculation: " + it.calculationMethod, color = Muted, fontSize = 10.sp)
+                        }
+                    }
                 }
-                InfoCard("Important", "These are calculated prayer start times. They are not a Masjid's Jamaat times. A verified local timetable must be shown separately.", Gold)
+                InfoCard("Prayer time accuracy", "These are calculated prayer start times, not a Masjid's Jamaat times. Confirm local timetables where needed. A live next-prayer countdown and Azaan notifications still require scheduling and notification integration.", Gold)
             }
             "Qibla" -> {
                 Text("Keep your phone flat and rotate until the live compass needle points to the Qibla.", color = Muted)
@@ -658,12 +683,22 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
         "Maher Al-Muaiqly" to "ar.mahermuaiqly"
     )
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  " + appText(language, "Surah list"), color = Forest, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() })
-        Text(surah.englishName + " • " + surah.arabicName, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        Text(surah.ayahCount.toString() + " Ayahs • " + surah.revelationType, color = Muted)
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("‹  " + appText(language, "Surah list"), color = Forest, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() }.padding(vertical = 5.dp))
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(24.dp),
+            colors = CardDefaults.cardColors(containerColor = Forest)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Text("AL QURAN", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.3.sp)
+                Text(surah.arabicName, color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
+                Text(surah.englishName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                Text(surah.ayahCount.toString() + " Ayahs • " + surah.revelationType, color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+            }
+        }
         if (audioPlayer.supported) {
-            Card(colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
+            Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(20.dp)) {
                 Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Column(Modifier.weight(1f)) {
                         Text(appText(language, "Listen to this Surah"), color = Forest, fontWeight = FontWeight.SemiBold)
@@ -696,9 +731,9 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
             }
         }
         verses.forEach { verse ->
-            Card(colors = CardDefaults.cardColors(containerColor = Mint), modifier = Modifier.fillMaxWidth()) {
+            Card(colors = CardDefaults.cardColors(containerColor = WarmWhite), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("Ayah " + verse.numberInSurah, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                    Text("AYAH " + verse.numberInSurah, color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text(verse.arabic, color = Ink, fontSize = 25.sp)
                     Text(verse.translation, color = Muted, fontSize = 14.sp)
                 }
@@ -709,12 +744,33 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
 }
 @Composable
 private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, onFeature: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(appText(language, "Explore Qalbora"), color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
-        (listOf("Tasbih", "Nearby Masjids", "Ramadan", "Duas & Azkar", "How to Pray", "Zakat & Giving") + (if (compassAvailable) listOf("Qibla") else emptyList())).forEach {
-            FeatureCard("✦", appText(language, it), appText(language, "Open feature"), Mint) { onFeature(it) }
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Explore Qalbora", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Tools and guidance for your everyday faith.", color = Muted, fontSize = 13.sp)
         }
-        InfoCard("Settings & privacy", "On Android, nearby Masjid search can request your current device location. Language preference is saved. Secure account settings, notifications and remaining privacy controls still need production integration.", Gold)
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            colors = CardDefaults.cardColors(containerColor = Forest)
+        ) {
+            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("YOUR FAITH, EVERY DAY", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Make space for what matters.", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Prayer • Quran • Remembrance • Giving", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+            }
+        }
+        Text("WORSHIP & REMEMBRANCE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        FeatureCard("📿", appText(language, "Tasbih"), "Keep count of your dhikr", Mint) { onFeature("Tasbih") }
+        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Blush) { onFeature("Duas & Azkar") }
+        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Sage) { onFeature("How to Pray") }
+        Text("PLACES & SEASONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Mint) { onFeature("Nearby Masjids") }
+        FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Blush) { onFeature("Ramadan") }
+        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Sage) { onFeature("Qibla") }
+        Text("GIVING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Gold.copy(alpha = 0.30f)) { onFeature("Zakat & Giving") }
+        InfoCard("Settings & privacy", "Your language preference is saved. Account sign-in, cloud sync, prayer reminders, notification controls and full privacy settings are still part of the production integration.", Gold)
     }
 }
 
