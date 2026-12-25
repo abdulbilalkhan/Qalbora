@@ -91,7 +91,16 @@ private fun appText(language: QalboraLanguage, key: String): String {
         "Daily remembrance" to listOf("Daily remembrance", "रोज़ाना ज़िक्र", "روزانہ ذکر"),
         "Daily supplications" to listOf("Daily supplications", "रोज़ाना की दुआएँ", "روزانہ کی دعائیں"),
         "Surah list" to listOf("Surah list", "सूरह सूची", "سورتوں کی فہرست"),
-        "Listen to this Surah" to listOf("Listen to this Surah", "इस सूरह को सुनें", "اس سورت کو سنیں")
+        "Listen to this Surah" to listOf("Listen to this Surah", "इस सूरह को सुनें", "اس سورت کو سنیں"),
+        "Choose Qari" to listOf("Choose Qari", "क़ारी चुनें", "قاری منتخب کریں"),
+        "Read & listen" to listOf("Read & listen", "पढ़ें और सुनें", "پڑھیں اور سنیں"),
+        "Find places nearby" to listOf("Find places nearby", "पास की जगहें खोजें", "قریبی مقامات تلاش کریں"),
+        "Daily remembrance" to listOf("Daily remembrance", "रोज़ाना ज़िक्र", "روزانہ ذکر"),
+        "Daily supplications" to listOf("Daily supplications", "रोज़ाना की दुआएँ", "روزانہ کی دعائیں"),
+        "Places around you" to listOf("Places around you", "आपके आस-पास की जगहें", "آپ کے آس پاس کے مقامات"),
+        "Salah & Wudu" to listOf("Salah & Wudu", "नमाज़ और वुज़ू", "نماز اور وضو"),
+        "Estimate & giving" to listOf("Estimate & giving", "अनुमान और दान", "اندازہ اور عطیہ"),
+        "Sehri & Iftar" to listOf("Sehri & Iftar", "सहरी और इफ़्तार", "سحری اور افطار")
     )
     val index = when(language) { QalboraLanguage.ENGLISH -> 0; QalboraLanguage.HINDI -> 1; QalboraLanguage.URDU -> 2 }
     return table[key]?.get(index) ?: key
@@ -380,12 +389,12 @@ private fun HomeContent(
 
         Text(appText(language, "Explore more"), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("🕌", appText(language, "Nearby Masjids"), "Places around you", Mint) { onFeature("Nearby Masjids") }
-            FeatureCard("🌙", appText(language, "Ramadan"), "Sehri & Iftar", Blush) { onFeature("Ramadan") }
+            FeatureCard("🕌", appText(language, "Nearby Masjids"), appText(language, "Places around you"), Mint) { onFeature("Nearby Masjids") }
+            FeatureCard("🌙", appText(language, "Ramadan"), appText(language, "Sehri & Iftar"), Blush) { onFeature("Ramadan") }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            FeatureCard("🧎", appText(language, "How to Pray"), "Salah & Wudu", Sage) { onFeature("How to Pray") }
-            FeatureCard("💚", appText(language, "Zakat & Giving"), "Estimate & giving", Gold) { onFeature("Zakat & Giving") }
+            FeatureCard("🧎", appText(language, "How to Pray"), appText(language, "Salah & Wudu"), Sage) { onFeature("How to Pray") }
+            FeatureCard("💚", appText(language, "Zakat & Giving"), appText(language, "Estimate & giving"), Gold) { onFeature("Zakat & Giving") }
         }
         if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Mint) { onFeature("Qibla") }
     }
@@ -646,7 +655,7 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
                     Column(Modifier.weight(1f)) {
                         Text(appText(language, "Listen to this Surah"), color = Forest, fontWeight = FontWeight.SemiBold)
                         Text(qaris.first { it.second == selectedQari }.first + " • streamed audio", color = Muted, fontSize = 11.sp)
-                        OutlinedButton(onClick = { qariMenu = true }) { Text("Choose Qari ▾") }
+                        OutlinedButton(onClick = { qariMenu = true }) { Text(appText(language, "Choose Qari") + " ▾") }
                         DropdownMenu(expanded = qariMenu, onDismissRequest = { qariMenu = false }) {
                             qaris.forEach { qari ->
                                 DropdownMenuItem(text = { Text(qari.first) }, onClick = {
