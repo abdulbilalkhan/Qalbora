@@ -565,7 +565,7 @@ private fun FeatureDetail(
                                 Surface(color = if (kotlin.math.abs(relativeBearing) <= 5.0) Color(0xFFDDF2E4) else Color.White, shape = RoundedCornerShape(16.dp)) {
                                     Text(turnText, Modifier.padding(horizontal = 18.dp, vertical = 11.dp), color = Forest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                                 }
-                                QiblaCompassDial(relativeBearing = relativeBearing.toFloat())
+                                QiblaCompassDial(relativeBearing = relativeBearing.toFloat(), phoneHeading = compassHeading.toFloat())
                                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("QIBLA BEARING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(bearing.roundToInt().toString() + "°", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
                                     Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("PHONE HEADING", color = Muted, fontSize = 9.sp, fontWeight = FontWeight.Bold); Text(compassHeading.roundToInt().toString() + "°", color = Forest, fontSize = 20.sp, fontWeight = FontWeight.Bold) }
@@ -755,7 +755,19 @@ private fun cardinalDirection(degrees: Double): String {
 }
 
 @Composable
-private fun QiblaCompassDial(relativeBearing: Float) {
+private fun QiblaCompassDial(relativeBearing: Float, phoneHeading: Float) {
+    val northAngle = -phoneHeading * kotlin.math.PI.toFloat() / 180f
+    val eastAngle = (90f - phoneHeading) * kotlin.math.PI.toFloat() / 180f
+    val southAngle = (180f - phoneHeading) * kotlin.math.PI.toFloat() / 180f
+    val westAngle = (270f - phoneHeading) * kotlin.math.PI.toFloat() / 180f
+    val northX = (kotlin.math.sin(northAngle) * 105f).dp
+    val northY = (-kotlin.math.cos(northAngle) * 105f).dp
+    val eastX = (kotlin.math.sin(eastAngle) * 105f).dp
+    val eastY = (-kotlin.math.cos(eastAngle) * 105f).dp
+    val southX = (kotlin.math.sin(southAngle) * 105f).dp
+    val southY = (-kotlin.math.cos(southAngle) * 105f).dp
+    val westX = (kotlin.math.sin(westAngle) * 105f).dp
+    val westY = (-kotlin.math.cos(westAngle) * 105f).dp
     val markerX = (kotlin.math.sin(relativeBearing * kotlin.math.PI.toFloat() / 180f) * 91f).dp
     val markerY = (-kotlin.math.cos(relativeBearing * kotlin.math.PI.toFloat() / 180f) * 91f).dp
     Box(Modifier.size(280.dp), contentAlignment = Alignment.Center) {
@@ -766,7 +778,7 @@ private fun QiblaCompassDial(relativeBearing: Float) {
             drawCircle(color = Forest.copy(alpha = 0.28f), radius = radius, center = center, style = Stroke(width = 3.dp.toPx()))
             drawCircle(color = Gold.copy(alpha = 0.55f), radius = radius * 0.78f, center = center, style = Stroke(width = 1.dp.toPx()))
             for (i in 0 until 72) {
-                val angle = Math.PI * 2.0 * i / 72.0 - Math.PI / 2.0
+                val angle = Math.PI * 2.0 * i / 72.0 - Math.PI / 2.0 - phoneHeading * Math.PI / 180.0
                 val outer = radius * 0.93f
                 val inner = if (i % 6 == 0) radius * 0.78f else if (i % 3 == 0) radius * 0.83f else radius * 0.87f
                 val start = Offset(center.x + kotlin.math.cos(angle).toFloat() * inner, center.y + kotlin.math.sin(angle).toFloat() * inner)
@@ -782,10 +794,10 @@ private fun QiblaCompassDial(relativeBearing: Float) {
             drawPath(arrow, Gold)
             drawCircle(Forest, radius = 8.dp.toPx(), center = center)
         }
-        Text("N", color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.align(Alignment.TopCenter).padding(top = 7.dp))
-        Text("E", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 7.dp))
-        Text("S", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 7.dp))
-        Text("W", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.align(Alignment.CenterStart).padding(start = 7.dp))
+        Text("N", color = Forest, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp, modifier = Modifier.offset(x = northX, y = northY))
+        Text("E", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.offset(x = eastX, y = eastY))
+        Text("S", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.offset(x = southX, y = southY))
+        Text("W", color = Muted, fontWeight = FontWeight.Bold, fontSize = 13.sp, modifier = Modifier.offset(x = westX, y = westY))
         Surface(color = Gold, shape = RoundedCornerShape(18.dp), shadowElevation = 3.dp, modifier = Modifier.offset(x = markerX, y = markerY)) {
             Text("🕋", Modifier.padding(horizontal = 6.dp, vertical = 4.dp), fontSize = 17.sp)
         }
