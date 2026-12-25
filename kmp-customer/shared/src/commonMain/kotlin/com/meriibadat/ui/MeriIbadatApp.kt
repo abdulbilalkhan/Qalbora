@@ -465,6 +465,7 @@ private fun FeatureDetail(
     ramadanYear: String, onRamadanYear: (String) -> Unit,
     ramadanRows: List<LivePrayerTimes>, onLoadRamadan: () -> Unit
 ) {
+    var selectedDua by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹  Back to Qalbora", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
         Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
@@ -628,19 +629,50 @@ private fun FeatureDetail(
                 InfoCard("Local authority", "Calculated Fajr and Maghrib are estimates for the selected method. Follow a verified local Ramadan timetable where available.", Gold)
             }
             "Duas & Azkar" -> {
-                Text("Browse the daily dua categories requested for Qalbora.", color = Muted)
-                val categories = listOf(
-                    "Dua after every Salah", "Dua after Fajr", "Dua after Dhuhr", "Dua after Asr",
-                    "Dua after Maghrib", "Dua after Isha", "Janazah supplications",
-                    "Before eating", "After eating", "Before drinking", "After drinking",
-                    "Before sleeping", "After waking", "Before Wudu", "After Wudu",
-                    "Entering and leaving the toilet", "Entering and leaving home",
-                    "Entering and leaving the Masjid", "Morning Azkar", "Evening Azkar",
-                    "Travel duas", "Dressing", "Sneezing", "Illness and healing", "Rain",
-                    "Dua for parents", "Distress and anxiety"
-                )
-                categories.forEach { InfoCard(it, "Open the reviewed Arabic text, transliteration, translation, source reference and audio when published.", Mint) }
-                InfoCard("Published content required", "The customer API and reviewed, licensed dua catalogue must be connected before actual Arabic supplications are displayed. No unverified religious text is fabricated in this build.", Gold)
+                if (selectedDua == null) {
+                    Text("Choose a moment and find a supplication with its meaning and source.", color = Muted)
+                    FeatureCard("🕌", "After every Salah", "Post-prayer remembrance for all five prayers", Mint) { selectedDua = "After every Salah" }
+                    FeatureCard("🤲", "Janazah supplication", "A dua narrated in the funeral prayer", Sage) { selectedDua = "Janazah supplication" }
+                    FeatureCard("🍽", "Before eating", "Begin your meal with the name of Allah", Color(0xFFF4EBD8)) { selectedDua = "Before eating" }
+                    FeatureCard("🌿", "After eating", "Give thanks after your meal", Mint) { selectedDua = "After eating" }
+                    FeatureCard("🌙", "Before sleeping", "Remember Allah before you rest", Color(0xFFF3E8E5)) { selectedDua = "Before sleeping" }
+                    FeatureCard("☀", "After waking", "Begin the day with gratitude", Sage) { selectedDua = "After waking" }
+                    InfoCard("Authenticity first", "These starter supplications include collection references. More daily duas and azkar should be added with reviewed Arabic, transliteration, translation and source verification.", Gold)
+                } else {
+                    Text("‹  All Duas & Azkar", color = Forest, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.clickable { selectedDua = null }.padding(vertical = 5.dp))
+                    when (selectedDua) {
+                        "After every Salah" -> {
+                            DuaDetailCard("After every obligatory Salah", "أَسْتَغْفِرُ اللَّهَ", "Astaghfirullah (three times)", "I seek Allah's forgiveness.",
+                                "Sahih Muslim 591", "https://sunnah.com/muslim:591")
+                            DuaDetailCard("Then say", "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ",
+                                "Allahumma antas-salamu wa minkas-salam, tabarakta ya dhal-jalali wal-ikram.",
+                                "O Allah, You are Peace and from You comes peace. Blessed are You, O Possessor of majesty and honour.",
+                                "Sahih Muslim 591", "https://sunnah.com/muslim:591")
+                        }
+                        "Janazah supplication" -> DuaDetailCard("Supplication for the deceased", 
+                            "اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ وَعَافِهِ وَاعْفُ عَنْهُ",
+                            "Allahummaghfir lahu warhamhu wa 'afihi wa'fu 'anhu.",
+                            "O Allah, forgive him, have mercy upon him, grant him well-being and pardon him. This is the opening of a longer supplication narrated in the funeral prayer.",
+                            "Sahih Muslim 963a–b", "https://sunnah.com/muslim:963a")
+                        "Before eating" -> DuaDetailCard("Before eating", "بِسْمِ اللَّهِ", "Bismillah", "In the name of Allah.",
+                            "Riyad as-Salihin 727 (reported by Al-Bukhari and Muslim)", "https://sunnah.com/riyadussalihin:727")
+                        "After eating" -> DuaDetailCard("After eating", 
+                            "الْحَمْدُ لِلَّهِ الَّذِي أَطْعَمَنِي هَذَا وَرَزَقَنِيهِ مِنْ غَيْرِ حَوْلٍ مِنِّي وَلَا قُوَّةٍ",
+                            "Alhamdu lillahil-ladhi at'amani hadha wa razaqanihi min ghayri hawlin minni wa la quwwah.",
+                            "Praise be to Allah Who fed me this and provided it for me without any might or power from myself.",
+                            "Jami' at-Tirmidhi 3458", "https://sunnah.com/tirmidhi:3458")
+                        "Before sleeping" -> DuaDetailCard("Before sleeping", "بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا",
+                            "Bismika Allahumma amutu wa ahya.", "In Your name, O Allah, I die and I live.",
+                            "Sahih al-Bukhari 6324", "https://sunnah.com/bukhari:6324")
+                        "After waking" -> DuaDetailCard("Upon waking", 
+                            "الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ",
+                            "Alhamdu lillahil-ladhi ahyana ba'da ma amatana wa ilayhin-nushur.",
+                            "All praise is for Allah Who gave us life after causing us to die, and to Him is the resurrection.",
+                            "Sahih al-Bukhari 6324", "https://sunnah.com/bukhari:6324")
+                    }
+                    InfoCard("Please note", "The Janazah wording shown is an excerpt from a longer narrated supplication. The complete funeral prayer sequence and gender-specific wording should be reviewed by a qualified scholar before publication.", Gold)
+                }
             }
             "How to Pray" -> {
                 Text("Choose a school before viewing detailed optional-prayer guidance.", color = Muted)
@@ -775,6 +807,26 @@ private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, on
         Text("GIVING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Color(0xFFF4EBD8)) { onFeature("Zakat & Giving") }
         InfoCard("Settings & privacy", "Your language preference is saved. Account sign-in, cloud sync, prayer reminders, notification controls and full privacy settings are still part of the production integration.", Gold)
+    }
+}
+
+@Composable
+private fun DuaDetailCard(title: String, arabic: String, transliteration: String, meaning: String, reference: String, sourceUrl: String) {
+    val uriHandler = LocalUriHandler.current
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC))
+    ) {
+        Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Text(title, color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(arabic, modifier = Modifier.fillMaxWidth(), color = Ink, fontSize = 25.sp)
+            Text(transliteration, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text(meaning, color = Muted, fontSize = 13.sp)
+            Text("SOURCE  •  $reference", color = Muted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            OutlinedButton(onClick = { uriHandler.openUri(sourceUrl) }) { Text("Read original narration") }
+        }
     }
 }
 
