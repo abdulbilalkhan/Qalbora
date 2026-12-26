@@ -286,6 +286,7 @@ fun MeriIbadatApp() {
                             city = city, prayer = prayer, language = language,
                             onPrayer = { feature = "Prayer Times" },
                             onOpenQuran = { tab = QalboraTab.READING; feature = null },
+                            onQaida = { feature = "Qaida Learning" },
                             onLoadPrayer = { runRemote {
                                 prayer = repository.prayerTimes(
                                     latitude.toDouble(), longitude.toDouble(), method,
@@ -365,7 +366,7 @@ private fun localizedHijriMonth(month: String, language: QalboraLanguage): Strin
 @Composable
 private fun HomeContent(
     city: String, prayer: LivePrayerTimes?, language: QalboraLanguage,
-    onPrayer: () -> Unit, onOpenQuran: () -> Unit, onLoadPrayer: () -> Unit
+    onPrayer: () -> Unit, onOpenQuran: () -> Unit, onLoadPrayer: () -> Unit, onQaida: () -> Unit
 ) {
     val hijriParts = prayer?.hijriDate?.split(" ") ?: emptyList()
     val month = hijriParts.getOrNull(1)?.let { localizedHijriMonth(it, language) }
@@ -394,7 +395,7 @@ private fun HomeContent(
                     }
                 }
             }
-            Card(Modifier.weight(1f).height(116.dp), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Blush)) {
+            Card(Modifier.weight(1f).height(116.dp).clickable(onClick = onQaida), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Blush)) {
                 Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.SpaceBetween) {
                     Text("ا ب ت", color = Rose, fontSize = 23.sp, fontWeight = FontWeight.Bold)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
