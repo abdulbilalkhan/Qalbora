@@ -22,7 +22,8 @@ data class LivePrayerTimes(
     val isha: String,
     val calculationMethod: String,
     val timeZoneId: String = "UTC",
-    val hijriDateArabic: String = hijriDate
+    val hijriDateArabic: String = hijriDate,
+    val sunset: String = ""
 )
 
 data class SurahSummary(
@@ -86,7 +87,7 @@ class QalboraLiveRepository(
         return LivePrayerTimes(
             readable, hijriLabel, cityLabel,
             time("Fajr"), time("Sunrise"), time("Dhuhr"),
-            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId, hijriLabelArabic
+            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId, hijriLabelArabic, time("Sunset")
         )
     }
 
@@ -157,7 +158,8 @@ class QalboraLiveRepository(
                 "$hijriDay ${hijriMonth.getValue("en").jsonPrimitive.content} $hijriYear",
                 "Selected location", time("Fajr"), time("Sunrise"), time("Dhuhr"),
                 time("Asr"), time("Maghrib"), time("Isha"), "AlAdhan", timeZoneId,
-                "$hijriDay ${hijriMonth.getValue("ar").jsonPrimitive.content} $hijriYear"
+                "$hijriDay ${hijriMonth.getValue("ar").jsonPrimitive.content} $hijriYear",
+                time("Sunset")
             )
         }
     }
