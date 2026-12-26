@@ -803,17 +803,12 @@ private fun FeatureDetail(
                     InfoCard("Please note", "The Janazah wording shown is an excerpt from a longer narrated supplication. The complete funeral prayer sequence and gender-specific wording should be reviewed by a qualified scholar before publication.", Gold)
                 }
             }
-            "How to Pray" -> {
-                Text("Choose a school before viewing detailed optional-prayer guidance.", color = Muted)
-                InfoCard("Fajr", "2 Fard", Mint)
-                InfoCard("Dhuhr", "4 Fard", Mint)
-                InfoCard("Asr", "4 Fard", Mint)
-                InfoCard("Maghrib", "3 Fard", Mint)
-                InfoCard("Isha", "4 Fard", Mint)
-                InfoCard("Wudu", "A reviewed step-by-step guide with evidence references is required before publishing detailed instructions.", Gold)
-                InfoCard("Janazah", "A separate funeral prayer guide is needed; it is not a regular rakat-based Salah.", Gold)
-                InfoCard("School-specific details", "Hanafi, Shafi, Maliki and Hanbali differences in Sunnah, Nafl and Witr need qualified review and cited sources.", Gold)
-            }
+            "How to Pray" -> SalahLearningContent(onFeature = { })
+            "Qaida Learning" -> QaidaLearningContent()
+            "Hajj & Umrah" -> HajjUmrahContent()
+            "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
+            "Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer" ->
+                SalahPrayerDetail(feature)
             "Zakat & Giving" -> {
                 Text("Estimate Zakat using your own nisab threshold and eligible asset figures. This is an estimate, not a religious ruling.", color = Muted)
                 OutlinedTextField(assets, onAssets, label = { Text("Eligible assets (INR)") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
@@ -965,6 +960,111 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
         if (verses.isEmpty()) Text("Loading verses…", color = Muted)
     }
 }
+@Composable
+private fun IbaadaatContent(prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Text("Ibaadaat", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Prayer, worship and step-by-step learning.", color = Muted, fontSize = 13.sp)
+        Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("TODAY'S PRAYER TIMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(prayer?.cityLabel ?: "Set your location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (prayer != null) listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
+                else Text("Open to configure location and calculation method.", color = Muted, fontSize = 12.sp)
+                Text("Open full timetable  ›", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+            }
+        }
+        Text("DAILY FIVE PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        listOf("Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer").forEach { title ->
+            FeatureCard("۞", title, "Rakats, intention, method and recitations", Mint) { onFeature(title) }
+        }
+        Text("OTHER SALAH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        listOf("Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer").forEach { title ->
+            FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
+        }
+        Text("LEARNING & PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("📖", "How to Pray", "Wudu, Salah positions, recitations and sajdah", Mint) { onFeature("How to Pray") }
+        FeatureCard("🕋", "Hajj & Umrah", "Ihram, Niyyah, Talbiyah, Tawaf, Sa'i and duas", Sage) { onFeature("Hajj & Umrah") }
+        FeatureCard("ا ب ت", "Qaida Learning", "Arabic letters, joining and tajweed basics", Mint) { onFeature("Qaida Learning") }
+        FeatureCard("🤲", "Duas & Azkar", "Daily supplications with references", Sage) { onFeature("Duas & Azkar") }
+        FeatureCard("📿", "Tasbih", "Count your dhikr", Mint) { onFeature("Tasbih") }
+    }
+}
+
+@Composable
+private fun SalahPrayerDetail(name: String) {
+    val fard = when (name) { "Fajr Prayer" -> 2; "Dhuhr Prayer", "Asr Prayer", "Isha Prayer" -> 4; "Maghrib Prayer" -> 3; else -> 0 }
+    val detail = when (name) {
+        "Fajr Prayer" -> "Common Hanafi schedule: 2 Sunnah Muakkadah before, then 2 Fard."
+        "Dhuhr Prayer" -> "Common Hanafi schedule: 4 Sunnah Muakkadah before, 4 Fard, 2 Sunnah Muakkadah after; additional Nafl are optional."
+        "Asr Prayer" -> "4 Fard. 4 Sunnah Ghair Muakkadah before is recommended in Hanafi teaching; not obligatory."
+        "Maghrib Prayer" -> "3 Fard, then 2 Sunnah Muakkadah; optional Nafl may follow."
+        "Isha Prayer" -> "4 Fard, 2 Sunnah Muakkadah after, then 3 Witr in Hanafi practice. Witr status and details differ by school."
+        "Jumu'ah Prayer" -> "Friday congregational prayer replaces Dhuhr for those for whom it is obligatory. The khutbah precedes the two-rakat congregational Fard. Conditions and accompanying Sunnah differ by school and circumstance."
+        "Eid Prayer" -> "Two rakats with additional takbirs. The number and placement of additional takbirs differ between schools; follow your local imam's method."
+        "Tahajjud Prayer" -> "Voluntary night prayer after Isha and sleep, before Fajr. Commonly prayed in sets of two rakats."
+        "Witr Prayer" -> "A closing odd-numbered prayer after Isha. Hanafi practice commonly prays three rakats with qunut; other schools have different valid methods and rulings."
+        "Duha Prayer" -> "Voluntary mid-morning prayer after sunrise has passed and before the sun reaches its zenith. Commonly two or more rakats in pairs."
+        else -> "Janazah is a communal funeral prayer performed standing, with four takbirs in the commonly taught method. It has no ruku or sujud and is not counted as ordinary rakat-based Salah."
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        InfoCard("Rakat and classification", if (fard > 0) "$fard Fard rakats. Sunnah and Nafl are separate from the obligatory count." else "This prayer has a distinct method; see the details below.", Sage)
+        InfoCard("Commonly taught method", detail, Mint)
+        InfoCard("Niyyah (intention)", "Make the intention in your heart for the specific prayer, its time and whether you are praying behind an imam where relevant. A spoken formula is not universally required; wording and details vary. Do not treat a fixed transliteration as mandatory.", Sage)
+        InfoCard("Basic sequence", "Perform valid wudu, face the Qibla, begin with Takbir al-Ihram, recite standing, bow (ruku), rise, prostrate (sujud), sit between prostrations and complete the required rakats with tashahhud and salam as applicable.", Mint)
+        InfoCard("Important school differences", "This is an introductory guide, not a fatwa. Sunnah Muakkadah, Witr, Jumu'ah conditions, Eid takbirs and some recitation details vary across Hanafi, Shafi'i, Maliki and Hanbali schools. Ask a qualified local scholar for a school-specific verified guide before relying on exact practice.", Gold)
+    }
+}
+
+@Composable
+private fun QaidaLearningContent() {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Qaida learning path", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("A progressive beginner-to-recitation curriculum. Practise with a qualified teacher for makharij and pronunciation.", color = Muted, fontSize = 13.sp)
+        listOf(
+            "1. Arabic alphabet — recognise and name all 29 letters",
+            "2. Makharij — articulation points of the letters",
+            "3. Letter forms — isolated, initial, medial and final",
+            "4. Harakat — Fatha, Kasra and Damma",
+            "5. Tanween — Fathatain, Kasratain and Dammatain",
+            "6. Sukoon and Jazm — joining consonants correctly",
+            "7. Madd — natural and extended vowel sounds",
+            "8. Shaddah — doubled letters and correct emphasis",
+            "9. Noon Sakinah and Tanween — Izhar, Idgham, Iqlab, Ikhfa",
+            "10. Meem Sakinah — Ikhfa Shafawi, Idgham Shafawi, Izhar Shafawi",
+            "11. Qalqalah — its letters and levels",
+            "12. Lam and Ra — Tafkhim and Tarqiq",
+            "13. Waqf and Ibtida — stopping and restarting",
+            "14. Applied Tajweed — guided Quran reading"
+        ).forEach { InfoCard(it, "Study the rule, listen to a qualified reciter, repeat aloud and have pronunciation checked by a teacher.", Mint) }
+        InfoCard("Learning note", "This is a syllabus outline, not a substitute for audio examples and teacher assessment.", Gold)
+    }
+}
+
+@Composable
+private fun HajjUmrahContent() {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("Hajj & Umrah guide", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("A practical overview. Details vary by Hajj type and school; verify current Saudi regulations, permits, dates and health requirements before travel.", color = Muted, fontSize = 13.sp)
+        listOf(
+            "Prepare before travel — learn the rites, settle responsibilities, arrange permits and documents, and seek medical advice if needed.",
+            "Ihram — enter the sacred state at or before the miqat. Men commonly wear two unstitched cloths; women's Ihram is modest ordinary clothing.",
+            "Niyyah — make the intention in the heart for the chosen rite: Umrah, Hajj, or Qiran. Exact spoken wording is not a condition by itself.",
+            "Talbiyah — لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ",
+            "Tawaf — circle the Ka'bah seven times, beginning at the Black Stone line, while observing crowd safety.",
+            "Sa'i — walk seven circuits between Safa and Marwah, beginning at Safa and ending at Marwah.",
+            "Complete Umrah — men shave or shorten hair; women trim a small amount. This completes Umrah and exits Ihram.",
+            "Hajj rites — pilgrims proceed through Mina, Arafat, Muzdalifah, stoning, sacrifice where required, hair cutting and remaining Tawaf/Sa'i according to Hajj type.",
+            "Arafat — standing at Arafat on 9 Dhul Hijjah is the central pillar of Hajj. Follow official group timings.",
+            "Mina and Jamarat — follow authorised routes and timings; never push through crowds or attempt unsafe shortcuts.",
+            "Farewell Tawaf — perform Tawaf al-Wada when required; exemptions and rulings differ by circumstance."
+        ).forEach { item -> InfoCard(item.substringBefore(" — "), item.substringAfter(" — "), Mint) }
+        InfoCard("Ihram restrictions", "Avoid perfume after entering Ihram, cutting hair or nails, marital intimacy and hunting. Some rules differ for men and women; consult a qualified guide for exceptions.", Sage)
+        InfoCard("Niyyah and duas", "Intention is in the heart. Talbiyah is a well-established remembrance. There is no requirement to recite an invented fixed formula at every rite.", Sage)
+        InfoCard("Reliable guidance", "Use Nusuk and official Saudi Hajj/Umrah guidance for permits, transport, health and current procedures. Ask a qualified scholar for school-specific rulings.", Gold)
+    }
+}
+
 @Composable
 private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(15.dp)) {
