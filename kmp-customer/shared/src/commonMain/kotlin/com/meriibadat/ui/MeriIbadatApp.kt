@@ -894,6 +894,7 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
     val audioPlayer = remember { QuranAudioPlayer() }
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
+    var activeAyah by remember { mutableIntStateOf(0) }
     var selectedQari by remember { mutableStateOf("ar.alafasy") }
     var qariMenu by remember { mutableStateOf(false) }
     val qaris = listOf(
@@ -950,9 +951,21 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
             }
         }
         verses.forEach { verse ->
-            Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFF1F3ED)), modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+            val active = audioPlaying && activeAyah == verse.numberInSurah
+            Card(colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFFDDF1E5) else Color(0xFFF1F3ED)),
+                modifier = Modifier.fillMaxWidth().clickable {
+                    audioPlayer.play("https://cdn.islamic.network/quran/audio/128/" + selectedQari + "/" + verse.globalNumber + ".mp3")
+                    activeAyah = verse.numberInSurah
+                    audioPlaying = true
+                    audioStarted = true
+                }, shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = if (active) 4.dp else 1.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Text("AYAH " + verse.numberInSurah, color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("AYAH " + verse.numberInSurah, color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Spacer(Modifier.weight(1f))
+                        Text(if (active) "▶ PLAYING" else "▶ Play Ayah", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
                     Text(verse.arabic, modifier = Modifier.fillMaxWidth(), color = Ink, fontSize = 28.sp)
                     Text(verse.translation, color = Muted, fontSize = 14.sp)
                 }
