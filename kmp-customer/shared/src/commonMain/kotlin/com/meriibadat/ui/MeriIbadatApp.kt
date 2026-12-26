@@ -394,7 +394,7 @@ private fun HomeContent(
         Card(Modifier.fillMaxWidth().clickable(onClick = onOpenQuran), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F1E4))) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("CONTINUE READING", color = AntiqueGold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("CONTINUE READING", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text("Explore Al-Quran", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Open Surah list", color = Muted, fontSize = 12.sp)
                 }
