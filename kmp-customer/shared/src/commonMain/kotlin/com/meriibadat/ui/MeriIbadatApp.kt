@@ -314,7 +314,7 @@ fun MeriIbadatApp() {
                             }
                         }
                         tab == QalboraTab.IBAADAAT -> IbaadaatContent(prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
-                        tab == QalboraTab.SETTINGS -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
+                        tab == QalboraTab.SETTINGS -> SettingsContent(language = language, onLanguage = { savedLanguage.value = it }, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         tab == QalboraTab.PROGRESS -> InfoCard("Your worship progress", "Your prayer, Quran reading and dhikr activity will be summarised here.", Sage)
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
@@ -1063,6 +1063,40 @@ private fun HajjUmrahContent() {
         InfoCard("Ihram restrictions", "Avoid perfume after entering Ihram, cutting hair or nails, marital intimacy and hunting. Some rules differ for men and women; consult a qualified guide for exceptions.", Sage)
         InfoCard("Niyyah and duas", "Intention is in the heart. Talbiyah is a well-established remembrance. There is no requirement to recite an invented fixed formula at every rite.", Sage)
         InfoCard("Reliable guidance", "Use Nusuk and official Saudi Hajj/Umrah guidance for permits, transport, health and current procedures. Ask a qualified scholar for school-specific rulings.", Gold)
+    }
+}
+
+@Composable
+private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> Unit, compassAvailable: Boolean, onFeature: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+        Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                QalboraLanguage.entries.forEach { option ->
+                    Row(Modifier.fillMaxWidth().clickable { onLanguage(option.code) }.padding(vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(option.label, color = Ink, fontWeight = if (language == option) FontWeight.Bold else FontWeight.Normal)
+                        Text(if (language == option) "✓ Selected" else "Select", color = Forest, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("📖", appText(language, "Al Quran"), "Surah list, translations and recitation", Mint) { onFeature("Al Quran") }
+        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Sage) { onFeature("How to Pray") }
+        FeatureCard("📿", appText(language, "Tasbih"), "Dhikr counter", Mint) { onFeature("Tasbih") }
+        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Sage) { onFeature("Duas & Azkar") }
+        FeatureCard("🕋", "Hajj & Umrah", "Pilgrimage steps, intention and duas", Mint) { onFeature("Hajj & Umrah") }
+        FeatureCard("ا ب ت", "Qaida Learning", "Arabic letters and Tajweed curriculum", Sage) { onFeature("Qaida Learning") }
+        Text("PLACES & CALENDAR", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Mint) { onFeature("Nearby Masjids") }
+        FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
+        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Mint) { onFeature("Qibla") }
+        Text("GIVING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
+        InfoCard("Privacy & account", "Your language preference is saved on this device. Account sign-in, cloud sync and account deletion are not enabled in this build.", Color(0xFFFFF3D9))
     }
 }
 
