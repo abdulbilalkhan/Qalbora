@@ -38,7 +38,8 @@ data class SurahSummary(
 data class QuranVerse(
     val numberInSurah: Int,
     val arabic: String,
-    val translation: String
+    val translation: String,
+    val globalNumber: Int = numberInSurah
 )
 
 data class LiveQibla(
@@ -119,7 +120,8 @@ class QalboraLiveRepository(
             val arabic = ayah.jsonObject.getValue("text").jsonPrimitive.content
             val translation = translatedAyahs[index].jsonObject.getValue("text").jsonPrimitive.content
             val numberInSurah = ayah.jsonObject.getValue("numberInSurah").jsonPrimitive.content.toInt()
-            QuranVerse(numberInSurah, arabic, translation)
+            val globalNumber = ayah.jsonObject.getValue("number").jsonPrimitive.content.toInt()
+            QuranVerse(numberInSurah, arabic, translation, globalNumber)
         }
     }
 
