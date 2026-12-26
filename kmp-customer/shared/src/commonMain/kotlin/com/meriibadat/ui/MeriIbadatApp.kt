@@ -85,7 +85,7 @@ private val Muted = Color(0xFF68766F)
 private val Rose = Color(0xFFC98291)
 
 private enum class QalboraLanguage(val code: String, val label: String) { ENGLISH("en", "English"), HINDI("hi", "हिन्दी"), URDU("ur", "اردو") }
-private enum class QalboraTab(val title: String, val symbol: String) { HOME("Home", "⌂"), READING("Reading", "▤"), IBAADAAT("Ibaadaat", "▦"), PROGRESS("Progress", "▥"), SETTINGS("Settings", "⚙"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰") }
+private enum class QalboraTab(val title: String, val symbol: String) { HOME("Home", "⌂"), READING("Reading", "📖"), IBAADAAT("Ibaadaat", "🕌"), PROGRESS("Progress", "▥"), SETTINGS("Settings", "⚙"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰") }
 private fun appText(language: QalboraLanguage, key: String): String {
     val table = mapOf(
         "Home" to listOf("Home", "होम", "صفحۂ اول"), "Reading" to listOf("Reading", "पढ़ना", "مطالعہ"), "Ibaadaat" to listOf("Ibaadaat", "इबादत", "عبادات"), "Progress" to listOf("Progress", "प्रगति", "پیش رفت"), "Settings" to listOf("Settings", "सेटिंग्स", "ترتیبات"), "Prayer" to listOf("Prayer", "नमाज़", "نماز"),
@@ -293,11 +293,10 @@ fun MeriIbadatApp() {
                                 )
                             } }
                         )
-                        tab == QalboraTab.PRAYER -> Text("Choose Prayer from the bottom navigation to open prayer settings.", color = Muted)
-                        tab == QalboraTab.QURAN || tab == QalboraTab.READING -> Text("Open the Quran reader from Reading.", color = Muted)
-                        tab == QalboraTab.IBAADAAT || tab == QalboraTab.MORE -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
-                        tab == QalboraTab.PROGRESS -> InfoCard("Your worship progress", "Prayer and reading activity will appear here as you use Qalbora.", Sage)
-                        tab == QalboraTab.SETTINGS -> InfoCard("Settings", "Choose your language and manage your preferences.", Sage)
+                        tab == QalboraTab.PRAYER -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
+                        tab == QalboraTab.QURAN || tab == QalboraTab.READING -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
+                        tab == QalboraTab.IBAADAAT || tab == QalboraTab.MORE || tab == QalboraTab.PROGRESS || tab == QalboraTab.SETTINGS ->
+                            MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                     }
                 }
@@ -308,10 +307,7 @@ fun MeriIbadatApp() {
                             Column(Modifier.weight(1f).clickable {
                                 feature = null; selectedSurah = null; tab = item
                                 when (item) {
-                                    QalboraTab.READING -> feature = "Al Quran"
-                                    QalboraTab.IBAADAAT -> feature = "Ibaadaat"
-                                    QalboraTab.PROGRESS -> feature = "Progress"
-                                    QalboraTab.SETTINGS -> feature = "Settings"
+                                    QalboraTab.READING -> feature = null
                                     else -> Unit
                                 }
                             }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
