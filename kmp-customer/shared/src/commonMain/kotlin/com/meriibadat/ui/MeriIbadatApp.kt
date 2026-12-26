@@ -285,7 +285,7 @@ fun MeriIbadatApp() {
                         tab == QalboraTab.HOME -> HomeContent(
                             city = city, prayer = prayer, language = language,
                             onPrayer = { feature = "Prayer Times" },
-                            onOpenQuran = { feature = "Al Quran" },
+                            onOpenQuran = { tab = QalboraTab.READING; feature = null },
                             onLoadPrayer = { runRemote {
                                 prayer = repository.prayerTimes(
                                     latitude.toDouble(), longitude.toDouble(), method,
@@ -293,9 +293,29 @@ fun MeriIbadatApp() {
                                 )
                             } }
                         )
-                        tab == QalboraTab.PRAYER -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
-                        tab == QalboraTab.QURAN || tab == QalboraTab.READING -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
-                        tab == QalboraTab.IBAADAAT || tab == QalboraTab.MORE || tab == QalboraTab.PROGRESS || tab == QalboraTab.SETTINGS ->
+                        tab == QalboraTab.READING -> {
+                            Text("Al Quran", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                            Text("Choose a Surah to read and listen.", color = Muted, fontSize = 13.sp)
+                            PrimaryAction("Load 114 Surahs") { runRemote { surahs = repository.surahs() } }
+                            surahs.forEach { surah ->
+                                Card(Modifier.fillMaxWidth().clickable { runRemote { selectedSurah = surah; verses = repository.surahVerses(surah.number) } },
+                                    colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
+                                    Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                        Text(surah.number.toString(), color = Forest, fontWeight = FontWeight.Bold)
+                                        Spacer(Modifier.width(12.dp))
+                                        Column(Modifier.weight(1f)) {
+                                            Text(surah.englishName, color = Ink, fontWeight = FontWeight.SemiBold)
+                                            Text("${surah.englishMeaning} • ${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted, fontSize = 11.sp)
+                                        }
+                                        Text(surah.arabicName, color = Forest, fontSize = 18.sp)
+                                    }
+                                }
+                            }
+                        }
+                        tab == QalboraTab.IBAADAAT -> IbaadaatContent(prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
+                        tab == QalboraTab.SETTINGS -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
+                        tab == QalboraTab.PROGRESS -> InfoCard("Your worship progress", "Your prayer, Quran reading and dhikr activity will be summarised here.", Sage)
+                        tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                     }
@@ -306,10 +326,7 @@ fun MeriIbadatApp() {
                             val selected = tab == item
                             Column(Modifier.weight(1f).clickable {
                                 feature = null; selectedSurah = null; tab = item
-                                when (item) {
-                                    QalboraTab.READING -> feature = null
-                                    else -> Unit
-                                }
+
                             }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Surface(color = if (selected) Sage else Color.Transparent, shape = RoundedCornerShape(12.dp)) {
                                     Text(item.symbol, Modifier.padding(horizontal = 9.dp, vertical = 4.dp), color = if (selected) Forest else Muted, fontSize = 25.sp)
