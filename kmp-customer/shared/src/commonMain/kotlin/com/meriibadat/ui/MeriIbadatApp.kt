@@ -611,8 +611,8 @@ private fun FeatureCard(icon: String, title: String, subtitle: String, color: Co
 }
 
 @Composable
-private fun TasbihStatCard(label: String, value: Long) {
-    Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(14.dp)) {
+private fun TasbihStatCard(label: String, value: Long, modifier: Modifier = Modifier) {
+    Card(modifier, colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(value.toString(), color = Forest, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(label, color = Muted, fontSize = 10.sp)
@@ -808,9 +808,9 @@ private fun FeatureDetail(
                 }
                 Text("Your activity", color = Ink, fontWeight = FontWeight.Bold)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TasbihStatCard("Today", tasbihStats.today)
-                    TasbihStatCard("7 days", tasbihStats.lastSevenDays)
-                    TasbihStatCard("30 days", tasbihStats.lastThirtyDays)
+                    TasbihStatCard("Today", tasbihStats.today, Modifier.weight(1f))
+                    TasbihStatCard("7 days", tasbihStats.lastSevenDays, Modifier.weight(1f))
+                    TasbihStatCard("30 days", tasbihStats.lastThirtyDays, Modifier.weight(1f))
                 }
             }
             "Nearby Masjids" -> {
