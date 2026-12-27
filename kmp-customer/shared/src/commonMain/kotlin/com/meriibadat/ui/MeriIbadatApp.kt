@@ -357,36 +357,51 @@ private fun localizedHijriMonth(month: String, language: QalboraLanguage): Strin
 
 @Composable
 private fun PrayerDayArc(prayer: LivePrayerTimes) {
-    val entries = listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib)
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(prayer.dateLabel, prayer.timeZoneId) {
+        while (true) {
+            now = Clock.System.now()
+            delay(60_000)
+        }
+    }
+    val zone = remember(prayer.timeZoneId) {
+        runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() }
+    }
+    val localTime = now.toLocalDateTime(zone).time
+    val progress = remember(localTime, prayer.fajr, prayer.isha) {
+        runCatching { com.meriibadat.domain.PrayerDayProgress.fraction(localTime, prayer.fajr, prayer.isha) }
+            .getOrDefault(0f)
+    }
+    val entries = listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha)
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         Canvas(Modifier.fillMaxWidth().height(112.dp)) {
             val left = 20.dp.toPx()
             val top = 5.dp.toPx()
             val width = size.width - left * 2
             val height = size.height * 1.8f
-            drawArc(Forest.copy(alpha = 0.2f), 180f, 180f, false, Offset(left, top), Size(width, height), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(Gold.copy(alpha = 0.8f), 180f, 180f, false, Offset(left, top), Size(width, height), style = Stroke(2.dp.toPx()))
-            for (i in 0..4) {
-                val angle = Math.PI - Math.PI * i / 4.0
+            drawArc(Forest.copy(alpha = 0.18f), 180f, 180f, false, Offset(left, top), Size(width, height), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(Gold.copy(alpha = 0.9f), 180f, 180f * progress, false, Offset(left, top), Size(width, height), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            for (i in 0..5) {
+                val angle = Math.PI - Math.PI * i / 5.0
                 val x = left + width / 2f + kotlin.math.cos(angle).toFloat() * width / 2f
                 val y = top + height / 2f - kotlin.math.sin(angle).toFloat() * height / 2f
-                drawCircle(if (i == 2) Gold else Forest, if (i == 2) 7.dp.toPx() else 5.dp.toPx(), Offset(x, y))
+                drawCircle(if (i == 2) Gold else Forest, if (i == 2) 6.dp.toPx() else 4.dp.toPx(), Offset(x, y))
             }
-            val sun = Offset(size.width / 2f, top + height * 0.08f)
-            drawCircle(Color(0xFFFFC65A), 15.dp.toPx(), sun)
-            drawCircle(Color(0xFFFFE6A8), 21.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
+            val angle = Math.PI - Math.PI * progress
+            val sun = Offset(
+                left + width / 2f + kotlin.math.cos(angle).toFloat() * width / 2f,
+                top + height / 2f - kotlin.math.sin(angle).toFloat() * height / 2f
+            )
+            drawCircle(Color(0xFFFFC65A), 12.dp.toPx(), sun)
+            drawCircle(Color(0xFFFFE6A8), 18.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             entries.forEach { (name, time) ->
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(name, color = Muted, fontSize = 9.sp)
-                    Text(time, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(name, color = Muted, fontSize = 8.sp)
+                    Text(time, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 }
             }
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text("🌅 Fajr • Before sunrise", color = Forest, fontSize = 10.sp)
-            Text("Isha • Night", color = Forest, fontSize = 10.sp)
         }
         Text("Sunrise " + prayer.sunrise + "     Sunset " + prayer.sunset, color = Muted, fontSize = 10.sp)
     }
