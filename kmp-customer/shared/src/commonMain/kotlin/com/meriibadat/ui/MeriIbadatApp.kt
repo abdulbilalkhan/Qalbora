@@ -505,46 +505,49 @@ private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
             delay(1_000)
         }
     }
-    val zone = remember(prayer.timeZoneId) { runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() } }
-    val today = now.toLocalDateTime(zone).date
-    val upcoming = listOf(
-        "Fajr" to prayer.fajr,
-        "Dhuhr" to prayer.dhuhr,
-        "Asr" to prayer.asr,
-        "Maghrib" to prayer.maghrib,
-        "Isha" to prayer.isha
-    ).mapNotNull { (name, rawTime) ->
-        val cleanTime = rawTime.trim().substringBefore(" ")
+    val zone = remember(prayer.timeZoneId) {
+        runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() }
+    }
+    val localNow = now.toLocalDateTime(zone)
+    val timeline = remember(localNow.time, prayer.fajr, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
         runCatching {
-            val time = LocalDateTime.parse("${today}T${cleanTime}:00")
-            val instant = time.toInstant(zone)
-            if (instant > now) name to instant else null
+            com.meriibadat.domain.PrayerTimelineResolver.resolve(
+                localNow.time, prayer.fajr, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha
+            )
         }.getOrNull()
-    }.firstOrNull()
+    }
+    val seconds = timeline?.let { resolved ->
+        val targetMinutes = resolved.nextPrayerTime.hour * 60 + resolved.nextPrayerTime.minute
+        val currentMinutes = localNow.hour * 60 + localNow.minute
+        val minuteDelta = if (resolved.nextPrayerIsTomorrow) {
+            24 * 60 - currentMinutes + targetMinutes
+        } else {
+            targetMinutes - currentMinutes
+        }
+        (minuteDelta * 60L - localNow.second).coerceAtLeast(0L)
+    }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Forest)
     ) {
         Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            Text("NEXT PRAYER", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
-            if (upcoming == null) {
-                Text("Today's prayers complete", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Refresh the schedule for the next prayer day.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
+            Text("CURRENT PRAYER", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            if (timeline == null || seconds == null) {
+                Text("Prayer schedule unavailable", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Check the timetable and location settings.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
             } else {
-                val seconds = (upcoming.second - now).inWholeSeconds.coerceAtLeast(0)
+                Text(timeline.currentPrayer, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("NEXT: " + timeline.nextPrayer + if (timeline.nextPrayerIsTomorrow) " • TOMORROW" else "",
+                    color = Color(0xFFCDE9D9), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 val hours = seconds / 3600
                 val minutes = (seconds % 3600) / 60
                 val remainder = seconds % 60
-                Text(upcoming.first, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                 Text(
                     hours.toString().padStart(2, '0') + ":" + minutes.toString().padStart(2, '0') + ":" + remainder.toString().padStart(2, '0'),
-                    color = Color.White,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = 1.4.sp
+                    color = Color.White, fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = 1.4.sp
                 )
-                Text("Remaining until the calculated prayer start", color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
+                Text("Time remaining until " + timeline.nextPrayer, color = Color.White.copy(alpha = 0.78f), fontSize = 11.sp)
             }
         }
     }
