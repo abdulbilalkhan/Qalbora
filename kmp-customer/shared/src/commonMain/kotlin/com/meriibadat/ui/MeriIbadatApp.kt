@@ -209,20 +209,6 @@ fun MeriIbadatApp() {
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    if (tab == QalboraTab.HOME && feature == null && selectedSurah == null) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                            Column(horizontalAlignment = Alignment.End) {
-                                Surface(color = Sage, shape = RoundedCornerShape(14.dp), modifier = Modifier.clickable { languageMenu = true }) {
-                                    Text(language.code.uppercase() + "  ▾", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                }
-                                DropdownMenu(expanded = languageMenu, onDismissRequest = { languageMenu = false }) {
-                                    QalboraLanguage.entries.forEach { option ->
-                                        DropdownMenuItem(text = { Text(option.label) }, onClick = { savedLanguage.value = option.code; languageMenu = false })
-                                    }
-                                }
-                            }
-                        }
-                    }
                     if (error != null) {
                         InfoCard("Could not load live data", error ?: "", Blush)
                     }
@@ -320,7 +306,7 @@ fun MeriIbadatApp() {
                             }
                         }
                         tab == QalboraTab.IBAADAAT -> IbaadaatContent(prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
-                        tab == QalboraTab.SETTINGS -> SettingsContent(language = language, onLanguage = { savedLanguage.value = it }, compassAvailable = compassHeading != null, onFeature = { feature = it })
+                        tab == QalboraTab.SETTINGS -> SettingsContent(language = language, onLanguage = { savedLanguage.value = it }, compassAvailable = compassHeading != null, prayer = prayer, onFeature = { feature = it })
                         tab == QalboraTab.PROGRESS -> InfoCard("Your worship progress", "Your prayer, Quran reading and dhikr activity will be summarised here.", Sage)
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
@@ -367,6 +353,43 @@ private fun localizedHijriMonth(month: String, language: QalboraLanguage): Strin
     )
     val index = when (language) { QalboraLanguage.ENGLISH -> 0; QalboraLanguage.HINDI -> 1; QalboraLanguage.URDU -> 2 }
     return names.entries.firstOrNull { it.key.equals(month, ignoreCase = true) }?.value?.get(index) ?: month
+}
+
+@Composable
+private fun PrayerDayArc(prayer: LivePrayerTimes) {
+    val entries = listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        Canvas(Modifier.fillMaxWidth().height(112.dp)) {
+            val left = 20.dp.toPx()
+            val top = 5.dp.toPx()
+            val width = size.width - left * 2
+            val height = size.height * 1.8f
+            drawArc(Forest.copy(alpha = 0.2f), 180f, 180f, false, Offset(left, top), Size(width, height), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
+            drawArc(Gold.copy(alpha = 0.8f), 180f, 180f, false, Offset(left, top), Size(width, height), style = Stroke(2.dp.toPx()))
+            for (i in 0..4) {
+                val angle = Math.PI - Math.PI * i / 4.0
+                val x = left + width / 2f + kotlin.math.cos(angle).toFloat() * width / 2f
+                val y = top + height / 2f - kotlin.math.sin(angle).toFloat() * height / 2f
+                drawCircle(if (i == 2) Gold else Forest, if (i == 2) 7.dp.toPx() else 5.dp.toPx(), Offset(x, y))
+            }
+            val sun = Offset(size.width / 2f, top + height * 0.08f)
+            drawCircle(Color(0xFFFFC65A), 15.dp.toPx(), sun)
+            drawCircle(Color(0xFFFFE6A8), 21.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            entries.forEach { (name, time) ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(name, color = Muted, fontSize = 9.sp)
+                    Text(time, color = Ink, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text("🌅 Fajr • Before sunrise", color = Forest, fontSize = 10.sp)
+            Text("Isha • Night", color = Forest, fontSize = 10.sp)
+        }
+        Text("Sunrise " + prayer.sunrise + "     Sunset " + prayer.sunset, color = Muted, fontSize = 10.sp)
+    }
 }
 
 @Composable
@@ -435,15 +458,7 @@ private fun HomeContent(
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Show prayer times") }
                 } else {
                     NextPrayerCountdown(prayer)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(if (name == "Sunrise") "☀" else "●", color = if (name == "Sunrise") Gold else Forest, fontSize = 13.sp)
-                                Text(name, color = Muted, fontSize = 9.sp)
-                                Text(time, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
+                    PrayerDayArc(prayer)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Sunrise  " + prayer.sunrise, color = Muted, fontSize = 11.sp)
                         Text("Sunset  " + prayer.sunset, color = Muted, fontSize = 11.sp)
@@ -1031,12 +1046,8 @@ private fun IbaadaatContent(prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit,
         listOf("Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer").forEach { title ->
             FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
         }
-        Text("LEARNING & PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("📖", "How to Pray", "Wudu, Salah positions, recitations and sajdah", Mint) { onFeature("How to Pray") }
+        Text("PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("🕋", "Hajj & Umrah", "Ihram, Niyyah, Talbiyah, Tawaf, Sa'i and duas", Sage) { onFeature("Hajj & Umrah") }
-        FeatureCard("ا ب ت", "Qaida Learning", "Arabic letters, joining and tajweed basics", Mint) { onFeature("Qaida Learning") }
-        FeatureCard("🤲", "Duas & Azkar", "Daily supplications with references", Sage) { onFeature("Duas & Azkar") }
-        FeatureCard("📿", "Tasbih", "Count your dhikr", Mint) { onFeature("Tasbih") }
     }
 }
 
@@ -1115,7 +1126,7 @@ private fun HajjUmrahContent() {
 }
 
 @Composable
-private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> Unit, compassAvailable: Boolean, onFeature: (String) -> Unit) {
+private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> Unit, compassAvailable: Boolean, prayer: LivePrayerTimes?, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
@@ -1131,6 +1142,13 @@ private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> U
                 }
             }
         }
+        Text("NOTIFICATIONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (prayer != null) {
+            PrayerNotificationSettings(
+                prayerTimes = listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha),
+                dateLabel = prayer.dateLabel, cityLabel = prayer.cityLabel, timeZoneId = prayer.timeZoneId
+            )
+        } else InfoCard("Prayer reminders", "Load today's prayer timetable first to configure reminders for each Salah.", Sage)
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("📖", appText(language, "Al Quran"), "Surah list, translations and recitation", Mint) { onFeature("Al Quran") }
         FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Sage) { onFeature("How to Pray") }
