@@ -30,6 +30,7 @@ kotlin {
             implementation("io.ktor:ktor-client-core:3.4.0")
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
+            implementation("com.russhwolf:multiplatform-settings-no-arg:1.3.0")
             implementation(compose.runtime)
             implementation(compose.foundation)
             implementation(compose.material3)
