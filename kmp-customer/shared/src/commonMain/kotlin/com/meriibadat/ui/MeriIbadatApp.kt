@@ -145,6 +145,7 @@ fun MeriIbadatApp() {
     var surahs by remember { mutableStateOf<List<SurahSummary>>(emptyList()) }
     var verses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
     var selectedSurah by remember { mutableStateOf<SurahSummary?>(null) }
+    var selectedTranslation by remember { mutableStateOf("en.sahih") }
     var masjids by remember { mutableStateOf<List<NearbyMasjid>>(emptyList()) }
     var ramadanRows by remember { mutableStateOf<List<LivePrayerTimes>>(emptyList()) }
     var ramadanMonth by remember { mutableStateOf("3") }
@@ -232,6 +233,11 @@ fun MeriIbadatApp() {
                     when {
                         selectedSurah != null -> QuranReader(
                             surah = selectedSurah!!, verses = verses, language = language,
+                            translationEdition = selectedTranslation,
+                            onTranslationChange = { edition ->
+                                selectedTranslation = edition
+                                runRemote { verses = repository.surahVerses(selectedSurah!!.number, edition) }
+                            },
                             onBack = { selectedSurah = null; verses = emptyList() }
                         )
                         feature != null -> FeatureDetail(
@@ -260,7 +266,7 @@ fun MeriIbadatApp() {
                             surahs = surahs, onLoadSurahs = { runRemote { surahs = repository.surahs() } },
                             onSelectSurah = { s -> runRemote {
                                 selectedSurah = s
-                                verses = repository.surahVerses(s.number)
+                                verses = repository.surahVerses(s.number, selectedTranslation)
                             } },
                             masjids = masjids, onLoadMasjids = { runRemote {
                                 masjids = repository.nearbyMasjids(latitude.toDouble(), longitude.toDouble())
@@ -890,7 +896,14 @@ private fun QiblaCompassDial(relativeBearing: Float, phoneHeading: Float) {
 }
 
 @Composable
-private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language: QalboraLanguage, onBack: () -> Unit) {
+private fun QuranReader(
+    surah: SurahSummary,
+    verses: List<QuranVerse>,
+    language: QalboraLanguage,
+    translationEdition: String,
+    onTranslationChange: (String) -> Unit,
+    onBack: () -> Unit
+) {
     val audioPlayer = remember { QuranAudioPlayer() }
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
@@ -915,6 +928,28 @@ private fun QuranReader(surah: SurahSummary, verses: List<QuranVerse>, language:
                 Text(surah.arabicName, color = Color.White, fontSize = 29.sp, fontWeight = FontWeight.Bold)
                 Text(surah.englishName, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                 Text(surah.ayahCount.toString() + " Ayahs • " + surah.revelationType, color = Color.White.copy(alpha = 0.78f), fontSize = 12.sp)
+            }
+        }
+        var translationMenu by remember { mutableStateOf(false) }
+        Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(18.dp)) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 9.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("TRANSLATION", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    Text(when (translationEdition) {
+                        "hi.hindi" -> "Hindi"
+                        "ur.jalandhry" -> "Urdu"
+                        else -> "English (Saheeh International)"
+                    }, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                }
+                OutlinedButton(onClick = { translationMenu = true }) { Text("Change ▾") }
+                DropdownMenu(expanded = translationMenu, onDismissRequest = { translationMenu = false }) {
+                    listOf("English" to "en.sahih", "हिन्दी" to "hi.hindi", "اردو" to "ur.jalandhry").forEach { option ->
+                        DropdownMenuItem(text = { Text(option.first) }, onClick = {
+                            translationMenu = false
+                            if (translationEdition != option.second) onTranslationChange(option.second)
+                        })
+                    }
+                }
             }
         }
         if (audioPlayer.supported) {
