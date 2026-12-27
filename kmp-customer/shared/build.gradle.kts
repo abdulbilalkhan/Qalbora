@@ -61,6 +61,7 @@ kotlin {
 
         commonTest.dependencies {
             implementation(kotlin("test"))
+            implementation("com.russhwolf:multiplatform-settings-test:1.3.0")
         }
     }
 }
