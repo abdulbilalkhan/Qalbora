@@ -108,10 +108,11 @@ class QalboraLiveRepository(
         }
     }
 
-    suspend fun surahVerses(number: Int): List<QuranVerse> {
+    suspend fun surahVerses(number: Int, translationEdition: String = "en.sahih"): List<QuranVerse> {
         require(number in 1..114)
+        require(translationEdition in setOf("en.sahih", "hi.hindi", "ur.jalandhry"))
         val response = client.get(
-            "https://api.alquran.cloud/v1/surah/$number/editions/quran-uthmani,en.sahih"
+            "https://api.alquran.cloud/v1/surah/$number/editions/quran-uthmani,$translationEdition"
         ).bodyAsText()
         val editions = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
         val arabicAyahs = editions[0].jsonObject.getValue("ayahs").jsonArray
