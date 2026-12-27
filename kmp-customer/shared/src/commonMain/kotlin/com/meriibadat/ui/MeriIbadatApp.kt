@@ -150,9 +150,27 @@ fun MeriIbadatApp() {
     var ramadanRows by remember { mutableStateOf<List<LivePrayerTimes>>(emptyList()) }
     var ramadanMonth by remember { mutableStateOf("3") }
     var ramadanYear by remember { mutableStateOf("2027") }
-    var tasbihCount by remember { mutableIntStateOf(0) }
-    var tasbihTarget by remember { mutableIntStateOf(100) }
-    var dhikr by remember { mutableStateOf("SubhanAllah") }
+    val tasbihStore = remember { com.meriibadat.domain.TasbihLocalStore() }
+    var tasbihSnapshot by remember { mutableStateOf(tasbihStore.load()) }
+    val tasbihStats = remember(tasbihSnapshot.totalCount) { tasbihStore.stats() }
+    val tasbihCount = tasbihSnapshot.count
+    val tasbihTarget = tasbihSnapshot.target
+    val dhikr = tasbihSnapshot.dhikr
+    fun updateTasbih(snapshot: com.meriibadat.domain.TasbihSnapshot) {
+        tasbihSnapshot = snapshot
+        tasbihStore.save(snapshot)
+    }
+    fun countTasbih() {
+        val next = tasbihSnapshot.copy(count = tasbihSnapshot.count + 1, totalCount = tasbihSnapshot.totalCount + 1)
+        updateTasbih(next)
+        tasbihStore.recordCount()
+    }
+    fun undoTasbih() {
+        if (tasbihSnapshot.count > 0) {
+            updateTasbih(tasbihSnapshot.copy(count = tasbihSnapshot.count - 1, totalCount = (tasbihSnapshot.totalCount - 1).coerceAtLeast(0)))
+            tasbihStore.recordUndo()
+        }
+    }
     var assets by remember { mutableStateOf("0") }
     var liabilities by remember { mutableStateOf("0") }
     var nisab by remember { mutableStateOf("0") }
@@ -257,9 +275,26 @@ fun MeriIbadatApp() {
                             masjids = masjids, onLoadMasjids = { runRemote {
                                 masjids = repository.nearbyMasjids(latitude.toDouble(), longitude.toDouble())
                             } },
-                            tasbihCount = tasbihCount, onTasbihCount = { tasbihCount = it },
-                            tasbihTarget = tasbihTarget, onTasbihTarget = { tasbihTarget = it },
-                            dhikr = dhikr, onDhikr = { dhikr = it },
+                            tasbihCount = tasbihCount, onTasbihCount = { value ->
+                                if (value > tasbihCount) countTasbih() else if (value < tasbihCount) undoTasbih()
+                            },
+                            tasbihTarget = tasbihTarget, onTasbihTarget = { value ->
+                                updateTasbih(tasbihSnapshot.copy(target = value.coerceIn(1, 100000)))
+                            },
+                            dhikr = dhikr, onDhikr = { value ->
+                                updateTasbih(tasbihSnapshot.copy(dhikr = value, transliteration = value))
+                            },
+                            tasbihArabic = tasbihSnapshot.arabic,
+                            tasbihTransliteration = tasbihSnapshot.transliteration,
+                            tasbihTranslation = tasbihSnapshot.translation,
+                            tasbihTotal = tasbihSnapshot.totalCount,
+                            tasbihStats = tasbihStats,
+                            onTasbihArabic = { value -> updateTasbih(tasbihSnapshot.copy(arabic = value)) },
+                            onTasbihTransliteration = { value -> updateTasbih(tasbihSnapshot.copy(transliteration = value)) },
+                            onTasbihTranslation = { value -> updateTasbih(tasbihSnapshot.copy(translation = value)) },
+                            onTasbihCountTap = { countTasbih() },
+                            onTasbihUndo = { undoTasbih() },
+                            onTasbihReset = { updateTasbih(tasbihSnapshot.copy(count = 0)) },
                             assets = assets, onAssets = { assets = it },
                             liabilities = liabilities, onLiabilities = { liabilities = it },
                             nisab = nisab, onNisab = { nisab = it },
@@ -576,6 +611,16 @@ private fun FeatureCard(icon: String, title: String, subtitle: String, color: Co
 }
 
 @Composable
+private fun TasbihStatCard(label: String, value: Long) {
+    Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(14.dp)) {
+        Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(value.toString(), color = Forest, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(label, color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
 private fun FeatureDetail(
     feature: String,
     language: QalboraLanguage,
@@ -593,6 +638,11 @@ private fun FeatureDetail(
     tasbihCount: Int, onTasbihCount: (Int) -> Unit,
     tasbihTarget: Int, onTasbihTarget: (Int) -> Unit,
     dhikr: String, onDhikr: (String) -> Unit,
+    tasbihArabic: String, tasbihTransliteration: String, tasbihTranslation: String,
+    tasbihTotal: Long, tasbihStats: com.meriibadat.domain.TasbihStats,
+    onTasbihArabic: (String) -> Unit, onTasbihTransliteration: (String) -> Unit,
+    onTasbihTranslation: (String) -> Unit, onTasbihCountTap: () -> Unit,
+    onTasbihUndo: () -> Unit, onTasbihReset: () -> Unit,
     assets: String, onAssets: (String) -> Unit,
     liabilities: String, onLiabilities: (String) -> Unit,
     nisab: String, onNisab: (String) -> Unit,
@@ -727,22 +777,40 @@ private fun FeatureDetail(
                 InfoCard("Content attribution", "Arabic text and Sahih International English translation are retrieved from AlQuran Cloud. Confirm redistribution and display rights for your chosen editions before production release.", Gold)
             }
             "Tasbih" -> {
-                Text("Choose a dhikr and count your remembrance. The counter works offline while this app session is open.", color = Muted)
-                OutlinedTextField(dhikr, onDhikr, label = { Text("Dhikr") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(tasbihTarget.toString(), { onTasbihTarget(it.toIntOrNull()?.coerceIn(1, 100000) ?: tasbihTarget) }, label = { Text("Target") }, modifier = Modifier.fillMaxWidth())
+                Text("Keep your dhikr, targets and progress saved on this device. Your counter works offline.", color = Muted)
+                OutlinedTextField(dhikr, onDhikr, label = { Text("Dhikr name") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tasbihArabic, onTasbihArabic, label = { Text("Arabic") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tasbihTransliteration, onTasbihTransliteration, label = { Text("Transliteration") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(tasbihTranslation, onTasbihTranslation, label = { Text("Meaning") }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(33, 99, 100).forEach { target ->
+                        OutlinedButton(onClick = { onTasbihTarget(target) }) { Text(target.toString()) }
+                    }
+                }
+                OutlinedTextField(tasbihTarget.toString(), { onTasbihTarget(it.toIntOrNull()?.coerceIn(1, 100000) ?: tasbihTarget) }, label = { Text("Custom target") }, modifier = Modifier.fillMaxWidth())
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC))) {
                     Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(dhikr, color = Forest, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tasbihArabic, color = Forest, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
+                        Text(tasbihTransliteration, color = Muted, fontSize = 14.sp)
+                        Text(tasbihTranslation, color = Muted, fontSize = 12.sp)
                         Text(tasbihCount.toString(), color = Ink, fontSize = 56.sp, fontWeight = FontWeight.Bold)
-                        Text("Target: $tasbihTarget • Remaining: ${(tasbihTarget - tasbihCount).coerceAtLeast(0)}", color = Muted)
-                        Button(onClick = { onTasbihCount(tasbihCount + 1) }, modifier = Modifier.size(116.dp),
+                        Text("Round progress: $tasbihCount / $tasbihTarget", color = Muted)
+                        androidx.compose.material3.LinearProgressIndicator(progress = { (tasbihCount.toFloat() / tasbihTarget).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Forest)
+                        Text("Total dhikr: $tasbihTotal", color = Forest, fontWeight = FontWeight.SemiBold)
+                        Button(onClick = onTasbihCountTap, modifier = Modifier.size(116.dp),
                             shape = RoundedCornerShape(60.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("COUNT", fontSize = 16.sp) }
                         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(onClick = { onTasbihCount((tasbihCount - 1).coerceAtLeast(0)) }) { Text("Undo") }
-                            OutlinedButton(onClick = { onTasbihCount(0) }) { Text("Reset") }
+                            OutlinedButton(onClick = onTasbihUndo) { Text("Undo") }
+                            OutlinedButton(onClick = onTasbihReset) { Text("Reset round") }
                         }
-                        if (tasbihCount >= tasbihTarget) Text("Target reached. May your remembrance be accepted.", color = Forest)
+                        if (tasbihCount >= tasbihTarget) Text("Round complete. May your remembrance be accepted.", color = Forest)
                     }
+                }
+                Text("Your activity", color = Ink, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TasbihStatCard("Today", tasbihStats.today)
+                    TasbihStatCard("7 days", tasbihStats.lastSevenDays)
+                    TasbihStatCard("30 days", tasbihStats.lastThirtyDays)
                 }
             }
             "Nearby Masjids" -> {
