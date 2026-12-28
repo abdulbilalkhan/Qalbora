@@ -16,7 +16,7 @@ class PrayerTimelineTest {
     @Test
     fun resolvesCurrentAndNextPrayerDuringDay() {
         val result = PrayerTimelineResolver.resolve(
-            LocalTime(13, 0), fajr, dhuhr, asr, maghrib, isha
+            LocalTime(13, 0), fajr, "06:15", dhuhr, asr, maghrib, isha
         )
         assertEquals("Dhuhr", result.currentPrayer)
         assertEquals("Asr", result.nextPrayer)
@@ -27,7 +27,7 @@ class PrayerTimelineTest {
     @Test
     fun beforeFajrUsesPreviousNightPeriodAndTodaysFajr() {
         val result = PrayerTimelineResolver.resolve(
-            LocalTime(4, 30), fajr, dhuhr, asr, maghrib, isha
+            LocalTime(4, 30), fajr, "06:15", dhuhr, asr, maghrib, isha
         )
         assertEquals("Isha", result.currentPrayer)
         assertEquals("Fajr", result.nextPrayer)
@@ -37,7 +37,7 @@ class PrayerTimelineTest {
     @Test
     fun afterIshaRollsNextPrayerToTomorrowFajr() {
         val result = PrayerTimelineResolver.resolve(
-            LocalTime(22, 0), fajr, dhuhr, asr, maghrib, isha
+            LocalTime(22, 0), fajr, "06:15", dhuhr, asr, maghrib, isha
         )
         assertEquals("Isha", result.currentPrayer)
         assertEquals("Fajr", result.nextPrayer)
@@ -49,7 +49,7 @@ class PrayerTimelineTest {
     fun rejectsNonIncreasingPrayerTimes() {
         assertFailsWith<IllegalArgumentException> {
             PrayerTimelineResolver.resolve(
-                LocalTime(13, 0), fajr, "12:15", "11:30", maghrib, isha
+                LocalTime(13, 0), fajr, "06:15", "12:15", "11:30", maghrib, isha
             )
         }
     }
