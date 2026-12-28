@@ -838,6 +838,28 @@ private fun HomeContent(
                 } else {
                     CurrentNextPrayerCards(prayer)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.weight(1f).height(70.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+                            Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.Center) {
+                                Text("CURRENT PRAYER TIME", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                val zone = remember(prayer.timeZoneId) { runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() } }
+                                val currentPrayerTime = remember(prayer) {
+                                    val now = Clock.System.now().toLocalDateTime(zone).time
+                                    val entries = listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha)
+                                    entries.lastOrNull { (_, value) ->
+                                        runCatching { LocalTime.parse(value) <= now }.getOrDefault(false)
+                                    }?.second ?: prayer.fajr
+                                }
+                                Text(currentPrayerTime, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Card(Modifier.weight(1f).height(70.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+                            Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.Center) {
+                                Text("ISHA TIME", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.isha, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("SUHOOR ENDS · IMSAK", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
