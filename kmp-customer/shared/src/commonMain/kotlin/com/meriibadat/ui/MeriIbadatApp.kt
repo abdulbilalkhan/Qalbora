@@ -434,10 +434,7 @@ fun MeriIbadatApp() {
                                 juzPageVerses = emptyList()
                                 runRemote { juzPageVerses = repository.quranPage(page, selectedTranslation) }
                             },
-                            onTranslationChange = { edition ->
-                                selectedTranslation = edition
-                                runRemote { juzVerses = repository.juzVerses(selectedJuz, edition) }
-                            },
+                            onTranslationChange = { edition -> selectedTranslation = edition },
                             onBack = { selectedJuz = 0; juzVerses = emptyList(); juzPageVerses = emptyList() }
                         )
                         selectedSurah != null -> QuranReader(
@@ -1923,6 +1920,9 @@ private fun JuzReaderContent(
                     CircularProgressIndicator(color = Forest)
                     Spacer(Modifier.height(10.dp))
                     Text("Loading Mushaf page…", color = Muted)
+                    if (!loading) {
+                        OutlinedButton(onClick = { current?.key?.let(onPageChange) }) { Text("Retry page") }
+                    }
                 }
             }
         } else if (current != null) {
