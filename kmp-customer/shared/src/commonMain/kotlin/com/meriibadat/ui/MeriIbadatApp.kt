@@ -963,40 +963,65 @@ private fun FeatureDetail(
                 InfoCard("Content attribution", "Arabic text and Sahih International English translation are retrieved from AlQuran Cloud. Confirm redistribution and display rights for your chosen editions before production release.", Gold)
             }
             "Tasbih" -> {
-                Text("Keep your dhikr, targets and progress saved on this device. Your counter works offline.", color = Muted)
-                OutlinedTextField(dhikr, onDhikr, label = { Text("Dhikr name") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(tasbihArabic, onTasbihArabic, label = { Text("Arabic") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(tasbihTransliteration, onTasbihTransliteration, label = { Text("Transliteration") }, modifier = Modifier.fillMaxWidth())
-                OutlinedTextField(tasbihTranslation, onTasbihTranslation, label = { Text("Meaning") }, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(33, 99, 100).forEach { target ->
-                        OutlinedButton(onClick = { onTasbihTarget(target) }) { Text(target.toString()) }
-                    }
-                }
-                OutlinedTextField(tasbihTarget.toString(), { onTasbihTarget(it.toIntOrNull()?.coerceIn(1, 100000) ?: tasbihTarget) }, label = { Text("Custom target") }, modifier = Modifier.fillMaxWidth())
-                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(26.dp), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC))) {
-                    Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(tasbihArabic, color = Forest, fontSize = 28.sp, fontWeight = FontWeight.SemiBold)
-                        Text(tasbihTransliteration, color = Muted, fontSize = 14.sp)
-                        Text(tasbihTranslation, color = Muted, fontSize = 12.sp)
-                        Text(tasbihCount.toString(), color = Ink, fontSize = 56.sp, fontWeight = FontWeight.Bold)
-                        Text("Round progress: $tasbihCount / $tasbihTarget", color = Muted)
-                        androidx.compose.material3.LinearProgressIndicator(progress = { (tasbihCount.toFloat() / tasbihTarget).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth(), color = Forest)
-                        Text("Total dhikr: $tasbihTotal", color = Forest, fontWeight = FontWeight.SemiBold)
-                        Button(onClick = onTasbihCountTap, modifier = Modifier.size(116.dp),
-                            shape = RoundedCornerShape(60.dp), colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("COUNT", fontSize = 16.sp) }
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(onClick = onTasbihUndo) { Text("Undo") }
-                            OutlinedButton(onClick = onTasbihReset) { Text("Reset round") }
+                Text("A simple digital tasbih. Tap the bead to count; reset only when you want to begin again.", color = Muted)
+                Card(
+                    Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(30.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC))
+                ) {
+                    Column(
+                        Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp)
+                    ) {
+                        Text("سُبْحَانَ اللّٰهِ", color = Forest, fontSize = 30.sp, fontWeight = FontWeight.SemiBold)
+                        Text("SubhanAllah", color = Muted, fontSize = 14.sp)
+                        Text("Glory be to Allah", color = Muted, fontSize = 12.sp)
+                        Box(Modifier.size(276.dp), contentAlignment = Alignment.Center) {
+                            Canvas(Modifier.fillMaxSize()) {
+                                val center = Offset(size.width / 2f, size.height / 2f)
+                                val ringRadius = size.minDimension * 0.42f
+                                val beadRadius = size.minDimension * 0.022f
+                                repeat(33) { index ->
+                                    val angle = (2.0 * Math.PI * index / 33.0) - Math.PI / 2.0
+                                    val point = Offset(
+                                        center.x + (kotlin.math.cos(angle) * ringRadius).toFloat(),
+                                        center.y + (kotlin.math.sin(angle) * ringRadius).toFloat()
+                                    )
+                                    val completed = index < tasbihCount.coerceAtMost(33)
+                                    drawCircle(
+                                        color = if (completed) Forest else Color(0xFFB9C7B8),
+                                        radius = beadRadius * if (completed) 1.22f else 1f,
+                                        center = point
+                                    )
+                                }
+                                drawCircle(
+                                    color = Color(0xFFDCE6D9),
+                                    radius = ringRadius * 0.78f,
+                                    center = center,
+                                    style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx())
+                                )
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text(tasbihCount.toString(), color = Ink, fontSize = 48.sp, fontWeight = FontWeight.Bold)
+                                Text("of 33 beads", color = Muted, fontSize = 12.sp)
+                                Text("Total: $tasbihTotal", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                            }
                         }
-                        if (tasbihCount >= tasbihTarget) Text("Round complete. May your remembrance be accepted.", color = Forest)
+                        Button(
+                            onClick = onTasbihCountTap,
+                            modifier = Modifier.size(76.dp),
+                            shape = RoundedCornerShape(50),
+                            colors = ButtonDefaults.buttonColors(containerColor = Forest)
+                        ) {
+                            Text("+", fontSize = 30.sp, fontWeight = FontWeight.Light)
+                        }
+                        OutlinedButton(onClick = onTasbihReset) { Text("Reset counter") }
+                        if (tasbihCount >= 33) {
+                            Text("33 beads completed. Tap to begin the next round.", color = Forest, fontSize = 12.sp)
+                        }
                     }
-                }
-                Text("Your activity", color = Ink, fontWeight = FontWeight.Bold)
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TasbihStatCard("Today", tasbihStats.today, Modifier.weight(1f))
-                    TasbihStatCard("7 days", tasbihStats.lastSevenDays, Modifier.weight(1f))
-                    TasbihStatCard("30 days", tasbihStats.lastThirtyDays, Modifier.weight(1f))
                 }
             }
             "Nearby Masjids" -> {
