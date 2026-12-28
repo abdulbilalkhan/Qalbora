@@ -818,7 +818,7 @@ private fun HomeContent(
                     Text("Load today's prayer times for your location.", color = Ink, fontSize = 13.sp)
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Show prayer times") }
                 } else {
-                    NextPrayerCountdown(prayer)
+                    CurrentNextPrayerCards(prayer)
                     PrayerDayArc(prayer)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Sunrise  " + prayer.sunrise, color = Muted, fontSize = 11.sp)
@@ -837,6 +837,46 @@ private fun HomeContent(
                     QalboraLanguage.URDU -> "پس بے شک مشکل کے ساتھ آسانی ہے۔"
                 }, color = Ink, fontSize = 14.sp)
                 Text("Surah Ash-Sharh (94:5)", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+@Composable
+private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(prayer.dateLabel, prayer.timeZoneId) {
+        while (true) { now = Clock.System.now(); delay(30_000) }
+    }
+    val zone = remember(prayer.timeZoneId) { runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() } }
+    val local = now.toLocalDateTime(zone)
+    val timeline = remember(local.time, prayer.fajr, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
+        runCatching { com.meriibadat.domain.PrayerTimelineResolver.resolve(local.time, prayer.fajr, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) }.getOrNull()
+    }
+    val nextTime = timeline?.nextPrayerTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "—"
+    val currentTime = when (timeline?.currentPrayer) {
+        "Fajr" -> prayer.fajr
+        "Dhuhr" -> prayer.dhuhr
+        "Asr" -> prayer.asr
+        "Maghrib" -> prayer.maghrib
+        "Isha" -> prayer.isha
+        else -> prayer.isha
+    }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Card(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
+            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("NOW • CURRENT PRAYER", color = Color.White.copy(alpha = .78f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(currentTime, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                Text("Ends at next prayer", color = Color.White.copy(alpha = .8f), fontSize = 10.sp)
+            }
+        }
+        Card(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+                Text(nextTime, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
+                Text(if (timeline?.nextPrayerIsTomorrow == true) "Tomorrow" else "Next prayer", color = Muted, fontSize = 10.sp)
             }
         }
     }
@@ -1483,14 +1523,15 @@ private fun IbaadaatContent(
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(prayer?.cityLabel ?: "Waiting for precise location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 if (prayer != null) {
+                    CurrentNextPrayerCards(prayer)
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Sunrise  ${prayer.sunrise}", color = Muted, fontSize = 11.sp)
-                        Text("Midday  ${prayer.dhuhr}", color = Muted, fontSize = 11.sp)
-                        Text("Sunset  ${prayer.sunset}", color = Muted, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Sunrise", color = Muted, fontSize = 10.sp); Text(prayer.sunrise, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Midday", color = Muted, fontSize = 10.sp); Text(prayer.dhuhr, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Sunset", color = Muted, fontSize = 10.sp); Text(prayer.sunset, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
                     Text("Calculation: ${prayer.calculationMethod} • ${prayer.timeZoneId}", color = Muted, fontSize = 10.sp)
-                } else Text("Allow location access to calculate accurate prayer times.", color = Muted, fontSize = 12.sp)
+                } else Text("Allow precise device location to calculate accurate prayer times.", color = Muted, fontSize = 12.sp)
                 Text("Open full timetable  ›", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
