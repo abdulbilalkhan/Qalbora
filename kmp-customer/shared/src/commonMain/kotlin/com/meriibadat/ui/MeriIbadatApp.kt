@@ -168,6 +168,7 @@ fun MeriIbadatApp() {
     var languageMenu by remember { mutableStateOf(false) }
     var feature by remember { mutableStateOf<String?>(null) }
     var qaidaLessonReturn by remember { mutableStateOf(false) }
+    var islamicEventsReturn by remember { mutableStateOf(false) }
     var latitude by remember { mutableStateOf("19.0760") }
     var longitude by remember { mutableStateOf("72.8777") }
     val compassHeading = rememberCompassHeading(latitude.toDoubleOrNull() ?: 19.0760, longitude.toDoubleOrNull() ?: 72.8777)
@@ -327,7 +328,10 @@ fun MeriIbadatApp() {
             selectedJuz > 0 -> { selectedJuz = 0; juzVerses = emptyList(); juzPageVerses = emptyList() }
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
             feature != null -> {
-                if (qaidaLessonReturn && (feature!!.startsWith("Qaida Lesson ") || feature == "Qaida Letter Forms" || feature == "Qaida Arabic Alphabet")) {
+                if (islamicEventsReturn && feature!!.startsWith("Islamic Event|")) {
+                    feature = "Islamic Events"
+                    islamicEventsReturn = false
+                } else if (qaidaLessonReturn && (feature!!.startsWith("Qaida Lesson ") || feature == "Qaida Letter Forms" || feature == "Qaida Arabic Alphabet")) {
                     feature = "Qaida Learning"
                     qaidaLessonReturn = false
                 } else {
@@ -484,6 +488,7 @@ fun MeriIbadatApp() {
                             feature = feature!!,
                             onFeature = { next ->
                                 if (feature == "Qaida Learning" && (next == "Qaida Arabic Alphabet" || next == "Qaida Letter Forms" || next.startsWith("Qaida Lesson "))) qaidaLessonReturn = true
+                                if (feature == "Islamic Events" && next.startsWith("Islamic Event|")) islamicEventsReturn = true
                                 feature = next
                             },
                             language = language,
@@ -504,7 +509,10 @@ fun MeriIbadatApp() {
                                 qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
                             } },
                             onBack = {
-                                if (qaidaLessonReturn && (feature?.startsWith("Qaida Lesson ") == true || feature == "Qaida Letter Forms" || feature == "Qaida Arabic Alphabet")) {
+                                if (islamicEventsReturn && feature?.startsWith("Islamic Event|") == true) {
+                                    feature = "Islamic Events"
+                                    islamicEventsReturn = false
+                                } else if (qaidaLessonReturn && (feature?.startsWith("Qaida Lesson ") == true || feature == "Qaida Letter Forms" || feature == "Qaida Arabic Alphabet")) {
                                     feature = "Qaida Learning"
                                     qaidaLessonReturn = false
                                 } else {
