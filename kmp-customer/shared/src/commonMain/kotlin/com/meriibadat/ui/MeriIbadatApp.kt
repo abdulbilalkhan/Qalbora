@@ -2061,7 +2061,6 @@ private fun InfoCard(title: String, body: String, color: Color) {
 }
 
 
-internal expect fun cancelAllPrayerReminders()
 
 internal fun displayPrayerTime(raw: String): String {
     val use24Hour = Settings().getBoolean("time_format_24_hour", true)
