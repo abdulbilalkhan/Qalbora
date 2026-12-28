@@ -439,6 +439,13 @@ fun MeriIbadatApp() {
                             onSelect = { savedLanguage.value = it },
                             onBack = { feature = null }
                         )
+                        feature == "Notifications" -> NotificationSettingsPage(
+                            prayer = prayer,
+                            onBack = { feature = null }
+                        )
+                        feature == "Time Format" -> TimeFormatSettingsPage(
+                            onBack = { feature = null }
+                        )
                         feature != null -> FeatureDetail(
                             feature = feature!!,
                             language = language,
@@ -1839,63 +1846,13 @@ private fun SettingsContent(
     onSignUp: () -> Unit,
     onSignOut: () -> Unit
 ) {
-    val preferences = remember { Settings() }
-    var notificationDetailsExpanded by remember { mutableStateOf(false) }
-    var use24Hour by remember { mutableStateOf(preferences.getBoolean("time_format_24_hour", true)) }
-    val prayerNames = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
         Text("NOTIFICATIONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Card(Modifier.fillMaxWidth().clickable { notificationDetailsExpanded = !notificationDetailsExpanded }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
-            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text("Prayer notifications", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text("Choose reminders and alarm sound separately for each prayer.", color = Muted, fontSize = 11.sp)
-                    }
-                    Text(if (notificationDetailsExpanded) "⌃" else "⌄", color = Forest, fontSize = 22.sp)
-                }
-                if (notificationDetailsExpanded) {
-                    HorizontalDivider(color = Forest.copy(alpha = .15f))
-                    val prayerTimes = prayer?.let { listOf("Fajr" to it.fajr, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha) } ?: emptyList()
-                    if (prayerTimes.isEmpty()) {
-                        Text("Load prayer times for your location to configure daily reminders.", color = Muted, fontSize = 12.sp)
-                    } else {
-                        PrayerNotificationSettings(
-                            prayerTimes = prayerTimes,
-                            dateLabel = prayer.dateLabel,
-                            cityLabel = prayer.cityLabel,
-                            timeZoneId = prayer.timeZoneId
-                        )
-                    }
-                }
-            }
-        }
+        SettingsNavigationCard("Notification", "Prayer reminders and alarm preferences") { onFeature("Notifications") }
         Text("TIME FORMAT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
-            Row(Modifier.fillMaxWidth().padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("24-hour time", color = Ink, fontWeight = FontWeight.SemiBold)
-                    Text(if (use24Hour) "Example: 19:28" else "Example: 7:28 PM", color = Muted, fontSize = 11.sp)
-                }
-                Switch(checked = use24Hour, onCheckedChange = {
-                    use24Hour = it
-                    preferences.putBoolean("time_format_24_hour", it)
-                })
-            }
-        }
-        Card(Modifier.fillMaxWidth().clickable(onClick = onLanguagePage), shape = RoundedCornerShape(20.dp),
-            colors = CardDefaults.cardColors(containerColor = Sage)) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(language.label, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
-                    Text("Change language", color = Muted, fontSize = 12.sp)
-                }
-                Text("›", color = Forest, fontSize = 26.sp)
-            }
-        }
+        SettingsNavigationCard("Time Format", "Choose 12-hour or 24-hour clock") { onFeature("Time Format") }
+        Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        SettingsNavigationCard(language.label, "Choose your preferred app language") { onLanguagePage() }
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("📖", appText(language, "Al Quran"), "Browse by Surah or Para, search and read translations", Mint) { onFeature("Al Quran") }
         FeatureCard("ا ب ت", "Qaida Learning", "Learn Arabic letters, vowels, joining, reading rules and Tajweed step by step", Sage) { onFeature("Qaida Learning") }
@@ -1903,21 +1860,72 @@ private fun SettingsContent(
         FeatureCard("📿", appText(language, "Tasbih"), "Dhikr counter", Sage) { onFeature("Tasbih") }
         FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Mint) { onFeature("Duas & Azkar") }
         FeatureCard("🕋", "Hajj & Umrah", "Pilgrimage steps, intention and duas", Sage) { onFeature("Hajj & Umrah") }
-        Text("PLACES & CALENDAR", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Mint) { onFeature("Nearby Masjids") }
-        FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
-        Text("GIVING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
-        Spacer(Modifier.height(8.dp))
-        Divider(color = Sage)
         Text("ACCOUNT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        if (signedInEmail.isNullOrBlank()) {
-            InfoCard("Save your learning progress", "Sign in to keep Quran and Qaida progress together across devices. Guest activity stays on this device.", Sage)
-            PrimaryAction("Sign in", onSignIn)
-            OutlinedButton(onClick = onSignUp, modifier = Modifier.fillMaxWidth()) { Text("Create account") }
+        if (signedInEmail == null) {
+            FeatureCard("↗", "Sign in", "Sign in to sync your Qalbora account", Mint, onClick = onSignIn)
+            FeatureCard("＋", "Create account", "Create an account to keep your progress", Sage, onClick = onSignUp)
         } else {
             InfoCard("Signed in", signedInEmail, Sage)
-            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+            FeatureCard("↪", "Sign out", "Sign out from this device", Mint, onClick = onSignOut)
+        }
+    }
+}
+
+@Composable
+private fun SettingsNavigationCard(title: String, subtitle: String, onClick: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(title, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                Text(subtitle, color = Muted, fontSize = 12.sp)
+            }
+            Text("›", color = Forest, fontSize = 26.sp)
+        }
+    }
+}
+
+@Composable
+private fun NotificationSettingsPage(prayer: LivePrayerTimes?, onBack: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("‹", Modifier.clickable(onClick = onBack), color = Forest, fontSize = 30.sp)
+            Text("Notification", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("PRAYER REMINDERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        val prayerTimes = prayer?.let { listOf("Fajr" to it.fajr, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha) } ?: emptyList()
+        if (prayerTimes.isEmpty()) {
+            InfoCard("Prayer times unavailable", "Load prayer times for your location to configure daily reminders.", Sage)
+        } else {
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+                Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                    PrayerNotificationSettings(prayerTimes = prayerTimes, dateLabel = prayer.dateLabel, cityLabel = prayer.cityLabel, timeZoneId = prayer.timeZoneId)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TimeFormatSettingsPage(onBack: () -> Unit) {
+    val preferences = remember { Settings() }
+    var use24Hour by remember { mutableStateOf(preferences.getBoolean("time_format_24_hour", true)) }
+    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("‹", Modifier.clickable(onClick = onBack), color = Forest, fontSize = 30.sp)
+            Text("Time Format", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("TIME DISPLAY", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("24-hour time", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(if (use24Hour) "Example: 19:28" else "Example: 7:28 PM", color = Muted, fontSize = 12.sp)
+                }
+                Switch(checked = use24Hour, onCheckedChange = {
+                    use24Hour = it
+                    preferences.putBoolean("time_format_24_hour", it)
+                })
+            }
         }
     }
 }
