@@ -17,6 +17,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,6 +71,7 @@ fun OpenDuaBrowser() {
     var offlineAvailable by remember { mutableStateOf(repository.isOfflineAvailable()) }
     var downloading by remember { mutableStateOf(false) }
     var downloadMessage by remember { mutableStateOf<String?>(null) }
+    DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     var chapters by remember { mutableStateOf<List<OpenDuaChapter>>(emptyList()) }
     var entries by remember { mutableStateOf<List<OpenDuaListItem>>(emptyList()) }
     var reading by remember { mutableStateOf<List<OpenDuaText>>(emptyList()) }
