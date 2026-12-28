@@ -5,6 +5,8 @@ import android.media.MediaPlayer
 actual class QuranAudioPlayer actual constructor() {
     private var player: MediaPlayer? = null
     actual val supported: Boolean get() = true
+    actual val currentPositionMillis: Long get() = player?.runCatching { currentPosition.toLong() }?.getOrNull() ?: 0L
+    actual val durationMillis: Long get() = player?.runCatching { duration.toLong() }?.getOrNull() ?: 0L
 
     actual fun play(url: String) {
         release()
