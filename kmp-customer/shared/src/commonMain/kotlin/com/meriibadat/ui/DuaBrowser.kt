@@ -201,7 +201,7 @@ fun OpenDuaBrowser() {
         if (busy && chapters.isEmpty() && selectedChapter == null && selectedEntry == null)
             CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF087653), strokeWidth = 2.dp)
         error?.let { DuaNotice("Dua library", it) }
-        Text("Collection: Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua dataset v0.0.5 by Ihsan Labs at the Human Development Fund. Editorial text and dataset structure licensed CC BY 4.0.",
+        Text("OpenDua dataset v0.0.5 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.",
             color = Color(0xFF68766F), fontSize = 9.sp, lineHeight = 13.sp)
         Text("https://opendua.org  •  https://opendua.org/licence/data", color = Color(0xFF087653), fontSize = 9.sp)
     }
