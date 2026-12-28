@@ -35,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,6 +71,7 @@ import com.meriibadat.network.LivePrayerTimes
 import com.meriibadat.network.NearbyMasjid
 import com.meriibadat.network.QalboraLiveRepository
 import com.meriibadat.network.QuranVerse
+import com.meriibadat.network.JuzVerse
 import com.meriibadat.network.SurahSummary
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.launch
@@ -154,6 +156,11 @@ fun MeriIbadatApp() {
     var surahs by remember { mutableStateOf<List<SurahSummary>>(emptyList()) }
     var verses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
     var selectedSurah by remember { mutableStateOf<SurahSummary?>(null) }
+    var surahPreview by remember { mutableStateOf<SurahSummary?>(null) }
+    var selectedJuz by remember { mutableIntStateOf(0) }
+    var juzVerses by remember { mutableStateOf<List<JuzVerse>>(emptyList()) }
+    var quranSearch by remember { mutableStateOf("") }
+    var quranBrowseMode by remember { mutableStateOf("Surah") }
     var selectedTranslation by remember { mutableStateOf("en.sahih") }
     var masjids by remember { mutableStateOf<List<NearbyMasjid>>(emptyList()) }
     var ramadanRows by remember { mutableStateOf<List<LivePrayerTimes>>(emptyList()) }
@@ -266,6 +273,10 @@ fun MeriIbadatApp() {
                         Text("Loading live data…", color = Muted, fontSize = 13.sp)
                     }
                     when {
+                        selectedJuz > 0 -> JuzReaderContent(
+                            juz = selectedJuz, verses = juzVerses,
+                            onBack = { selectedJuz = 0; juzVerses = emptyList() }
+                        )
                         selectedSurah != null -> QuranReader(
                             surah = selectedSurah!!, verses = verses, language = language,
                             translationEdition = selectedTranslation,
@@ -274,6 +285,11 @@ fun MeriIbadatApp() {
                                 runRemote { verses = repository.surahVerses(selectedSurah!!.number, edition) }
                             },
                             onBack = { selectedSurah = null; verses = emptyList() }
+                        )
+                        feature == "App Language" -> LanguageSelectionContent(
+                            language = language,
+                            onSelect = { savedLanguage.value = it },
+                            onBack = { feature = null }
                         )
                         feature != null -> FeatureDetail(
                             feature = feature!!,
@@ -358,19 +374,56 @@ fun MeriIbadatApp() {
                         )
                         tab == QalboraTab.READING -> {
                             Text("Al Quran", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            Text("Choose a Surah to read and listen.", color = Muted, fontSize = 13.sp)
-                            PrimaryAction("Load 114 Surahs") { runRemote { surahs = repository.surahs() } }
-                            surahs.forEach { surah ->
-                                Card(Modifier.fillMaxWidth().clickable { runRemote { selectedSurah = surah; verses = repository.surahVerses(surah.number) } },
-                                    colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
-                                    Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                        Text(surah.number.toString(), color = Forest, fontWeight = FontWeight.Bold)
-                                        Spacer(Modifier.width(12.dp))
-                                        Column(Modifier.weight(1f)) {
-                                            Text(surah.englishName, color = Ink, fontWeight = FontWeight.SemiBold)
-                                            Text("${surah.englishMeaning} • ${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted, fontSize = 11.sp)
+                            Text("Read by Surah or Para (Juz). Search by Surah name or number.", color = Muted, fontSize = 13.sp)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                ChoiceChip("Surah", quranBrowseMode == "Surah") { quranBrowseMode = "Surah" }
+                                ChoiceChip("Para / Juz", quranBrowseMode == "Para") { quranBrowseMode = "Para" }
+                            }
+                            if (quranBrowseMode == "Surah") {
+                                OutlinedTextField(
+                                    value = quranSearch, onValueChange = { quranSearch = it },
+                                    label = { Text("Search Surah by name or number") },
+                                    modifier = Modifier.fillMaxWidth(), singleLine = true
+                                )
+                                PrimaryAction(if (surahs.isEmpty()) "Load 114 Surahs" else "Refresh Surah list") {
+                                    runRemote { surahs = repository.surahs() }
+                                }
+                                surahs.filter {
+                                    quranSearch.isBlank() || it.number.toString().contains(quranSearch.trim()) ||
+                                        it.englishName.contains(quranSearch.trim(), ignoreCase = true) ||
+                                        it.englishMeaning.contains(quranSearch.trim(), ignoreCase = true) ||
+                                        it.arabicName.contains(quranSearch.trim())
+                                }.forEach { surah ->
+                                    Card(Modifier.fillMaxWidth().clickable { surahPreview = surah },
+                                        colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
+                                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text(surah.number.toString(), color = Forest, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.width(12.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text(surah.englishName, color = Ink, fontWeight = FontWeight.SemiBold)
+                                                Text("${surah.englishMeaning} • ${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted, fontSize = 11.sp)
+                                            }
+                                            Text(surah.arabicName, color = Forest, fontSize = 18.sp)
                                         }
-                                        Text(surah.arabicName, color = Forest, fontSize = 18.sp)
+                                    }
+                                }
+                                if (surahs.isNotEmpty() && surahs.none {
+                                    quranSearch.isBlank() || it.number.toString().contains(quranSearch.trim()) ||
+                                        it.englishName.contains(quranSearch.trim(), ignoreCase = true) ||
+                                        it.englishMeaning.contains(quranSearch.trim(), ignoreCase = true) ||
+                                        it.arabicName.contains(quranSearch.trim())
+                                }) Text("No Surah matches your search.", color = Muted)
+                            } else {
+                                Text("Choose one of the 30 Quranic Paras (Juz).", color = Muted, fontSize = 13.sp)
+                                (1..30).forEach { juz ->
+                                    Card(Modifier.fillMaxWidth().clickable {
+                                        runRemote { juzVerses = repository.juzVerses(juz, selectedTranslation); selectedJuz = juz }
+                                    }, colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
+                                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Text("Juz $juz", color = Forest, fontWeight = FontWeight.Bold)
+                                            Spacer(Modifier.weight(1f))
+                                            Text("Read Para $juz  ›", color = Muted, fontSize = 12.sp)
+                                        }
                                     }
                                 }
                             }
@@ -378,7 +431,7 @@ fun MeriIbadatApp() {
                         tab == QalboraTab.IBAADAAT -> IbaadaatContent(language = language, prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
                         tab == QalboraTab.SETTINGS -> SettingsContent(
                             language = language,
-                            onLanguage = { savedLanguage.value = it },
+                            onLanguagePage = { feature = "App Language" },
                             onFeature = { feature = it },
                             onOpenAccount = { onboardingPage = 3; onboardingComplete = false; showSplash = false }
                         )
@@ -395,6 +448,31 @@ fun MeriIbadatApp() {
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
+                    }
+                }
+                if (surahPreview != null) {
+                    Dialog(onDismissRequest = { surahPreview = null }) {
+                        val preview = surahPreview!!
+                        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                Text(preview.arabicName, color = Forest, fontSize = 28.sp, fontWeight = FontWeight.Bold)
+                                Text("${preview.number}. ${preview.englishName}", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                                Text(preview.englishMeaning, color = Muted)
+                                Text("${preview.ayahCount} Ayahs · ${preview.revelationType}", color = Muted, fontSize = 12.sp)
+                                Text("Open this Surah to read the Arabic text and selected translation.", color = Ink, fontSize = 13.sp)
+                                PrimaryAction("Read Surah") {
+                                    val chosen = preview
+                                    surahPreview = null
+                                    lastReadSurahNumber = chosen.number
+                                    learningPreferences.putInt("quran_last_surah", chosen.number)
+                                    runRemote {
+                                        selectedSurah = chosen
+                                        verses = repository.surahVerses(chosen.number, selectedTranslation)
+                                    }
+                                }
+                                OutlinedButton(onClick = { surahPreview = null }, modifier = Modifier.fillMaxWidth()) { Text("Close") }
+                            }
+                        }
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
@@ -1273,26 +1351,89 @@ private fun SalahPrayerDetail(name: String) {
 
 @Composable
 private fun QaidaLearningContent() {
+    val lessons = listOf(
+        Triple("01 · Arabic alphabet", "Recognise the 29 Arabic letters by name and shape.", "ا Alif • ب Baa • ت Taa • ث Thaa • ج Jeem • ح Haa • خ Khaa. Practise each letter individually, then identify it in mixed order."),
+        Triple("02 · Letter forms and joining", "Learn how letters change shape at the beginning, middle and end of a word.", "Practise isolated, initial, medial and final forms. Learn which letters connect to the following letter and which do not."),
+        Triple("03 · Makharij and articulation", "Understand where each Arabic sound is produced.", "Study the throat, tongue, lips and nasal passage articulation areas. Listen and repeat with a qualified teacher; do not rely on text alone."),
+        Triple("04 · Harakat: Zabar, Zer, Pesh", "Read short vowels: Fatha (َ), Kasra (ِ) and Damma (ُ).", "Fatha sounds like a short 'a', Kasra like a short 'i', and Damma like a short 'u'. Practise بَ بِ بُ and repeat across the alphabet."),
+        Triple("05 · Tanween", "Recognise Fathatain, Kasratain and Dammatain (ً ٍ ٌ).", "Practise short ending sounds and notice how tanween behaves when followed by different letters."),
+        Triple("06 · Sukoon / Jazm", "Read a consonant without adding a vowel after it (ْ).", "Join a vowelled letter to a sakin letter. Practise simple syllables slowly, keeping each letter clear."),
+        Triple("07 · Madd and long vowels", "Understand Alif, Waw and Ya as long-vowel letters.", "Compare short and long sounds; learn the basic Madd Tabee'i and then study other madd categories with listening examples."),
+        Triple("08 · Shaddah", "Read a doubled consonant correctly (ّ).", "Give the letter its required emphasis and duration. Practise shaddah with each short vowel."),
+        Triple("09 · Word building and basic reading", "Combine letters, vowels and rules to read connected Arabic words.", "Read short syllables, then two- and three-letter words. Pause, identify each mark and blend without guessing."),
+        Triple("10 · Noon Sakinah and Tanween", "Study Izhar, Idgham, Iqlab and Ikhfa.", "Learn the trigger letters and listen to clear examples for each rule. Practise identifying the rule before reciting."),
+        Triple("11 · Meem Sakinah", "Study Ikhfa Shafawi, Idgham Shafawi and Izhar Shafawi.", "Recognise the following-letter conditions and practise with teacher-reviewed examples."),
+        Triple("12 · Qalqalah", "Learn the Qalqalah letters and their sound when sakin.", "The commonly taught letters are ق ط ب ج د. Learn the difference between a light echo and stopping at the end of a word."),
+        Triple("13 · Lam, Ra and recitation qualities", "Study Tafkhim and Tarqiq where applicable.", "Learn when sounds are heavy or light. These rules need listening practice and correction."),
+        Triple("14 · Waqf and Ibtida", "Learn where to stop and where to resume recitation.", "Study common Mushaf stop signs and how stopping can affect the final vowel. Confirm signs with a reliable teacher."),
+        Triple("15 · Guided Quran reading", "Apply the rules in short Surahs and then longer passages.", "Begin with short Surahs, read slowly, listen to a trusted reciter, repeat, and have makharij and Tajweed checked.")
+    )
+    var expandedLesson by remember { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Qaida learning path", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("A progressive beginner-to-recitation curriculum. Practise with a qualified teacher for makharij and pronunciation.", color = Muted, fontSize = 13.sp)
-        listOf(
-            "1. Arabic alphabet — recognise and name all 29 letters",
-            "2. Makharij — articulation points of the letters",
-            "3. Letter forms — isolated, initial, medial and final",
-            "4. Harakat — Fatha, Kasra and Damma",
-            "5. Tanween — Fathatain, Kasratain and Dammatain",
-            "6. Sukoon and Jazm — joining consonants correctly",
-            "7. Madd — natural and extended vowel sounds",
-            "8. Shaddah — doubled letters and correct emphasis",
-            "9. Noon Sakinah and Tanween — Izhar, Idgham, Iqlab, Ikhfa",
-            "10. Meem Sakinah — Ikhfa Shafawi, Idgham Shafawi, Izhar Shafawi",
-            "11. Qalqalah — its letters and levels",
-            "12. Lam and Ra — Tafkhim and Tarqiq",
-            "13. Waqf and Ibtida — stopping and restarting",
-            "14. Applied Tajweed — guided Quran reading"
-        ).forEach { InfoCard(it, "Study the rule, listen to a qualified reciter, repeat aloud and have pronunciation checked by a teacher.", Mint) }
-        InfoCard("Learning note", "This is a syllabus outline, not a substitute for audio examples and teacher assessment.", Gold)
+        Text("Complete Qaida learning path", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("A step-by-step route from recognising Arabic letters to reading the Quran with foundational Tajweed. Open a lesson to study its objective and practice.", color = Muted, fontSize = 13.sp)
+        lessons.forEachIndexed { index, lesson ->
+            Card(Modifier.fillMaxWidth().clickable { expandedLesson = if (expandedLesson == index + 1) 0 else index + 1 },
+                shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = if (expandedLesson == index + 1) Sage else Mint)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(lesson.first, color = Forest, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                        Text(if (expandedLesson == index + 1) "−" else "+", color = Forest, fontSize = 20.sp)
+                    }
+                    Text(lesson.second, color = Muted, fontSize = 12.sp)
+                    if (expandedLesson == index + 1) {
+                        Text("LEARN & PRACTISE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text(lesson.third, color = Ink, fontSize = 13.sp)
+                        Text("Practice routine: look → listen → repeat slowly → read without prompts → ask a teacher to correct pronunciation.", color = Muted, fontSize = 12.sp)
+                    }
+                }
+            }
+        }
+        InfoCard("Teacher-guided learning", "This curriculum is a learning roadmap, not a complete Qaida textbook or a substitute for a qualified Quran teacher. Audio examples, verified lesson pages, pronunciation feedback and completion tracking are the next content modules to add.", Gold)
+    }
+}
+
+@Composable
+private fun JuzReaderContent(juz: Int, verses: List<JuzVerse>, onBack: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("‹  Back to Quran", color = Forest, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
+        Text("Para $juz · Juz $juz", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+        Text("${verses.size} ayahs in this Para", color = Muted, fontSize = 12.sp)
+        verses.forEach { verse ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("${verse.surahName} · Ayah ${verse.numberInSurah}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(verse.arabic, color = Ink, fontSize = 25.sp, modifier = Modifier.fillMaxWidth())
+                    Text(verse.translation, color = Muted, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun LanguageSelectionContent(language: QalboraLanguage, onSelect: (String) -> Unit, onBack: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("‹  Settings", color = Forest, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
+        Text("App language", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        Text("Choose the language used for the Qalbora interface.", color = Muted, fontSize = 13.sp)
+        QalboraLanguage.entries.forEach { option ->
+            Card(Modifier.fillMaxWidth().clickable { onSelect(option.code) },
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = if (language == option) Sage else Mint)) {
+                Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(option.label, color = Ink, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                        Text(option.code.uppercase(), color = Muted, fontSize = 10.sp)
+                    }
+                    Text(if (language == option) "✓ Selected" else "Select", color = Forest, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        PrimaryAction("Apply language") { onBack() }
+        Text("Your selection is saved on this device and applies to translated interface text. Quran Arabic text remains unchanged; translation editions can be selected in the reader.", color = Muted, fontSize = 12.sp)
     }
 }
 
@@ -1321,36 +1462,34 @@ private fun HajjUmrahContent() {
 }
 
 @Composable
-private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> Unit, onFeature: (String) -> Unit, onOpenAccount: () -> Unit) {
+private fun SettingsContent(language: QalboraLanguage, onLanguagePage: () -> Unit, onFeature: (String) -> Unit, onOpenAccount: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
-            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                QalboraLanguage.entries.forEach { option ->
-                    Row(Modifier.fillMaxWidth().clickable { onLanguage(option.code) }.padding(vertical = 7.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text(option.label, color = Ink, fontWeight = if (language == option) FontWeight.Bold else FontWeight.Normal)
-                        Text(if (language == option) "✓ Selected" else "Select", color = Forest, fontSize = 12.sp)
-                    }
+        Card(Modifier.fillMaxWidth().clickable(onClick = onLanguagePage), shape = RoundedCornerShape(20.dp),
+            colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Text(language.label, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 17.sp)
+                    Text("Change language", color = Muted, fontSize = 12.sp)
                 }
+                Text("›", color = Forest, fontSize = 26.sp)
             }
         }
         Text("ACCOUNT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        InfoCard("Save your learning progress", "Sign in when account services are connected to sync Quran and Qaida progress across devices. Guest activity stays on this device.", Sage)
+        InfoCard("Save your learning progress", "Sign in to keep Quran and Qaida progress together when account services are enabled. Guest activity stays on this device.", Sage)
         PrimaryAction("Sign in / Create account", onOpenAccount)
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("📖", appText(language, "Al Quran"), "Surah list, translations and recitation", Mint) { onFeature("Al Quran") }
-        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Sage) { onFeature("How to Pray") }
-        FeatureCard("📿", appText(language, "Tasbih"), "Dhikr counter", Mint) { onFeature("Tasbih") }
-        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Sage) { onFeature("Duas & Azkar") }
-        FeatureCard("🕋", "Hajj & Umrah", "Pilgrimage steps, intention and duas", Mint) { onFeature("Hajj & Umrah") }
-        FeatureCard("ا ب ت", "Qaida Learning", "Arabic letters and Tajweed curriculum", Sage) { onFeature("Qaida Learning") }
+        FeatureCard("📖", appText(language, "Al Quran"), "Browse by Surah or Para, search and read translations", Mint) { onFeature("Al Quran") }
+        FeatureCard("ا ب ت", "Qaida Learning", "Learn Arabic letters, vowels, joining, reading rules and Tajweed step by step", Sage) { onFeature("Qaida Learning") }
+        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Mint) { onFeature("How to Pray") }
+        FeatureCard("📿", appText(language, "Tasbih"), "Dhikr counter", Sage) { onFeature("Tasbih") }
+        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Mint) { onFeature("Duas & Azkar") }
+        FeatureCard("🕋", "Hajj & Umrah", "Pilgrimage steps, intention and duas", Sage) { onFeature("Hajj & Umrah") }
         Text("PLACES & CALENDAR", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Mint) { onFeature("Nearby Masjids") }
         FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
-
         Text("GIVING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
     }
