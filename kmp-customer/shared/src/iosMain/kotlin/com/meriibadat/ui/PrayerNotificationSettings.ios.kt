@@ -25,6 +25,8 @@ import com.russhwolf.settings.Settings
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSDateComponents
 import platform.Foundation.NSTimeZone
+import platform.darwin.dispatch_async
+import platform.darwin.dispatch_get_main_queue
 import platform.UserNotifications.UNCalendarNotificationTrigger
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
@@ -68,12 +70,14 @@ actual fun PrayerNotificationSettings(
                     androidx.compose.material3.Switch(checked = reminderOn, onCheckedChange = { turnOn ->
                         if (turnOn) {
                             UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge) { granted, error ->
-                                if (granted && error == null) {
-                                    preferences.putBoolean("enabled_$name", true)
-                                    val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
-                                    reminderOn = scheduled
-                                    if (!scheduled) { preferences.putBoolean("enabled_$name", false); permissionMessage = "Could not schedule prayer reminder. Refresh prayer times and try again." }
-                                } else { reminderOn = false; permissionMessage = "Allow notifications for Qalbora in iOS Settings." }
+                                dispatch_async(dispatch_get_main_queue()) {
+                                    if (granted && error == null) {
+                                        preferences.putBoolean("enabled_$name", true)
+                                        val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
+                                        reminderOn = scheduled
+                                        if (!scheduled) { preferences.putBoolean("enabled_$name", false); permissionMessage = "Could not schedule prayer reminder. Refresh prayer times and try again." }
+                                    } else { reminderOn = false; permissionMessage = "Allow notifications for Qalbora in iOS Settings." }
+                                }
                             }
                         } else { reminderOn = false; preferences.putBoolean("enabled_$name", false); cancelIosPrayer(name) }
                     })
