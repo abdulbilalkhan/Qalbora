@@ -326,7 +326,7 @@ fun MeriIbadatApp() {
             selectedJuz > 0 -> { selectedJuz = 0; juzVerses = emptyList(); juzPageVerses = emptyList() }
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
             feature != null -> {
-                if (qaidaLessonReturn && feature!!.startsWith("Qaida Lesson ")) {
+                if (qaidaLessonReturn && (feature!!.startsWith("Qaida Lesson ") || feature == "Qaida Letter Forms" || feature == "Qaida Arabic Alphabet")) {
                     feature = "Qaida Learning"
                     qaidaLessonReturn = false
                 } else {
@@ -482,7 +482,7 @@ fun MeriIbadatApp() {
                         feature != null -> FeatureDetail(
                             feature = feature!!,
                             onFeature = { next ->
-                                if (feature == "Qaida Learning" && next.startsWith("Qaida Lesson ")) qaidaLessonReturn = true
+                                if (feature == "Qaida Learning" && (next == "Qaida Arabic Alphabet" || next == "Qaida Letter Forms" || next.startsWith("Qaida Lesson "))) qaidaLessonReturn = true
                                 feature = next
                             },
                             language = language,
@@ -503,7 +503,7 @@ fun MeriIbadatApp() {
                                 qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
                             } },
                             onBack = {
-                                if (qaidaLessonReturn && feature?.startsWith("Qaida Lesson ") == true) {
+                                if (qaidaLessonReturn && (feature?.startsWith("Qaida Lesson ") == true || feature == "Qaida Letter Forms" || feature == "Qaida Arabic Alphabet")) {
                                     feature = "Qaida Learning"
                                     qaidaLessonReturn = false
                                 } else {
@@ -1168,7 +1168,7 @@ private fun FeatureDetail(
 ) {
     var selectedDua by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (feature != "Qibla") {
+        if (feature != "Qibla" && feature != "Qaida Arabic Alphabet" && feature != "Qaida Letter Forms" && !feature.startsWith("Qaida Lesson ")) {
             Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
         }
         Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
