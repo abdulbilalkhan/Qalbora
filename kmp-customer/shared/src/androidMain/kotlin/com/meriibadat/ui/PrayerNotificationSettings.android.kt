@@ -179,7 +179,6 @@ internal object PrayerReminderScheduler {
 
     fun rescheduleSaved(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!prefs.getBoolean("prayer_notifications_enabled", true)) return
         val zone = runCatching { java.time.ZoneId.of(prefs.getString("scheduled_timezone", null) ?: "UTC") }
             .getOrElse { java.time.ZoneId.systemDefault() }
         val now = java.time.ZonedDateTime.now(zone)
@@ -219,7 +218,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prayer = intent.getStringExtra("prayer_name") ?: return
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!preferences.getBoolean("prayer_notifications_enabled", true) || !preferences.getBoolean("enabled_$prayer", false)) return
+        if (!preferences.getBoolean("enabled_$prayer", false)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
