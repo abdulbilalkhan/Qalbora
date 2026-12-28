@@ -203,6 +203,8 @@ internal object PrayerReminderScheduler {
 class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prayer = intent.getStringExtra("prayer_name") ?: return
+        val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!preferences.getBoolean("prayer_notifications_enabled", true)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -213,6 +215,11 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL_ID)
             else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
+        val alarmEnabled = preferences.getBoolean("prayer_alarm_enabled", true)
+        val vibrationEnabled = preferences.getBoolean("prayer_vibration_enabled", false)
+        if (!alarmEnabled) builder.setSilent(true).setSound(null)
+        if (vibrationEnabled) builder.setVibrate(longArrayOf(0, 450, 250, 450))
+        else builder.setVibrate(null)
         builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("$prayer prayer time")
             .setContentText("The calculated $prayer prayer time has arrived.")
