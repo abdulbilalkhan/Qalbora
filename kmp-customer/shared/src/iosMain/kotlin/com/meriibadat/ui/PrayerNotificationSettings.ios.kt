@@ -1,14 +1,12 @@
 package com.meriibadat.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -49,7 +47,7 @@ actual fun PrayerNotificationSettings(
     val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     val enabled = remember {
         mutableStateListOf<Boolean>().apply {
-            names.forEach { add(preferences.getBoolean("$it", false)) }
+            names.forEach { add(preferences.getBoolean("enabled_$it", false)) }
         }
     }
     var permissionMessage by remember { mutableStateOf("") }
@@ -63,60 +61,36 @@ actual fun PrayerNotificationSettings(
         }
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4EF))
-    ) {
-        Column(
-            Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(9.dp)
-        ) {
-            Text("PRAYER NOTIFICATIONS", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            names.forEachIndexed { index, name ->
-                val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(name, color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold)
-                        Text(time, color = Color(0xFF68766F), fontSize = 11.sp)
-                    }
-                    Switch(
-                        checked = enabled[index],
-                        onCheckedChange = { turnOn ->
-                            if (!turnOn) {
-                                enabled[index] = false
-                                preferences.putBoolean("$name", false)
-                                cancelIosPrayer(name)
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        names.forEachIndexed { index, name ->
+            val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
+            Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                Text(name, modifier = Modifier.weight(1f), color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(time, color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(if (enabled[index]) " 🔔" else " 🔕", modifier = Modifier.clickable {
+                    if (!enabled[index]) {
+                        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
+                            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge
+                        ) { granted, error ->
+                            if (granted && error == null) {
+                                val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
+                                enabled[index] = scheduled
+                                preferences.putBoolean("enabled_$name", scheduled)
+                                permissionMessage = if (scheduled) "" else "Prayer time has passed. Refresh the timetable to schedule the next reminder."
                             } else {
-                                UNUserNotificationCenter.currentNotificationCenter()
-                                    .requestAuthorizationWithOptions(
-                                        UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge
-                                    ) { granted, error ->
-                                        if (granted && error == null) {
-                                            val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
-                                            enabled[index] = scheduled
-                                            preferences.putBoolean("$name", scheduled)
-                                            permissionMessage = if (scheduled) "" else "This prayer time has passed. Refresh the timetable to schedule the next reminder."
-                                        } else {
-                                            enabled[index] = false
-                                            permissionMessage = "Allow notifications for Qalbora in iOS Settings to enable prayer reminders."
-                                        }
-                                    }
+                                enabled[index] = false
+                                permissionMessage = "Allow notifications for Qalbora in iOS Settings to enable prayer reminders."
                             }
                         }
-                    )
-                }
+                    } else {
+                        enabled[index] = false
+                        preferences.putBoolean("enabled_$name", false)
+                        cancelIosPrayer(name)
+                    }
+                }.padding(start = 14.dp), fontSize = 18.sp)
             }
-            Text(
-                permissionMessage.ifBlank { "Reminders follow the selected date and location: $dateLabel • $cityLabel." },
-                color = Color(0xFF68766F),
-                fontSize = 11.sp
-            )
         }
+        if (permissionMessage.isNotEmpty()) Text(permissionMessage, color = Color(0xFF68766F), fontSize = 10.sp)
     }
 }
 
