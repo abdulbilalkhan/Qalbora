@@ -524,6 +524,7 @@ fun MeriIbadatApp() {
                         }
                         tab == QalboraTab.IBAADAAT -> IbaadaatContent(
                             language = language, prayer = prayer,
+                            latitude = latitude, longitude = longitude,
                             onPreviousDay = { delta ->
                                 runRemote {
                                     val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
@@ -1501,6 +1502,7 @@ private fun QuranReader(
 @Composable
 private fun IbaadaatContent(
     language: QalboraLanguage, prayer: LivePrayerTimes?,
+    latitude: String, longitude: String,
     onPreviousDay: (Int) -> Unit, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit
 ) {
     var dayOffset by remember { mutableIntStateOf(0) }
@@ -1510,18 +1512,19 @@ private fun IbaadaatContent(
         Text("Prayer, worship and step-by-step learning.", color = Muted, fontSize = 13.sp)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F5EF))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("‹  Yesterday", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset--; onPreviousDay(dayOffset) }.padding(6.dp))
+                Text("‹  Previous", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset--; onPreviousDay(dayOffset) }.padding(6.dp))
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(prayer?.hijriDate ?: "Islamic date", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
                     Text(selectedLabel + " • " + (prayer?.dateLabel ?: ""), color = Muted, fontSize = 11.sp)
                 }
-                Text("Tomorrow  ›", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset++; onPreviousDay(dayOffset) }.padding(6.dp))
+                Text("Next  ›", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset++; onPreviousDay(dayOffset) }.padding(6.dp))
             }
         }
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(prayer?.cityLabel ?: "Waiting for precise location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text("Device coordinates: $latitude, $longitude", color = Muted, fontSize = 10.sp)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
