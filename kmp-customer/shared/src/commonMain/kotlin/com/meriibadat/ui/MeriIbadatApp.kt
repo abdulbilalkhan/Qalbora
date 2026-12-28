@@ -371,7 +371,7 @@ fun MeriIbadatApp() {
                 } else {
                 Column(
                     Modifier.weight(1f)
-                        .pointerInput(mainScrollState, latitude, longitude, method, hanafi) {
+                        .pointerInput(mainScrollState, latitude, longitude, method, hanafi, tab) {
                             var pullDistance = 0f
                             detectVerticalDragGestures(
                                 onVerticalDrag = { _, dragAmount ->
