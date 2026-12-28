@@ -129,8 +129,8 @@ internal object PrayerReminderScheduler {
         val clean = "%02d:%02d".format(parsed.hour, parsed.minute)
         val zone = runCatching { java.time.ZoneId.of(timeZoneId) }.getOrElse { java.time.ZoneId.systemDefault() }
         val now = java.time.ZonedDateTime.now(zone)
-        val trigger = now.toLocalDate().atTime(parsed).atZone(zone)
-        if (!trigger.isAfter(now)) return false
+        val todayTrigger = now.toLocalDate().atTime(parsed).atZone(zone)
+        val trigger = if (todayTrigger.isAfter(now)) todayTrigger else now.toLocalDate().plusDays(1).atTime(parsed).atZone(zone)
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         prefs.edit()
             .putString("time_$prayer", clean)
