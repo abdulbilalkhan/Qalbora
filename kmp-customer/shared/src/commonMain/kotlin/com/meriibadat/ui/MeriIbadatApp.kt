@@ -1599,7 +1599,7 @@ private fun QuranReader(
                                 audioStarted = false
                             }
                             audioStarted = true
-                            activeAyah = 1
+                            activeAyah = 0
                             audioPlaying = true
                             playbackGeneration++
                         }
@@ -1676,34 +1676,6 @@ private fun QuranReader(
                         ),
                         color = Muted, fontSize = 10.sp
                     )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Button(
-                        onClick = {
-                            if (audioPlaying) {
-                                audioPlayer.pause()
-                                audioPlaying = false
-                            } else if (audioStarted) {
-                                audioPlayer.resume()
-                                audioPlaying = true
-                            } else {
-                                audioMessage = null
-                                audioPlayer.play(
-                                    "https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3"
-                                ) { message ->
-                                    audioMessage = message
-                                    audioPlaying = false
-                                    audioStarted = false
-                                }
-                                audioStarted = true
-                                activeAyah = 1
-                                audioPlaying = true
-                                playbackGeneration++
-                            }
-                        },
-                        colors = ButtonDefaults.buttonColors(containerColor = Forest)
-                    ) { Text(if (audioPlaying) "Ⅱ Pause" else if (audioStarted) "▶ Resume" else "▶ Play again") }
-
                 }
                 audioMessage?.let { Text(it, color = Color(0xFF9B3B36), fontSize = 12.sp) }
             }
