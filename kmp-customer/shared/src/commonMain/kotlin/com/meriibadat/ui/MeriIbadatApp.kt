@@ -1566,6 +1566,18 @@ private fun IbaadaatContent(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Midday", color = Muted, fontSize = 10.sp); Text(prayer.dhuhr, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Sunset", color = Muted, fontSize = 10.sp); Text(prayer.sunset, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
+                    if (prayer.hijriDate.contains("Ramadan", ignoreCase = true) || prayer.hijriDate.contains("Ramadhan", ignoreCase = true)) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("Suhoor ends (Imsak)", color = Muted, fontSize = 10.sp)
+                                Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                                Text("Iftaar (Maghrib)", color = Muted, fontSize = 10.sp)
+                                Text(prayer.maghrib, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                     Text("Calculation: ${prayer.calculationMethod} • ${prayer.timeZoneId}", color = Muted, fontSize = 10.sp)
                 } else Text("Allow precise device location to calculate accurate prayer times.", color = Muted, fontSize = 12.sp)
                 Text("Open full timetable  ›", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
