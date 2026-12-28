@@ -248,7 +248,7 @@ fun MeriIbadatApp() {
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val mainScrollState = rememberScrollState()
-    var locationRefreshKey by remember { mutableIntStateOf(0) }
+    var locationRefreshKey by remember { mutableIntStateOf(1) }
 
     fun runRemote(block: suspend () -> Unit) {
         scope.launch {
