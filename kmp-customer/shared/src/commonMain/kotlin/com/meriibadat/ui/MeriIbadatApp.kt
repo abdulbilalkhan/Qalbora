@@ -378,7 +378,7 @@ fun MeriIbadatApp() {
                                     if (mainScrollState.value == 0 && dragAmount > 0f) pullDistance += dragAmount
                                 },
                                 onDragEnd = {
-                                    if (pullDistance > 90f && tab == QalboraTab.HOME) locationRefreshKey++
+                                    if (pullDistance > 90f) locationRefreshKey++
                                     pullDistance = 0f
                                 },
                                 onDragCancel = { pullDistance = 0f }
@@ -394,6 +394,9 @@ fun MeriIbadatApp() {
                     if (loading) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
                         Text("Loading live data…", color = Muted, fontSize = 13.sp)
+                    }
+                    CurrentLocationButton(refreshKey = locationRefreshKey) { lat, lon ->
+                        latitude = lat.toString(); longitude = lon.toString(); city = "Locating…"
                     }
                     when {
                         selectedJuz > 0 -> JuzReaderContent(
@@ -488,12 +491,6 @@ fun MeriIbadatApp() {
                             onPrayer = { feature = "Prayer Times" },
                             onOpenQuran = { tab = QalboraTab.READING; feature = null },
                             onQaida = { feature = "Qaida Learning" },
-                            refreshKey = locationRefreshKey,
-                            onLocation = { lat, lon ->
-                                latitude = lat.toString()
-                                longitude = lon.toString()
-                                city = "Locating…"
-                            },
                             onLoadPrayer = { locationRefreshKey++ }
                         )
                         tab == QalboraTab.READING -> {
@@ -809,7 +806,6 @@ private fun PrayerDayArc(prayer: LivePrayerTimes) {
 private fun HomeContent(
     city: String, prayer: LivePrayerTimes?, language: QalboraLanguage,
     onPrayer: () -> Unit, onOpenQuran: () -> Unit, onLoadPrayer: () -> Unit, onQaida: () -> Unit,
-    refreshKey: Int, onLocation: (Double, Double) -> Unit
 ) {
     val hijriParts = prayer?.hijriDate?.split(" ") ?: emptyList()
     val month = hijriParts.getOrNull(1)?.let { localizedHijriMonth(it, language) }
@@ -825,7 +821,6 @@ private fun HomeContent(
                 Text(if (hijriParts.size >= 3 && month != null) hijriParts[0] + " " + month + " " + hijriParts[2] + " AH" else "Islamic calendar", color = Muted, fontSize = 13.sp)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(prayer?.cityLabel?.takeIf { it.isNotBlank() } ?: city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                    CurrentLocationButton(refreshKey = refreshKey, onLocation = onLocation)
                 }
             }
             Surface(color = Sage, shape = RoundedCornerShape(14.dp)) {
@@ -919,7 +914,7 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
     }
     val zone = remember(prayer.timeZoneId) { runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() } }
     val local = now.toLocalDateTime(zone)
-    val timeline = remember(local.time, prayer.fajr, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
+    val timeline = remember(local.time, prayer.fajr, prayer.sunrise, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
         runCatching { com.meriibadat.domain.PrayerTimelineResolver.resolve(local.time, prayer.fajr, prayer.sunrise, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) }.getOrNull()
     }
     val nextTime = timeline?.nextPrayerTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "—"
@@ -928,19 +923,19 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
     val nextStart = nextTime
     val nextEnd = timeline?.nextPrayerEndTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: prayer.sunrise
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Card(Modifier.weight(1f).height(96.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
+        Card(Modifier.weight(1f).height(124.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("START  $currentStart", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("TIME  $currentStart", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("ENDS  $currentEnd", color = Color.White.copy(alpha = .9f), fontSize = 11.sp)
             }
         }
-        Card(Modifier.weight(1f).height(96.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
+        Card(Modifier.weight(1f).height(124.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("START  $nextStart", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Text("TIME  $nextStart", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Text("ENDS  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " • TOMORROW" else "", color = Forest.copy(alpha = .85f), fontSize = 11.sp)
             }
         }
@@ -960,7 +955,7 @@ private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
         runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() }
     }
     val localNow = now.toLocalDateTime(zone)
-    val timeline = remember(localNow.time, prayer.fajr, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
+    val timeline = remember(localNow.time, prayer.fajr, prayer.sunrise, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
         runCatching {
             com.meriibadat.domain.PrayerTimelineResolver.resolve(
                 localNow.time, prayer.fajr, prayer.sunrise, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha
@@ -1644,7 +1639,6 @@ private fun IbaadaatContent(
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                CurrentLocationButton(onLocation = onUseLocation)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
