@@ -31,6 +31,7 @@ android {
 
 dependencies {
     implementation(project(":shared"))
+    implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.5")

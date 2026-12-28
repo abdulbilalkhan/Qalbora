@@ -37,6 +37,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.ui.window.Dialog
@@ -88,6 +89,8 @@ import com.meriibadat.network.JuzVerse
 import com.meriibadat.network.SurahSummary
 import com.russhwolf.settings.Settings
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.plus
 import kotlin.math.roundToInt
 
 private val Forest = Color(0xFF087653)
@@ -794,7 +797,15 @@ private fun PrayerDayArc(prayer: LivePrayerTimes) {
                 drawPath(hills,Color(0xFF16445A))
                 drawRect(Brush.verticalGradient(listOf(Color.Transparent,Color(0xFF061B32))),topLeft=Offset(0f,horizonY),size=Size(size.width,size.height-horizonY))
                 val arc=Rect(size.width*.12f,size.height*.15f,size.width*.88f,size.height*1.25f)
-                drawArc(Color(0xFFD9C18A).copy(alpha=.85f),180f,180f,false,arc,style=Stroke(2.dp.toPx(),pathEffect=PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(),5.dp.toPx()))))
+                drawArc(
+                    color = Color(0xFFD9C18A).copy(alpha = .85f),
+                    startAngle = 180f,
+                    sweepAngle = 180f,
+                    useCenter = false,
+                    topLeft = arc.topLeft,
+                    size = arc.size,
+                    style = Stroke(2.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx())))
+                )
                 val markerFractions=listOf(0f,.2f,.5f,.7f,.88f,1f)
                 markerFractions.forEachIndexed { i,f ->
                     val a=Math.PI-Math.PI*f
@@ -1381,7 +1392,7 @@ private fun FeatureDetail(
                     InfoCard("Please note", "The Janazah wording shown is an excerpt from a longer narrated supplication. The complete funeral prayer sequence and gender-specific wording should be reviewed by a qualified scholar before publication.", Gold)
                 }
             }
-            "How to Pray" -> SalahLearningContent(onFeature = { })
+            "How to Pray" -> SalahLearningContent()
             "Qaida Learning" -> QaidaLearningContent()
             "Hajj & Umrah" -> HajjUmrahContent()
             "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
@@ -1724,6 +1735,20 @@ private fun SalahPrayerDetail(name: String) {
 }
 
 @Composable
+private fun SalahLearningContent() {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text("How to pray Salah", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+        Text("A beginner's overview of the daily prayer. Learn the details with a qualified teacher and follow a consistent school-specific guide.", color = Muted, fontSize = 13.sp)
+        InfoCard("1. Prepare", "Make wudu, ensure the prayer time has begun, cover appropriately, face the Qibla and pray in a clean place. Make the intention in your heart.", Sage)
+        InfoCard("2. Begin standing", "Stand if able and begin with Takbir al-Ihram (Allahu akbar). Recite Al-Fatihah and, where applicable, additional Quran recitation. Recitation details vary by prayer and school.", Mint)
+        InfoCard("3. Bow and rise", "Say the takbir as you bow into ruku, then rise to standing. Follow your teacher's guidance for the remembrances and hand positions.", Sage)
+        InfoCard("4. Prostrate", "Move into sujud, sit briefly, then perform the second sujud. This completes one rakat. Keep the movements calm and pause in each posture.", Mint)
+        InfoCard("5. Complete the prayer", "Continue the required rakats, sit for tashahhud as taught, and end with salam. The obligatory rakats are 2 for Fajr, 4 for Dhuhr, 4 for Asr, 3 for Maghrib and 4 for Isha.", Sage)
+        InfoCard("Important", "This is an introductory outline, not a complete ruling. Details such as recitation, posture and accompanying prayers differ among schools and circumstances. Ask a qualified scholar for guidance specific to you.", Gold)
+    }
+}
+
+@Composable
 private fun QaidaLearningContent() {
     val lessons = listOf(
         Triple("01 · Arabic alphabet", "Recognise the 29 Arabic letters by name and shape.", "ا Alif • ب Baa • ت Taa • ث Thaa • ج Jeem • ح Haa • خ Khaa. Practise each letter individually, then identify it in mixed order."),
@@ -1897,9 +1922,12 @@ private fun NotificationSettingsPage(prayer: LivePrayerTimes?, onBack: () -> Uni
         if (prayerTimes.isEmpty()) {
             InfoCard("Prayer times unavailable", "Load prayer times for your location to configure daily reminders.", Sage)
         } else {
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
-                Column(Modifier.fillMaxWidth().padding(15.dp)) {
-                    PrayerNotificationSettings(prayerTimes = prayerTimes, dateLabel = prayer.dateLabel, cityLabel = prayer.cityLabel, timeZoneId = prayer.timeZoneId)
+            val currentPrayer = prayer
+            if (currentPrayer != null) {
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+                    Column(Modifier.fillMaxWidth().padding(15.dp)) {
+                        PrayerNotificationSettings(prayerTimes = prayerTimes, dateLabel = currentPrayer.dateLabel, cityLabel = currentPrayer.cityLabel, timeZoneId = currentPrayer.timeZoneId)
+                    }
                 }
             }
         }

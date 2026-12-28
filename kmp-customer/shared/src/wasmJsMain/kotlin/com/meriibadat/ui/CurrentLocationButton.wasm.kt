@@ -5,6 +5,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 
 @Composable
-actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
+actual fun CurrentLocationButton(refreshKey: Int, onLocation: (Double, Double) -> Unit) {
     OutlinedButton(onClick = { }) { Text("Device location is unavailable on this platform") }
 }

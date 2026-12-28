@@ -213,7 +213,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
             else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
         val alarmEnabled = preferences.getBoolean("prayer_alarm_$prayer", preferences.getBoolean("prayer_alarm_enabled", true))
         val vibrationEnabled = preferences.getBoolean("prayer_vibration_$prayer", !alarmEnabled)
-        if (!alarmEnabled) builder.setSilent(true).setSound(null)
+        if (!alarmEnabled) builder.setSound(null)
         if (vibrationEnabled) builder.setVibrate(longArrayOf(0, 450, 250, 450))
         else builder.setVibrate(null)
         builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
