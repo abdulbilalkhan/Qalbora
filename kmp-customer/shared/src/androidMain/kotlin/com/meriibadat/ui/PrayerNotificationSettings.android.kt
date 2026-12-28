@@ -11,6 +11,9 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.media.AudioAttributes
+import android.media.RingtoneManager
+import java.util.Locale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -24,8 +27,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.Switch
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
@@ -40,7 +41,19 @@ import androidx.core.content.ContextCompat
 import java.time.LocalDate
 
 private const val PREFS = "qalbora_prayer_reminders"
-private const val CHANNEL_ID = "qalbora_prayer_times"
+private fun parsePrayerLocalTime(value: String): java.time.LocalTime? {
+    val normalized = value.trim().uppercase(Locale.US)
+    val match = Regex("""^(\d{1,2}):(\d{2})(?::\d{2})?\s*(AM|PM)?$""").matchEntire(normalized) ?: return null
+    var hour = match.groupValues[1].toIntOrNull() ?: return null
+    val minute = match.groupValues[2].toIntOrNull() ?: return null
+    val suffix = match.groupValues[3]
+    if (minute !in 0..59) return null
+    if (suffix.isNotEmpty()) {
+        if (hour !in 1..12) return null
+        hour = when { suffix == "AM" && hour == 12 -> 0; suffix == "PM" && hour != 12 -> hour + 12; else -> hour }
+    } else if (hour !in 0..23) return null
+    return java.time.LocalTime.of(hour, minute)
+}
 
 @Composable
 actual fun PrayerNotificationSettings(
@@ -112,8 +125,8 @@ actual fun PrayerNotificationSettings(
 
 internal object PrayerReminderScheduler {
     fun schedule(context: Context, prayer: String, time: String, timeZoneId: String): Boolean {
-        val clean = time.trim().substringBefore(" ")
-        val parsed = runCatching { java.time.LocalTime.parse(clean) }.getOrNull() ?: return false
+        val parsed = parsePrayerLocalTime(time) ?: return false
+        val clean = "%02d:%02d".format(parsed.hour, parsed.minute)
         val zone = runCatching { java.time.ZoneId.of(timeZoneId) }.getOrElse { java.time.ZoneId.systemDefault() }
         val now = java.time.ZonedDateTime.now(zone)
         val trigger = now.toLocalDate().atTime(parsed).atZone(zone)
@@ -124,7 +137,6 @@ internal object PrayerReminderScheduler {
             .putString("scheduled_date", now.toLocalDate().toString())
             .putString("scheduled_timezone", zone.id)
             .apply()
-        ensureChannel(context)
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply {
             action = "com.qalbora.app.PRAYER_REMINDER"
             putExtra("prayer_name", prayer)
@@ -147,6 +159,7 @@ internal object PrayerReminderScheduler {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         (context.getSystemService(Context.ALARM_SERVICE) as AlarmManager).cancel(pending)
+        (context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).cancel(prayer.hashCode())
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove("time_$prayer").apply()
     }
 
@@ -155,7 +168,7 @@ internal object PrayerReminderScheduler {
         if (!prefs.getBoolean("enabled_$prayer", false)) return
         val time = prefs.getString("time_$prayer", null) ?: return
         val zone = runCatching { java.time.ZoneId.of(prefs.getString("scheduled_timezone", null) ?: "UTC") }.getOrElse { java.time.ZoneId.systemDefault() }
-        val parsed = runCatching { java.time.LocalTime.parse(time) }.getOrNull() ?: return
+        val parsed = parsePrayerLocalTime(time) ?: return
         val next = java.time.ZonedDateTime.now(zone).toLocalDate().plusDays(1).atTime(parsed).atZone(zone)
         ensureChannel(context)
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply { action = "com.qalbora.app.PRAYER_REMINDER"; putExtra("prayer_name", prayer) }
@@ -173,7 +186,7 @@ internal object PrayerReminderScheduler {
         listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { name ->
             if (prefs.getBoolean("enabled_$name", false)) {
                 prefs.getString("time_$name", null)?.let { savedTime ->
-                    val parsed = runCatching { java.time.LocalTime.parse(savedTime) }.getOrNull()
+                    val parsed = parsePrayerLocalTime(savedTime)
                     if (parsed != null && now.toLocalDate().atTime(parsed).atZone(zone).isAfter(now)) {
                         schedule(context, name, savedTime, zone.id)
                     } else {
@@ -184,15 +197,21 @@ internal object PrayerReminderScheduler {
         }
     }
 
-    private fun ensureChannel(context: Context) {
+    fun ensureChannel(context: Context, prayer: String, alarmEnabled: Boolean, vibrationEnabled: Boolean): String {
+        val channelId = "qalbora_prayer_" + prayer.lowercase() + "_" + (if (alarmEnabled) "sound" else "silent") + "_" + (if (vibrationEnabled) "vibrate" else "novibrate")
         if (Build.VERSION.SDK_INT >= 26) {
             val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_NOTIFICATION).build()
             manager.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Prayer reminders", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Local reminders for selected Qalbora prayer times"
+                NotificationChannel(channelId, "$prayer prayer reminder", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                    description = "Qalbora reminder for $prayer"
+                    setSound(if (alarmEnabled) RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION) else null, attributes)
+                    enableVibration(vibrationEnabled)
+                    vibrationPattern = if (vibrationEnabled) longArrayOf(0, 450, 250, 450) else null
                 }
             )
         }
+        return channelId
     }
 }
 
@@ -209,13 +228,15 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         val contentIntent = launch?.let {
             PendingIntent.getActivity(context, 9001, it, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         }
-        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL_ID)
-            else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
-        val alarmEnabled = preferences.getBoolean("prayer_alarm_$prayer", preferences.getBoolean("prayer_alarm_enabled", true))
+        val alarmEnabled = preferences.getBoolean("prayer_alarm_$prayer", false)
         val vibrationEnabled = preferences.getBoolean("prayer_vibration_$prayer", !alarmEnabled)
-        if (!alarmEnabled) builder.setSound(null)
-        if (vibrationEnabled) builder.setVibrate(longArrayOf(0, 450, 250, 450))
-        else builder.setVibrate(null)
+        val channelId = PrayerReminderScheduler.ensureChannel(context, prayer, alarmEnabled, vibrationEnabled)
+        val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, channelId)
+            else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
+        if (Build.VERSION.SDK_INT < 26) {
+            if (alarmEnabled) builder.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)) else builder.setSound(null)
+            if (vibrationEnabled) builder.setVibrate(longArrayOf(0, 450, 250, 450)) else builder.setVibrate(null)
+        }
         builder.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
             .setContentTitle("$prayer prayer time")
             .setContentText("The calculated $prayer prayer time has arrived.")
