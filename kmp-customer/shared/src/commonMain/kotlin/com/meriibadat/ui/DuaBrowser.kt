@@ -97,7 +97,7 @@ fun OpenDuaBrowser() {
     LaunchedEffect(Unit) {
         busy = true
         runCatching { repository.chapters() }
-            .onSuccess { chapters = it }
+            .onSuccess { chapters = it; offlineAvailable = repository.isOfflineAvailable() }
             .onFailure { error = "Unable to load the Dua library. Check your connection and try again." }
         busy = false
     }
