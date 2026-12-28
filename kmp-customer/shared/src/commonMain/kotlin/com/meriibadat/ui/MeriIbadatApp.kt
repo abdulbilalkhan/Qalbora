@@ -40,7 +40,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
-import androidx.compose.ui.window.Dialog
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -425,7 +424,13 @@ fun MeriIbadatApp() {
                     }
                     when {
                         selectedJuz > 0 -> JuzReaderContent(
-                            juz = selectedJuz, verses = juzVerses,
+                            juz = selectedJuz,
+                            verses = juzVerses,
+                            translationEdition = selectedTranslation,
+                            onTranslationChange = { edition ->
+                                selectedTranslation = edition
+                                runRemote { juzVerses = repository.juzVerses(selectedJuz, edition) }
+                            },
                             onBack = { selectedJuz = 0; juzVerses = emptyList() }
                         )
                         selectedSurah != null -> QuranReader(
@@ -1490,7 +1495,7 @@ private fun QuranReader(
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
     var activeAyah by remember { mutableIntStateOf(0) }
-    var showRecitationPopup by remember { mutableStateOf(false) }
+    var audioMessage by remember { mutableStateOf<String?>(null) }
     var selectedQari by remember { mutableStateOf("ar.alafasy") }
     var playbackPosition by remember { mutableStateOf(0L) }
     var playbackDuration by remember { mutableStateOf(0L) }
@@ -1498,8 +1503,8 @@ private fun QuranReader(
     var qariMenu by remember { mutableStateOf(false) }
     val qaris = listOf(
         "Mishary Rashid Alafasy" to "ar.alafasy",
-        "Abdurrahman As-Sudais" to "ar.abdurrahmaansudais",
-        "Maher Al-Muaiqly" to "ar.mahermuaiqly"
+        "Abdurrahman As-Sudais" to "ar.sudais",
+        "Mahmoud Khalil Al-Husary" to "ar.husary"
     )
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     LaunchedEffect(audioPlayer, audioStarted, audioPlaying, playbackGeneration) {
@@ -1571,24 +1576,35 @@ private fun QuranReader(
                                     audioPlayer.release()
                                     audioStarted = false
                                     audioPlaying = false
+                                    audioMessage = null
                                 })
                             }
                         }
                     }
                     Button(onClick = {
-                        if (audioPlaying) { audioPlayer.pause(); audioPlaying = false }
-                        else {
-                            if (audioStarted) audioPlayer.resume()
-                            else {
-                                audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3")
-                                audioStarted = true
-                                activeAyah = 1
-                                playbackGeneration++
-                            }
+                        if (audioPlaying) {
+                            audioPlayer.pause()
+                            audioPlaying = false
+                        } else if (audioStarted) {
+                            audioPlayer.resume()
                             audioPlaying = true
+                        } else {
+                            audioMessage = null
+                            audioPlayer.play(
+                                "https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3"
+                            ) { message ->
+                                audioMessage = message
+                                audioPlaying = false
+                                audioStarted = false
+                            }
+                            audioStarted = true
+                            activeAyah = 1
+                            audioPlaying = true
+                            playbackGeneration++
                         }
-                        showRecitationPopup = true
-                    }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if (audioPlaying) "Ⅱ Pause" else "▶ Play") }
+                    }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
+                        Text(if (audioPlaying) "Ⅱ Pause" else if (audioStarted) "▶ Resume" else "▶ Play")
+                    }
                 }
             }
         }
@@ -1596,12 +1612,18 @@ private fun QuranReader(
             val active = audioStarted && activeAyah == verse.numberInSurah
             Card(colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFFDDF1E5) else Color(0xFFF1F3ED)),
                 modifier = Modifier.fillMaxWidth().clickable {
-                    audioPlayer.play("https://cdn.islamic.network/quran/audio/128/" + selectedQari + "/" + verse.globalNumber + ".mp3")
+                    audioMessage = null
+                    audioPlayer.play(
+                        "https://cdn.islamic.network/quran/audio/128/" + selectedQari + "/" + verse.globalNumber + ".mp3"
+                    ) { message ->
+                        audioMessage = message
+                        audioPlaying = false
+                        audioStarted = false
+                    }
                     activeAyah = verse.numberInSurah
                     playbackGeneration++
                     audioPlaying = true
                     audioStarted = true
-                    showRecitationPopup = true
                 }, shape = RoundedCornerShape(20.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = if (active) 4.dp else 1.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1617,28 +1639,85 @@ private fun QuranReader(
         }
         if (verses.isEmpty()) Text("Loading verses…", color = Muted)
     }
-    if (showRecitationPopup && audioStarted) {
-        Dialog(onDismissRequest = { showRecitationPopup = false }) {
-            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("QURAN RECITATION", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text(surah.englishName, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text(if (activeAyah > 0) "Currently playing · Ayah $activeAyah" else "Surah recitation", color = Muted, fontSize = 13.sp)
-                    if (playbackDuration > 0L) {
-                        val progress = (playbackPosition.toFloat() / playbackDuration.toFloat()).coerceIn(0f, 1f)
-                        androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Forest)
+    if (audioStarted || audioMessage != null) {
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F5EF))
+        ) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text(if (audioPlaying) "NOW PLAYING" else "QURAN AUDIO", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                        Text(surah.englishName + if (activeAyah > 0) " · Ayah $activeAyah" else "", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text(qaris.first { it.second == selectedQari }.first, color = Muted, fontSize = 11.sp)
                     }
-                    Text(qaris.first { it.second == selectedQari }.first, color = Forest, fontSize = 12.sp)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Button(onClick = {
-                            if (audioPlaying) { audioPlayer.pause(); audioPlaying = false }
-                            else { audioPlayer.resume(); audioPlaying = true }
-                        }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
-                            Text(if (audioPlaying) "Ⅱ Pause" else "▶ Resume")
-                        }
-                        OutlinedButton(onClick = { audioPlayer.release(); audioPlaying = false; audioStarted = false; showRecitationPopup = false }) { Text("Stop") }
+                    if (audioStarted) {
+                        OutlinedButton(onClick = {
+                            audioPlayer.release()
+                            audioPlaying = false
+                            audioStarted = false
+                            activeAyah = 0
+                            playbackPosition = 0L
+                            playbackDuration = 0L
+                        }) { Text("Stop") }
                     }
                 }
+                if (audioStarted && playbackDuration > 0L) {
+                    val progress = (playbackPosition.toFloat() / playbackDuration.toFloat()).coerceIn(0f, 1f)
+                    androidx.compose.material3.LinearProgressIndicator(
+                        progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Forest
+                    )
+                    Text(
+                        "%d:%02d / %d:%02d".format(
+                            playbackPosition / 60000L, (playbackPosition / 1000L) % 60L,
+                            playbackDuration / 60000L, (playbackDuration / 1000L) % 60L
+                        ),
+                        color = Muted, fontSize = 10.sp
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Button(
+                        onClick = {
+                            if (audioPlaying) {
+                                audioPlayer.pause()
+                                audioPlaying = false
+                            } else if (audioStarted) {
+                                audioPlayer.resume()
+                                audioPlaying = true
+                            } else {
+                                audioMessage = null
+                                audioPlayer.play(
+                                    "https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3"
+                                ) { message ->
+                                    audioMessage = message
+                                    audioPlaying = false
+                                    audioStarted = false
+                                }
+                                audioStarted = true
+                                activeAyah = 1
+                                audioPlaying = true
+                                playbackGeneration++
+                            }
+                        },
+                        colors = ButtonDefaults.buttonColors(containerColor = Forest)
+                    ) { Text(if (audioPlaying) "Ⅱ Pause" else if (audioStarted) "▶ Resume" else "▶ Play again") }
+                    Text("Reciter", color = Muted, fontSize = 11.sp)
+                    DropdownMenu(expanded = qariMenu, onDismissRequest = { qariMenu = false }) {
+                        qaris.forEach { qari ->
+                            DropdownMenuItem(text = { Text(qari.first) }, onClick = {
+                                selectedQari = qari.second
+                                qariMenu = false
+                                audioPlayer.release()
+                                audioStarted = false
+                                audioPlaying = false
+                                audioMessage = null
+                            })
+                        }
+                    }
+                    OutlinedButton(onClick = { qariMenu = true }) { Text("Change") }
+                }
+                audioMessage?.let { Text(it, color = Color(0xFF9B3B36), fontSize = 12.sp) }
             }
         }
     }
@@ -1809,20 +1888,120 @@ private fun QaidaLearningContent() {
 }
 
 @Composable
-private fun JuzReaderContent(juz: Int, verses: List<JuzVerse>, onBack: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+private fun JuzReaderContent(
+    juz: Int,
+    verses: List<JuzVerse>,
+    translationEdition: String,
+    onTranslationChange: (String) -> Unit,
+    onBack: () -> Unit
+) {
+    val pages = remember(juz, verses) { verses.groupBy { it.page }.toSortedMap().entries.toList() }
+    var pageIndex by remember(juz) { mutableIntStateOf(0) }
+    var translationMenu by remember { mutableStateOf(false) }
+    LaunchedEffect(juz, pages.size) { pageIndex = 0 }
+
+    val current = pages.getOrNull(pageIndex)
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹  Back to Quran", color = Forest, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
-        Text("Para $juz · Juz $juz", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("${verses.size} ayahs in this Para", color = Muted, fontSize = 12.sp)
-        verses.forEach { verse ->
-            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
-                Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${verse.surahName} · Ayah ${verse.numberInSurah}", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                    Text(verse.arabic, color = Ink, fontSize = 25.sp, modifier = Modifier.fillMaxWidth())
-                    Text(verse.translation, color = Muted, fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Para $juz · Juz $juz", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Text("Mushaf-style page reading", color = Muted, fontSize = 12.sp)
+            }
+            OutlinedButton(onClick = { translationMenu = true }) {
+                Text(when (translationEdition) {
+                    "hi.hindi" -> "Hindi ▾"
+                    "ur.jalandhry" -> "Urdu ▾"
+                    else -> "English ▾"
+                })
+            }
+            DropdownMenu(expanded = translationMenu, onDismissRequest = { translationMenu = false }) {
+                listOf("English" to "en.sahih", "हिन्दी" to "hi.hindi", "اردو" to "ur.jalandhry").forEach { option ->
+                    DropdownMenuItem(text = { Text(option.first) }, onClick = {
+                        translationMenu = false
+                        if (translationEdition != option.second) onTranslationChange(option.second)
+                    })
                 }
             }
+        }
+        if (verses.isEmpty()) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Forest)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Loading Para $juz…", color = Muted)
+                }
+            }
+        } else if (current != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFFF9EA)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(
+                    Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 20.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("الْقُرْآنُ الْكَرِيمُ", color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.weight(1f))
+                        Text("JUZ $juz", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                    }
+                    androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .65f))
+                    current.value.groupBy { it.surahName }.forEach { (surahName, ayahs) ->
+                        Text(surahName, modifier = Modifier.fillMaxWidth(), color = Forest,
+                            fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                ayahs.joinToString("   ۞   ") { verse ->
+                                    verse.arabic + " ﴿" + verse.numberInSurah + "﴾"
+                                },
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
+                                color = Color(0xFF28251F),
+                                fontSize = 25.sp,
+                                lineHeight = 43.sp,
+                                textAlign = TextAlign.Center
+                            )
+                        }
+                        Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                            ayahs.forEach { verse ->
+                                Text(
+                                    "${verse.numberInSurah}. ${verse.translation}",
+                                    modifier = Modifier.fillMaxWidth(),
+                                    color = Muted,
+                                    fontSize = 12.sp,
+                                    textAlign = TextAlign.Start
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .65f))
+                    Text("Mushaf page ${current.key}", modifier = Modifier.fillMaxWidth(),
+                        color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                }
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(
+                    onClick = { pageIndex = (pageIndex - 1).coerceAtLeast(0) },
+                    enabled = pageIndex > 0,
+                    modifier = Modifier.weight(1f)
+                ) { Text("‹ Previous page") }
+                Text("${pageIndex + 1} / ${pages.size}", color = Muted, fontSize = 11.sp,
+                    modifier = Modifier.padding(horizontal = 10.dp))
+                Button(
+                    onClick = { pageIndex = (pageIndex + 1).coerceAtMost(pages.lastIndex) },
+                    enabled = pageIndex < pages.lastIndex,
+                    modifier = Modifier.weight(1f),
+                    colors = ButtonDefaults.buttonColors(containerColor = Forest)
+                ) { Text("Next page ›") }
+            }
+            Text(
+                "${current.value.size} ayahs on this page · ${verses.size} ayahs in Para $juz",
+                modifier = Modifier.fillMaxWidth(), color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center
+            )
         }
     }
 }
