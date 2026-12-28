@@ -170,7 +170,7 @@ fun MeriIbadatApp() {
     val tasbihStore = remember { com.meriibadat.domain.TasbihLocalStore() }
     var tasbihSnapshot by remember { mutableStateOf(tasbihStore.load()) }
     val tasbihStats = remember(tasbihSnapshot.totalCount) { tasbihStore.stats() }
-    val tasbihCount = tasbihSnapshot.count
+    val tasbihCount = tasbihSnapshot.subhanAllahCount + tasbihSnapshot.alhamdulillahCount + tasbihSnapshot.AllahuAkbarCount
     val tasbihTarget = tasbihSnapshot.target
     val dhikr = tasbihSnapshot.dhikr
     fun updateTasbih(snapshot: com.meriibadat.domain.TasbihSnapshot) {
