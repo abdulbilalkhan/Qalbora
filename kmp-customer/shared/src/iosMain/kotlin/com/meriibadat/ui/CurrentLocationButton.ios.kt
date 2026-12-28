@@ -24,18 +24,24 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
         object : NSObject(), CLLocationManagerDelegateProtocol {
             override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
                 val location = didUpdateLocations.lastOrNull() as? CLLocation ?: return
-                onLocation(location.coordinate.latitude, location.coordinate.longitude)
-                status = "Precise location updated"
-                manager.stopUpdatingLocation()
+                if (location.horizontalAccuracy >= 0.0 && location.horizontalAccuracy <= 1000.0) {
+                    onLocation(location.coordinate.latitude, location.coordinate.longitude)
+                    status = "Location updated"
+                    manager.stopUpdatingLocation()
+                } else {
+                    status = "Finding a location accurate within 1 km…"
+                    manager.requestLocation()
+                }
             }
             override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
-                status = "Unable to get location. Check Location Services."
+                status = "Unable to get location. Check Location Services and try again."
                 manager.stopUpdatingLocation()
             }
             override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
                 when (manager.authorizationStatus) {
                     kCLAuthorizationStatusAuthorizedAlways,
                     kCLAuthorizationStatusAuthorizedWhenInUse -> {
+                        manager.desiredAccuracy = 1000.0
                         status = "Finding precise location…"
                         manager.requestLocation()
                     }
@@ -47,7 +53,7 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
     }
     OutlinedButton(onClick = {
         manager.delegate = delegate
-        manager.desiredAccuracy = platform.CoreLocation.kCLLocationAccuracyBest
+        manager.desiredAccuracy = 1000.0
         when (manager.authorizationStatus) {
             kCLAuthorizationStatusAuthorizedAlways,
             kCLAuthorizationStatusAuthorizedWhenInUse -> {
