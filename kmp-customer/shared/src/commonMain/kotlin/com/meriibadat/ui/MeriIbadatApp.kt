@@ -818,7 +818,6 @@ private fun HomeContent(
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("CONTINUE READING", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text("Explore Al-Quran", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Text("Open Surah list", color = Muted, fontSize = 12.sp)
                 }
                 Text("۞", color = Forest, fontSize = 34.sp)
@@ -895,20 +894,18 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
         else -> prayer.isha
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Card(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
-            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("NOW • CURRENT PRAYER", color = Color.White.copy(alpha = .78f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(currentTime, color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                Text("Ends at next prayer", color = Color.White.copy(alpha = .8f), fontSize = 10.sp)
+        Card(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
+            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.Start) {
+                Text("CURRENT PRAYER", color = Color.White.copy(alpha = .78f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(currentTime, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
-        Card(Modifier.weight(1f), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
-            Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Card(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Text(nextTime, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold)
-                Text(if (timeline?.nextPrayerIsTomorrow == true) "Tomorrow" else "Next prayer", color = Muted, fontSize = 10.sp)
+                Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(nextTime, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
@@ -1616,12 +1613,7 @@ private fun IbaadaatContent(
                 CurrentLocationButton(onLocation = onUseLocation)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
-                    listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Sunrise", color = Muted, fontSize = 10.sp); Text(prayer.sunrise, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Midday", color = Muted, fontSize = 10.sp); Text(prayer.dhuhr, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Sunset", color = Muted, fontSize = 10.sp); Text(prayer.sunset, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
-                    }
+                    listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text("Suhoor ends (Imsak)", color = Muted, fontSize = 10.sp)
