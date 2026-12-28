@@ -174,7 +174,15 @@ fun MeriIbadatApp() {
     var hanafi by remember { mutableStateOf(true) }
     var prayer by remember { mutableStateOf<LivePrayerTimes?>(null) }
     var qibla by remember { mutableStateOf<Double?>(null) }
-    var surahs by remember { mutableStateOf<List<SurahSummary>>(emptyList()) }
+    val quranCacheSettings = remember { Settings() }
+    fun readCachedSurahs(): List<SurahSummary> = quranCacheSettings.getString("quran_surah_catalog_v1", "").lineSequence().mapNotNull { line ->
+        val parts = line.split("|")
+        if (parts.size != 6) null else runCatching {
+            SurahSummary(parts[0].toInt(), parts[1], parts[2], parts[3], parts[4].toInt(), parts[5])
+        }.getOrNull()
+    }.toList()
+    var surahs by remember { mutableStateOf(readCachedSurahs()) }
+    var quranSearchExpanded by remember { mutableStateOf(false) }
     var verses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
     var selectedSurah by remember { mutableStateOf<SurahSummary?>(null) }
     var selectedJuz by remember { mutableIntStateOf(0) }
@@ -268,6 +276,13 @@ fun MeriIbadatApp() {
         if (showSplash) {
             delay(1100)
             showSplash = false
+        }
+        if (surahs.isEmpty()) runRemote {
+            val loaded = repository.surahs()
+            surahs = loaded
+            quranCacheSettings.putString("quran_surah_catalog_v1", loaded.joinToString("\n") {
+                listOf(it.number, it.arabicName, it.englishName, it.englishMeaning, it.ayahCount, it.revelationType).joinToString("|")
+            })
         }
     }
 
@@ -537,20 +552,38 @@ fun MeriIbadatApp() {
                             onRefreshLocation = { locationRefreshKey++ }
                         )
                         tab == QalboraTab.READING -> {
-                            Text("Al Quran", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                            Text("Read by Surah or Para (Juz). Search by Surah name or number.", color = Muted, fontSize = 13.sp)
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                ChoiceChip("Surah", quranBrowseMode == "Surah") { quranBrowseMode = "Surah" }
-                                ChoiceChip("Para / Juz", quranBrowseMode == "Para") { quranBrowseMode = "Para" }
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                Text("Al Quran", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+                                Surface(
+                                    modifier = Modifier.size(42.dp).clickable { quranSearchExpanded = !quranSearchExpanded; if (!quranSearchExpanded) quranSearch = "" },
+                                    color = Sage, shape = RoundedCornerShape(14.dp)
+                                ) {
+                                    Box(contentAlignment = Alignment.Center) { Text(if (quranSearchExpanded) "×" else "⌕", color = Forest, fontSize = 25.sp) }
+                                }
                             }
-                            if (quranBrowseMode == "Surah") {
+                            if (quranSearchExpanded) {
                                 OutlinedTextField(
                                     value = quranSearch, onValueChange = { quranSearch = it },
                                     label = { Text("Search Surah by name or number") },
                                     modifier = Modifier.fillMaxWidth(), singleLine = true
                                 )
-                                PrimaryAction(if (surahs.isEmpty()) "Load 114 Surahs" else "Refresh Surah list") {
-                                    runRemote { surahs = repository.surahs() }
+                            }
+                            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                ChoiceChip("Surah", quranBrowseMode == "Surah") { quranBrowseMode = "Surah" }
+                                ChoiceChip("Juz", quranBrowseMode == "Para") { quranBrowseMode = "Para" }
+                            }
+                            if (quranBrowseMode == "Surah") {
+                                if (surahs.isEmpty()) {
+                                    Text("Loading Surah catalogue…", color = Muted, fontSize = 13.sp)
+                                    PrimaryAction("Retry loading Surahs") {
+                                        runRemote {
+                                            val loaded = repository.surahs()
+                                            surahs = loaded
+                                            quranCacheSettings.putString("quran_surah_catalog_v1", loaded.joinToString("\n") {
+                                                listOf(it.number, it.arabicName, it.englishName, it.englishMeaning, it.ayahCount, it.revelationType).joinToString("|")
+                                            })
+                                        }
+                                    }
                                 }
                                 surahs.filter {
                                     quranSearch.isBlank() || it.number.toString().contains(quranSearch.trim()) ||
@@ -558,21 +591,22 @@ fun MeriIbadatApp() {
                                         it.englishMeaning.contains(quranSearch.trim(), ignoreCase = true) ||
                                         it.arabicName.contains(quranSearch.trim())
                                 }.forEach { surah ->
-                                    Card(Modifier.fillMaxWidth().clickable {
+                                    Card(Modifier.fillMaxWidth().padding(vertical = 3.dp).clickable {
                                         lastReadSurahNumber = surah.number
                                         learningPreferences.putInt("quran_last_surah", surah.number)
                                         selectedSurah = surah
                                         runRemote { verses = repository.surahVerses(surah.number, selectedTranslation) }
-                                    },
-                                        colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
-                                        Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text(surah.number.toString(), color = Forest, fontWeight = FontWeight.Bold)
-                                            Spacer(Modifier.width(12.dp))
-                                            Column(Modifier.weight(1f)) {
-                                                Text(surah.englishName, color = Ink, fontWeight = FontWeight.SemiBold)
-                                                Text("${surah.englishMeaning} • ${surah.ayahCount} Ayahs • ${surah.revelationType}", color = Muted, fontSize = 11.sp)
+                                    }, colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(18.dp)) {
+                                        Row(Modifier.fillMaxWidth().padding(horizontal = 15.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Surface(color = Sage, shape = RoundedCornerShape(12.dp)) {
+                                                Text(surah.number.toString(), Modifier.padding(horizontal = 11.dp, vertical = 9.dp), color = Forest, fontWeight = FontWeight.Bold)
                                             }
-                                            Text(surah.arabicName, color = Forest, fontSize = 18.sp)
+                                            Spacer(Modifier.width(13.dp))
+                                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                                Text(surah.englishName, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 15.sp)
+                                                Text("${surah.englishMeaning}  •  ${surah.ayahCount} Ayahs  •  ${surah.revelationType}", color = Muted, fontSize = 11.sp)
+                                            }
+                                            Text(surah.arabicName, color = Forest, fontSize = 20.sp)
                                         }
                                     }
                                 }
@@ -583,26 +617,27 @@ fun MeriIbadatApp() {
                                         it.arabicName.contains(quranSearch.trim())
                                 }) Text("No Surah matches your search.", color = Muted)
                             } else {
-                                Text("Choose one of the 30 Quranic Paras (Juz).", color = Muted, fontSize = 13.sp)
+                                Text("Browse the Quran by its 30 Juz.", color = Muted, fontSize = 13.sp)
                                 (1..30).forEach { juz ->
-                                    Card(Modifier.fillMaxWidth().clickable {
+                                    Card(Modifier.fillMaxWidth().padding(vertical = 3.dp).clickable {
                                         selectedJuz = juz
-                                    juzVerses = emptyList()
-                                    juzPageVerses = emptyList()
-                                    runRemote {
-                                        try {
-                                            juzVerses = repository.juzVerses(juz, selectedTranslation)
-                                        } catch (e: Exception) {
-                                            selectedJuz = 0
-                                            juzPageVerses = emptyList()
-                                            throw e
+                                        juzVerses = emptyList()
+                                        juzPageVerses = emptyList()
+                                        runRemote {
+                                            try { juzVerses = repository.juzVerses(juz, selectedTranslation) }
+                                            catch (e: Exception) { selectedJuz = 0; juzPageVerses = emptyList(); throw e }
                                         }
-                                    }
-                                    }, colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
-                                        Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
-                                            Text("Juz $juz", color = Forest, fontWeight = FontWeight.Bold)
-                                            Spacer(Modifier.weight(1f))
-                                            Text("Read Para $juz  ›", color = Muted, fontSize = 12.sp)
+                                    }, colors = CardDefaults.cardColors(containerColor = if (juz % 2 == 0) Sage else Mint), shape = RoundedCornerShape(18.dp)) {
+                                        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 15.dp), verticalAlignment = Alignment.CenterVertically) {
+                                            Surface(color = Color.White, shape = RoundedCornerShape(12.dp)) {
+                                                Text(juz.toString().padStart(2, '0'), Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = Forest, fontWeight = FontWeight.Bold)
+                                            }
+                                            Spacer(Modifier.width(13.dp))
+                                            Column(Modifier.weight(1f)) {
+                                                Text("Juz $juz", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                                                Text("Para $juz", color = Muted, fontSize = 11.sp)
+                                            }
+                                            Text("Read  ›", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                                         }
                                     }
                                 }
