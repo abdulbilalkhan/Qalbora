@@ -45,7 +45,7 @@ object PrayerTimelineResolver {
             else -> nextIndex - 1
         }
         val resolvedNextIndex = if (afterIsha) 0 else if (beforeFajr) 0 else nextIndex
-        val currentStart = if (beforeFajr) null else LocalTime(starts[currentIndex] / 60, starts[currentIndex] % 60)
+        val currentStart = LocalTime(starts[currentIndex] / 60, starts[currentIndex] % 60)
         val currentEndMinute = when (currentIndex) {
             0 -> sunriseMinute
             4 -> starts[0]
