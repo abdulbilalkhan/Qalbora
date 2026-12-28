@@ -1939,12 +1939,20 @@ private fun JuzReaderContent(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("الْقُرْآنُ الْكَرِيمُ", color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.weight(1f))
-                        Text("JUZ $juz", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        Text("PARA $juz", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .65f))
                     pageVerses.groupBy { it.surahName }.forEach { (surahName, ayahs) ->
-                        Text(surahName, modifier = Modifier.fillMaxWidth(), color = Forest,
-                            fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(
+                                ayahs.first().surahArabicName.ifBlank { surahName },
+                                modifier = Modifier.fillMaxWidth(),
+                                color = Forest,
+                                fontSize = 17.sp,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
                             Text(
                                 ayahs.joinToString("   ۞   ") { verse ->
