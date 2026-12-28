@@ -97,7 +97,8 @@ class QalboraLiveRepository(
         return LivePrayerTimes(
             readable, hijriLabel, cityLabel,
             time("Fajr"), time("Sunrise"), time("Dhuhr"),
-            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId, hijriLabelArabic, time("Sunset")
+            time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId, hijriLabelArabic,
+            time("Sunset"), time("Imsak").ifBlank { time("Fajr") }
         )
     }
 
