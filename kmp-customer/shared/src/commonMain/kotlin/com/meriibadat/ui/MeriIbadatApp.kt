@@ -706,51 +706,64 @@ private fun localizedHijriMonth(month: String, language: QalboraLanguage): Strin
 private fun PrayerDayArc(prayer: LivePrayerTimes) {
     var now by remember { mutableStateOf(Clock.System.now()) }
     LaunchedEffect(prayer.dateLabel, prayer.timeZoneId) {
-        while (true) {
-            now = Clock.System.now()
-            delay(60_000)
-        }
+        while (true) { now = Clock.System.now(); delay(60_000) }
     }
     val zone = remember(prayer.timeZoneId) {
         runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() }
     }
     val localTime = now.toLocalDateTime(zone).time
     val progress = remember(localTime, prayer.fajr, prayer.isha) {
-        runCatching { com.meriibadat.domain.PrayerDayProgress.fraction(localTime, prayer.fajr, prayer.isha) }
-            .getOrDefault(0f)
+        runCatching { com.meriibadat.domain.PrayerDayProgress.fraction(localTime, prayer.fajr, prayer.isha) }.getOrDefault(0f)
     }
     val entries = listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        Canvas(Modifier.fillMaxWidth().height(112.dp)) {
-            val left = 20.dp.toPx()
-            val top = 5.dp.toPx()
-            val width = size.width - left * 2
-            val height = size.height * 1.8f
-            drawArc(Forest.copy(alpha = 0.18f), 180f, 180f, false, Offset(left, top), Size(width, height), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            drawArc(Gold.copy(alpha = 0.9f), 180f, 180f * progress, false, Offset(left, top), Size(width, height), style = Stroke(3.dp.toPx(), cap = StrokeCap.Round))
-            for (i in 0..5) {
-                val angle = Math.PI - Math.PI * i / 5.0
-                val x = left + width / 2f + kotlin.math.cos(angle).toFloat() * width / 2f
-                val y = top + height / 2f - kotlin.math.sin(angle).toFloat() * height / 2f
-                drawCircle(if (i == 2) Gold else Forest, if (i == 2) 6.dp.toPx() else 4.dp.toPx(), Offset(x, y))
+    val night = Color(0xFF061D37)
+    val horizon = Color(0xFF16435A)
+    val amber = Color(0xFFFFB85C)
+    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.fillMaxWidth().height(188.dp)) {
+            Canvas(Modifier.fillMaxSize()) {
+                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF082746), night, Color(0xFF0B304B))))
+                val horizonY = size.height * .69f
+                val hill = Path().apply {
+                    moveTo(0f, horizonY)
+                    cubicTo(size.width*.16f, horizonY-size.height*.18f, size.width*.22f, horizonY+size.height*.10f, size.width*.38f, horizonY)
+                    cubicTo(size.width*.55f, horizonY-size.height*.12f, size.width*.7f, horizonY+size.height*.1f, size.width, horizonY-size.height*.02f)
+                    lineTo(size.width,size.height); lineTo(0f,size.height); close()
+                }
+                drawPath(hill, horizon)
+                val left=size.width*.12f; val right=size.width*.88f; val top=size.height*.12f
+                val arcRect=androidx.compose.ui.geometry.Rect(left,top,right-left,size.height*1.02f)
+                drawArc(Color(0xFFD5B46B).copy(alpha=.75f),180f,180f,false,arcRect,style=Stroke(1.5.dp.toPx(),pathEffect=androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(7.dp.toPx(),5.dp.toPx()))))
+                val markers=listOf(0f,.2f,.5f,.7f,.88f,1f)
+                markers.forEachIndexed { index, fraction ->
+                    val angle=Math.PI-Math.PI*fraction
+                    val x=arcRect.left+arcRect.width/2+ kotlin.math.cos(angle).toFloat()*arcRect.width/2
+                    val y=arcRect.top+arcRect.height/2- kotlin.math.sin(angle).toFloat()*arcRect.height/2
+                    drawCircle(amber.copy(alpha=.8f),3.dp.toPx(),Offset(x,y))
+                }
+                val angle=Math.PI-Math.PI*progress
+                val sun=Offset(arcRect.left+arcRect.width/2+kotlin.math.cos(angle).toFloat()*arcRect.width/2,arcRect.top+arcRect.height/2-kotlin.math.sin(angle).toFloat()*arcRect.height/2)
+                drawCircle(amber.copy(alpha=.18f),19.dp.toPx(),sun)
+                drawCircle(amber.copy(alpha=.35f),12.dp.toPx(),sun)
+                drawCircle(Color(0xFFFFD17B),7.dp.toPx(),sun)
+                drawOval(Color(0xFFB88B5B).copy(alpha=.35f),Offset(size.width*.28f,size.height*.79f),androidx.compose.ui.geometry.Size(size.width*.44f,size.height*.12f))
+                drawOval(Color(0xFFDAAD73).copy(alpha=.7f),Offset(size.width*.28f,size.height*.77f),androidx.compose.ui.geometry.Size(size.width*.44f,size.height*.12f),style=Stroke(1.dp.toPx()))
+                drawLine(Color(0xFFE6C17B),Offset(size.width*.5f,size.height*.78f),Offset(size.width*.5f,size.height*.49f),2.dp.toPx())
             }
-            val angle = Math.PI - Math.PI * progress
-            val sun = Offset(
-                left + width / 2f + kotlin.math.cos(angle).toFloat() * width / 2f,
-                top + height / 2f - kotlin.math.sin(angle).toFloat() * height / 2f
-            )
-            drawCircle(Color(0xFFFFC65A), 12.dp.toPx(), sun)
-            drawCircle(Color(0xFFFFE6A8), 18.dp.toPx(), sun, style = Stroke(2.dp.toPx()))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            entries.forEach { (name, time) ->
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(name, color = Muted, fontSize = 8.sp)
-                    Text(time, color = Ink, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+            Row(Modifier.fillMaxWidth().align(Alignment.BottomCenter).padding(horizontal=8.dp, vertical=7.dp), horizontalArrangement=Arrangement.SpaceBetween) {
+                listOf("Fajr","Sunrise","Dhuhr","Asr","Maghrib","Isha").forEach { name ->
+                    Text(name, color=Color.White, fontSize=8.sp, fontWeight=FontWeight.SemiBold)
                 }
             }
         }
-        Text("Sunrise " + prayer.sunrise + "     Sunset " + prayer.sunset, color = Muted, fontSize = 10.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement=Arrangement.SpaceBetween) {
+            entries.forEach { (name,time) ->
+                Column(horizontalAlignment=Alignment.CenterHorizontally) {
+                    Text(time, color=Ink, fontSize=9.sp, fontWeight=FontWeight.Bold)
+                }
+            }
+        }
+        Text("SUNRISE  ${prayer.sunrise}     •     SUNSET  ${prayer.sunset}", color=Muted, fontSize=10.sp, fontWeight=FontWeight.Medium)
     }
 }
 
@@ -1508,16 +1521,20 @@ private fun IbaadaatContent(
     var dayOffset by remember { mutableIntStateOf(0) }
     val selectedLabel = when (dayOffset) { 0 -> "Today"; -1 -> "Yesterday"; 1 -> "Tomorrow"; else -> if (dayOffset < 0) "${-dayOffset} days ago" else "In $dayOffset days" }
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
-        Text("Ibaadaat", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-        Text("Prayer, worship and step-by-step learning.", color = Muted, fontSize = 13.sp)
         Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F5EF))) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                Text("‹  Previous", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset--; onPreviousDay(dayOffset) }.padding(6.dp))
+                Surface(
+                    modifier = Modifier.size(42.dp).clickable { dayOffset--; onPreviousDay(dayOffset) },
+                    shape = RoundedCornerShape(21.dp), color = Forest.copy(alpha = .10f)
+                ) { Box(contentAlignment = Alignment.Center) { Text("‹", color = Forest, fontSize = 30.sp, fontWeight = FontWeight.Medium) } }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(prayer?.hijriDate ?: "Islamic date", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(prayer?.hijriDate ?: "Islamic date", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text(selectedLabel + " • " + (prayer?.dateLabel ?: ""), color = Muted, fontSize = 11.sp)
                 }
-                Text("Next  ›", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset++; onPreviousDay(dayOffset) }.padding(6.dp))
+                Surface(
+                    modifier = Modifier.size(42.dp).clickable { dayOffset++; onPreviousDay(dayOffset) },
+                    shape = RoundedCornerShape(21.dp), color = Forest.copy(alpha = .10f)
+                ) { Box(contentAlignment = Alignment.Center) { Text("›", color = Forest, fontSize = 30.sp, fontWeight = FontWeight.Medium) } }
             }
         }
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
