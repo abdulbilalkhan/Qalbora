@@ -3,9 +3,11 @@ package com.meriibadat.ui
 import android.Manifest
 import android.app.Activity
 import android.content.pm.PackageManager
+import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.os.Bundle
+import android.os.Handler
 import android.os.Looper
 import androidx.compose.material3.Button
 import androidx.compose.material3.Text
@@ -38,21 +40,37 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
             if (provider == null) {
                 status = "Turn on device location services"
             } else {
-                status = "Finding your location…"
-                val listener = object : LocationListener {
-                    override fun onLocationChanged(location: android.location.Location) {
+                status = "Finding an accurate location…"
+                var finished = false
+                fun accept(location: Location) {
+                    if (!finished && location.hasAccuracy() && location.accuracy <= 1000f) {
+                        finished = true
+                        manager.removeUpdates(listener)
                         onLocation(location.latitude, location.longitude)
                         status = "Location updated"
-                        manager.removeUpdates(this)
                     }
+                }
+                val listener = object : LocationListener {
+                    override fun onLocationChanged(location: Location) = accept(location)
                     @Deprecated("Deprecated by Android")
                     override fun onStatusChanged(provider: String?, statusCode: Int, extras: Bundle?) = Unit
                     override fun onProviderEnabled(provider: String) = Unit
                     override fun onProviderDisabled(provider: String) = Unit
                 }
                 runCatching {
-                    manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
-                }.onFailure { status = "Unable to read location. Check permissions and GPS." }
+                    manager.getLastKnownLocation(provider)?.let(::accept)
+                    if (!finished) manager.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
+                    Handler(Looper.getMainLooper()).postDelayed({
+                        if (!finished) {
+                            finished = true
+                            manager.removeUpdates(listener)
+                            status = "Could not get a location accurate within 1 km. Try again outdoors."
+                        }
+                    }, 20000L)
+                }.onFailure {
+                    manager.removeUpdates(listener)
+                    status = "Unable to read location. Check permissions and GPS."
+                }
             }
         }
     }) { Text(status) }
