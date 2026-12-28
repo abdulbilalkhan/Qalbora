@@ -264,7 +264,10 @@ fun MeriIbadatApp() {
 
     LaunchedEffect(latitude, longitude, method, hanafi) {
         runRemote {
-            prayer = repository.prayerTimes(latitude.toDouble(), longitude.toDouble(), method, if (hanafi) 1 else 0, city)
+            val lat = latitude.toDouble()
+            val lon = longitude.toDouble()
+            city = repository.reverseGeocode(lat, lon)
+            prayer = repository.prayerTimes(lat, lon, method, if (hanafi) 1 else 0, city)
         }
     }
 
@@ -521,7 +524,16 @@ fun MeriIbadatApp() {
                                 Text("Choose one of the 30 Quranic Paras (Juz).", color = Muted, fontSize = 13.sp)
                                 (1..30).forEach { juz ->
                                     Card(Modifier.fillMaxWidth().clickable {
-                                        runRemote { juzVerses = repository.juzVerses(juz, selectedTranslation); selectedJuz = juz }
+                                        selectedJuz = juz
+                                    juzVerses = emptyList()
+                                    runRemote {
+                                        try {
+                                            juzVerses = repository.juzVerses(juz, selectedTranslation)
+                                        } catch (e: Exception) {
+                                            selectedJuz = 0
+                                            throw e
+                                        }
+                                    }
                                     }, colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
                                         Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text("Juz $juz", color = Forest, fontWeight = FontWeight.Bold)
