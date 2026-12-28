@@ -1523,7 +1523,7 @@ private fun QuranReader(
             delay(500)
         }
     }
-    LaunchedEffect(playbackPosition, playbackDuration, audioStarted) {
+    LaunchedEffect(playbackPosition, playbackDuration, audioStarted, playingSingleAyah) {
         if (audioStarted && playbackDuration > 0L && !playingSingleAyah) {
             val ratio = (playbackPosition.toDouble() / playbackDuration.toDouble()).coerceIn(0.0, 0.999999)
             activeAyah = ((ratio * surah.ayahCount).toInt() + 1).coerceIn(1, surah.ayahCount)
@@ -1600,6 +1600,8 @@ private fun QuranReader(
                             audioPlaying = true
                             activeAyah = 0
                             playingSingleAyah = false
+                            playbackPosition = 0L
+                            playbackDuration = 0L
                             playbackGeneration++
                             audioPlayer.play(
                                 "https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3"
@@ -1622,6 +1624,8 @@ private fun QuranReader(
                     audioMessage = null
                     activeAyah = verse.numberInSurah
                     playingSingleAyah = true
+                    playbackPosition = 0L
+                    playbackDuration = 0L
                     playbackGeneration++
                     audioPlaying = true
                     audioStarted = true
