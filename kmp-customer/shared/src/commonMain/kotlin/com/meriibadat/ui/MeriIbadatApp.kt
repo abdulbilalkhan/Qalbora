@@ -522,7 +522,23 @@ fun MeriIbadatApp() {
                                 }
                             }
                         }
-                        tab == QalboraTab.IBAADAAT -> IbaadaatContent(language = language, prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
+                        tab == QalboraTab.IBAADAAT -> IbaadaatContent(
+                            language = language, prayer = prayer,
+                            onPreviousDay = { delta ->
+                                runRemote {
+                                    val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+                                    val selected = today.plus(kotlinx.datetime.DatePeriod(days = delta))
+                                    val monthRows = repository.ramadanCalendar(
+                                        latitude.toDouble(), longitude.toDouble(), selected.year, selected.monthNumber,
+                                        method, if (hanafi) 1 else 0
+                                    )
+                                    prayer = monthRows.firstOrNull { it.dateLabel == selected.toString() || it.dateLabel.endsWith(selected.dayOfMonth.toString()) }
+                                        ?: monthRows.getOrNull(selected.dayOfMonth - 1)
+                                        ?: prayer
+                                }
+                            },
+                            onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it }
+                        )
                         tab == QalboraTab.SETTINGS -> SettingsContent(
                             language = language,
                             onLanguagePage = { feature = "App Language" },
@@ -1443,16 +1459,38 @@ private fun QuranReader(
     }
 }
 @Composable
-private fun IbaadaatContent(language: QalboraLanguage, prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit) {
+private fun IbaadaatContent(
+    language: QalboraLanguage, prayer: LivePrayerTimes?,
+    onPreviousDay: (Int) -> Unit, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit
+) {
+    var dayOffset by remember { mutableIntStateOf(0) }
+    val selectedLabel = when (dayOffset) { 0 -> "Today"; -1 -> "Yesterday"; 1 -> "Tomorrow"; else -> if (dayOffset < 0) "${-dayOffset} days ago" else "In $dayOffset days" }
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Text("Ibaadaat", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Prayer, worship and step-by-step learning.", color = Muted, fontSize = 13.sp)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F5EF))) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Text("‹  Yesterday", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset--; onPreviousDay(dayOffset) }.padding(6.dp))
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(prayer?.hijriDate ?: "Islamic date", color = Ink, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                    Text(selectedLabel + " • " + (prayer?.dateLabel ?: ""), color = Muted, fontSize = 11.sp)
+                }
+                Text("Tomorrow  ›", color = Forest, fontSize = 12.sp, modifier = Modifier.clickable { dayOffset++; onPreviousDay(dayOffset) }.padding(6.dp))
+            }
+        }
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("TODAY'S PRAYER TIMES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(prayer?.cityLabel ?: "Set your location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                if (prayer != null) listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
-                else Text("Open to configure location and calculation method.", color = Muted, fontSize = 12.sp)
+                Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text(prayer?.cityLabel ?: "Waiting for precise location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                if (prayer != null) {
+                    listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Sunrise  ${prayer.sunrise}", color = Muted, fontSize = 11.sp)
+                        Text("Midday  ${prayer.dhuhr}", color = Muted, fontSize = 11.sp)
+                        Text("Sunset  ${prayer.sunset}", color = Muted, fontSize = 11.sp)
+                    }
+                    Text("Calculation: ${prayer.calculationMethod} • ${prayer.timeZoneId}", color = Muted, fontSize = 10.sp)
+                } else Text("Allow location access to calculate accurate prayer times.", color = Muted, fontSize = 12.sp)
                 Text("Open full timetable  ›", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
