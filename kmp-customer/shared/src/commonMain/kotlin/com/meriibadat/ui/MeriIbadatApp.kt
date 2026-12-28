@@ -44,6 +44,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toInstant
@@ -562,6 +563,7 @@ fun MeriIbadatApp() {
                             onPrayer = { feature = "Prayer Times" },
                             onOpenQuran = { tab = QalboraTab.READING; feature = null },
                             onQaida = { feature = "Qaida Learning" },
+                            onIslamicEvents = { feature = "Islamic Events" },
                             onLoadPrayer = { locationRefreshKey++ },
                             onRefreshLocation = { locationRefreshKey++ }
                         )
@@ -900,7 +902,7 @@ private fun PrayerDayArc(prayer: LivePrayerTimes) {
 private fun HomeContent(
     city: String, prayer: LivePrayerTimes?, language: QalboraLanguage,
     onPrayer: () -> Unit, onOpenQuran: () -> Unit, onLoadPrayer: () -> Unit, onQaida: () -> Unit,
-    onRefreshLocation: () -> Unit,
+    onIslamicEvents: () -> Unit, onRefreshLocation: () -> Unit,
 ) {
     val hijriParts = prayer?.hijriDate?.split(" ") ?: emptyList()
     val month = hijriParts.getOrNull(1)?.let { localizedHijriMonth(it, language) }
@@ -1007,6 +1009,166 @@ private fun HomeContent(
                 Text("Surah Ash-Sharh (94:5)", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
+        UpcomingEventsDashboardCard(onClick = onIslamicEvents)
+    }
+}
+
+private data class IslamicCalendarEvent(
+    val id: String,
+    val title: String,
+    val hijriDate: String,
+    val hijriMonth: String,
+    val date: LocalDate,
+    val icon: String,
+    val summary: String,
+    val detail: String
+)
+
+private val islamicEvents2027 = listOf(
+    IslamicCalendarEvent("isra-miraj", "Shab-e-Mi'raj", "27 Rajab 1448 AH", "Rajab", LocalDate(2027, 1, 5), "🕌",
+        "A night associated with the Prophet's night journey and ascension.",
+        "Al-Isra wal-Mi'raj is remembered as the night journey and ascension of Prophet Muhammad ﷺ. The event is connected in Islamic tradition with the command of the five daily prayers. Muslims may use the occasion to reflect on Salah, faith and devotion. Specific forms of celebration and additional devotional practices differ among scholars and communities; focus on established worship and avoid treating optional customs as obligatory."),
+    IslamicCalendarEvent("shab-barat", "Shab-e-Bara'at", "15 Sha'ban 1448 AH", "Sha'ban", LocalDate(2027, 1, 23), "🌙",
+        "The middle night of Sha'ban, observed in some Muslim communities.",
+        "The 15th night of Sha'ban is known by names including Laylat al-Bara'ah and Shab-e-Bara'at. Its observance and the strength of reports about particular practices are discussed differently by scholars. Many people use the night for personal dua, repentance and remembrance. Keep worship sincere, follow reliable guidance and do not regard a particular ritual as compulsory without sound evidence."),
+    IslamicCalendarEvent("ramadan", "Beginning of Ramadan", "1 Ramadan 1448 AH", "Ramadan", LocalDate(2027, 2, 9), "🌙",
+        "The beginning of the month of fasting, Quran and increased worship.",
+        "Ramadan is the month in which the Quran was revealed as guidance for humanity. Fasting from dawn to sunset is obligatory for eligible Muslims. The month encourages taqwa, patience, gratitude, charity, Quran recitation and care for others. Suhoor is taken before Fajr and the fast is broken at Maghrib. Exemptions and make-up requirements apply in specified circumstances; consult a trusted scholar for personal rulings."),
+    IslamicCalendarEvent("laylat-qadr", "Laylat al-Qadr (commonly observed)", "27 Ramadan 1448 AH", "Ramadan", LocalDate(2027, 3, 6), "✨",
+        "Seek the Night of Decree throughout the last ten nights of Ramadan.",
+        "The Quran describes Laylat al-Qadr as better than a thousand months. Authentic guidance encourages seeking it in the last ten nights of Ramadan, especially the odd nights. The 27th night is widely observed in many communities, but the exact night is not definitively fixed. Increase prayer, Quran recitation, dua and remembrance throughout the final ten nights rather than limiting worship to one date."),
+    IslamicCalendarEvent("eid-fitr", "Eid al-Fitr", "1 Shawwal 1448 AH", "Shawwal", LocalDate(2027, 3, 10), "🌅",
+        "The celebration marking the completion of Ramadan.",
+        "Eid al-Fitr begins the month of Shawwal and marks the completion of Ramadan. Muslims gather for the Eid prayer, give Zakat al-Fitr before the prayer according to the applicable rulings, visit family and share food and generosity. The day is a time for gratitude to Allah for enabling worship during Ramadan. Local prayer arrangements and the confirmed date depend on the moon sighting."),
+    IslamicCalendarEvent("arafah", "Day of Arafah", "9 Dhu al-Hijjah 1448 AH", "Dhu al-Hijjah", LocalDate(2027, 5, 16), "🤲",
+        "A significant day during Hajj, with recommended fasting for those not performing Hajj.",
+       "The Day of Arafah is the ninth day of Dhu al-Hijjah, when pilgrims gather at the plain of Arafah during Hajj. For those not performing Hajj, fasting on this day is strongly recommended in the Sunnah and is associated with expiation of sins of the previous and coming year, as described in an authentic hadith. Pilgrims at Arafah follow the rites and guidance of their Hajj group."),
+    IslamicCalendarEvent("eid-adha", "Eid al-Adha", "10 Dhu al-Hijjah 1448 AH", "Dhu al-Hijjah", LocalDate(2027, 5, 17), "🕋",
+        "The festival of sacrifice during the days of Hajj.",
+        "Eid al-Adha commemorates Prophet Ibrahim's devotion and submission to Allah. Muslims perform the Eid prayer and those for whom Qurbani is required or prescribed offer the sacrifice according to their school and circumstances. The meat is shared with family and those in need. The days of Tashreeq follow; remember Allah, show generosity and observe the rulings of sacrifice responsibly."),
+    IslamicCalendarEvent("hijri-new-year", "Islamic New Year", "1 Muharram 1449 AH", "Muharram", LocalDate(2027, 6, 6), "🌙",
+        "The beginning of a new Hijri year and a moment for reflection.",
+        "The first day of Muharram marks the beginning of a new Hijri year. The Hijri calendar is lunar and its months are connected with important moments in Islamic history. There is no prescribed special prayer for the new year established in the authentic Sunnah. Use the occasion to reflect, renew good intentions and plan consistent acts of worship."),
+    IslamicCalendarEvent("ashura", "Day of Ashura", "10 Muharram 1449 AH", "Muharram", LocalDate(2027, 6, 15), "🌙",
+        "The tenth of Muharram; fasting is recommended in the Sunnah.",
+        "The Day of Ashura is the tenth day of Muharram. The Prophet ﷺ fasted this day and intended to fast the ninth as well, distinguishing the practice. Fasting on Ashura is recommended and is associated with expiation of the previous year's minor sins. Some communities also remember other historical events on this date; follow reliable scholarship and maintain respect for differing traditions."),
+    IslamicCalendarEvent("mawlid", "Mawlid an-Nabi", "12 Rabi al-Awwal 1449 AH", "Rabi al-Awwal", LocalDate(2027, 8, 15), "🕌",
+        "A date on which many communities remember the Prophet's birth and life.",
+        "Many Muslims mark 12 Rabi al-Awwal as the birth date of Prophet Muhammad ﷺ, while historical reports differ on the exact date. Communities differ on commemorating Mawlid. The universally important way to honour the Prophet is to learn his authentic Seerah, send blessings upon him, follow his Sunnah, show excellent character and extend mercy to others.")
+)
+
+private fun eventGregorianLabel(date: LocalDate): String {
+    val months = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+    return "${date.dayOfMonth} ${months[date.monthNumber - 1]} ${date.year}"
+}
+
+@Composable
+private fun UpcomingEventsDashboardCard(onClick: () -> Unit) {
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(60_000); now = Clock.System.now() }
+    }
+    val today = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val next = islamicEvents2027.firstOrNull { it.date.toEpochDays() >= today.toEpochDays() }
+    Card(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),
+        shape = RoundedCornerShape(22.dp),
+        colors = CardDefaults.cardColors(containerColor = Blush)
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("UPCOMING ISLAMIC EVENTS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text("Important days in the Hijri calendar", color = Muted, fontSize = 12.sp)
+                }
+                Text("VIEW ALL  ›", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+            }
+            if (next != null) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(48.dp).clip(RoundedCornerShape(15.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                        Text(next.icon, fontSize = 25.sp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(next.title, color = Ink, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                        Text("${next.hijriDate}  ·  ${eventGregorianLabel(next.date)}", color = Muted, fontSize = 11.sp)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text((next.date.toEpochDays() - today.toEpochDays()).toString(), color = Forest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        Text("DAYS LEFT", color = Forest, fontSize = 8.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            } else {
+                Text("More event dates will be added to the next calendar year.", color = Ink, fontSize = 12.sp)
+            }
+            Text("Dates are estimates and may vary with local moon sighting.", color = Muted, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun IslamicEventsContent(onFeature: (String) -> Unit) {
+    var now by remember { mutableStateOf(Clock.System.now()) }
+    LaunchedEffect(Unit) {
+        while (true) { delay(60_000); now = Clock.System.now() }
+    }
+    val today = now.toLocalDateTime(TimeZone.currentSystemDefault()).date
+    val upcoming = islamicEvents2027.filter { it.date.toEpochDays() >= today.toEpochDays() }
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Text("Plan ahead for important days in the Islamic calendar.", color = Muted, fontSize = 13.sp)
+        upcoming.groupBy { it.hijriMonth }.forEach { (month, events) ->
+            Text("$month Events", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            events.forEach { event ->
+                val daysLeft = event.date.toEpochDays() - today.toEpochDays()
+                Card(
+                    modifier = Modifier.fillMaxWidth().clickable { onFeature("Islamic Event|${event.id}") },
+                    shape = RoundedCornerShape(17.dp),
+                    colors = CardDefaults.cardColors(containerColor = Sage)
+                ) {
+                    Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(11.dp)) {
+                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                            Text(event.icon, fontSize = 25.sp)
+                        }
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(event.hijriDate + "  ·  " + eventGregorianLabel(event.date), color = Rose, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+                            Text(event.title, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            Text(event.summary, color = Muted, fontSize = 10.sp, maxLines = 2)
+                        }
+                        Column(Modifier.clip(RoundedCornerShape(10.dp)).background(Mint).padding(horizontal = 8.dp, vertical = 7.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(daysLeft.toString(), color = Forest, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text("DAYS LEFT", color = Forest, fontSize = 7.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                }
+            }
+        }
+        InfoCard("Moon-sighting note", "Gregorian dates are estimated for India. The start of an Islamic date is at sunset, and local moon-sighting announcements may shift observances by a day. Follow your local mosque or recognised moon-sighting authority for confirmation.", Gold)
+    }
+}
+
+@Composable
+private fun IslamicEventDetailContent(event: IslamicCalendarEvent) {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Row(
+            Modifier.fillMaxWidth().height(168.dp).clip(RoundedCornerShape(22.dp))
+                .background(Brush.verticalGradient(listOf(Forest, Color(0xFF164C42)))),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center
+        ) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                Text(event.icon, fontSize = 58.sp)
+                Text(event.hijriDate, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+            Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Text(event.title, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text(eventGregorianLabel(event.date), color = Muted, fontSize = 12.sp)
+            }
+            Text(" ${event.hijriDate.substringBefore(" AH")}", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+        InfoCard("About this occasion", event.detail, Mint)
+        InfoCard("A reminder", "Use this occasion to strengthen sincere worship, good character, remembrance of Allah and care for others. Follow authentic guidance and the practice of your trusted local scholars.", Blush)
+        InfoCard("Date guidance", "This is an estimated India calendar date. Islamic observances may begin at sunset on the preceding evening and can shift with local moon sighting.", Gold)
     }
 }
 
@@ -1171,8 +1333,16 @@ private fun FeatureDetail(
         if (feature != "Qibla" && feature != "Qaida Arabic Alphabet" && feature != "Qaida Letter Forms" && !feature.startsWith("Qaida Lesson ")) {
             Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
         }
-        Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
+        val selectedEvent = remember(feature) {
+            if (feature.startsWith("Islamic Event|")) islamicEvents2027.firstOrNull { it.id == feature.substringAfter("|") } else null
+        }
+        Text(
+            selectedEvent?.let { "${it.hijriMonth} Events" } ?: appText(language, feature),
+            color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold
+        )
         when (feature) {
+            "Islamic Events" -> IslamicEventsContent(onFeature)
+
             "Prayers" -> {
                 Text("DAILY FIVE PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 listOf("Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer").forEach { title ->
@@ -1435,8 +1605,12 @@ private fun FeatureDetail(
                 }
                 InfoCard("Donation safety", "No donation is collected in this build. Only verified organizations, eligible campaigns, fee disclosures and a secure payment provider should be enabled.", Gold)
             }
-            else -> if (feature.startsWith("Qaida Lesson ")) QaidaLessonContent(feature.removePrefix("Qaida Lesson ").toIntOrNull() ?: 0)
-                else InfoCard("Coming into the customer workflow", "This module is being connected to its live data and reviewed content source.", Gold)
+            else -> when {
+                feature.startsWith("Islamic Event|") -> selectedEvent?.let { IslamicEventDetailContent(it) }
+                    ?: InfoCard("Event unavailable", "This event is not in the current calendar.", Gold)
+                feature.startsWith("Qaida Lesson ") -> QaidaLessonContent(feature.removePrefix("Qaida Lesson ").toIntOrNull() ?: 0)
+                else -> InfoCard("Coming into the customer workflow", "This module is being connected to its live data and reviewed content source.", Gold)
+            }
         }
     }
 }
