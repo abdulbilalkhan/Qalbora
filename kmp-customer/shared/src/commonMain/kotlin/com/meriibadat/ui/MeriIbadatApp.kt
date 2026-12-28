@@ -587,11 +587,13 @@ fun MeriIbadatApp() {
                                     Card(Modifier.fillMaxWidth().clickable {
                                         selectedJuz = juz
                                     juzVerses = emptyList()
+                                    juzPageVerses = emptyList()
                                     runRemote {
                                         try {
                                             juzVerses = repository.juzVerses(juz, selectedTranslation)
                                         } catch (e: Exception) {
                                             selectedJuz = 0
+                                            juzPageVerses = emptyList()
                                             throw e
                                         }
                                     }
