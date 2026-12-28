@@ -9,6 +9,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 
 data class LivePrayerTimes(
     val dateLabel: String,
@@ -178,8 +180,8 @@ class QalboraLiveRepository(
 
         // The Juz endpoint accepts one edition per request. Fetch the Arabic text
         // and selected translation separately, then join by the Quran-wide ayah number.
-        val (arabicResponse, translationResponse) = kotlinx.coroutines.coroutineScope {
-            val arabic = kotlinx.coroutines.async {
+        val (arabicResponse, translationResponse) = coroutineScope {
+            val arabic = async {
                 client.get("https://api.alquran.cloud/v1/juz/$number/quran-uthmani").bodyAsText()
             }
             val translated = kotlinx.coroutines.async {
