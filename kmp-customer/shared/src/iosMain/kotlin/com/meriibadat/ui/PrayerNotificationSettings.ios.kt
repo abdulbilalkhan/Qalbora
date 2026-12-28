@@ -45,49 +45,36 @@ actual fun PrayerNotificationSettings(
 ) {
     val preferences = remember { Settings() }
     val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
-    val enabled = remember {
-        mutableStateListOf<Boolean>().apply {
-            names.forEach { add(preferences.getBoolean("enabled_$it", false)) }
-        }
-    }
     var permissionMessage by remember { mutableStateOf("") }
-
-    LaunchedEffect(prayerTimes, dateLabel, timeZoneId) {
-        names.forEachIndexed { index, name ->
-            if (enabled[index]) {
-                val time = prayerTimes.firstOrNull { it.first == name }?.second
-                if (time != null) scheduleIosPrayer(name, time, timeZoneId, preferences)
-            }
-        }
-    }
-
-    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        names.forEachIndexed { index, name ->
-            val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
-            Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, modifier = Modifier.weight(1f), color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(displayPrayerTime(time), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
-                Text(if (enabled[index]) " 🔔" else " 🔕", modifier = Modifier.clickable {
-                    if (!enabled[index]) {
-                        UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(
-                            UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge
-                        ) { granted, error ->
-                            if (granted && error == null) {
-                                val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
-                                enabled[index] = scheduled
-                                preferences.putBoolean("enabled_$name", scheduled)
-                                permissionMessage = if (scheduled) "" else "Prayer time has passed. Refresh the timetable to schedule the next reminder."
-                            } else {
-                                enabled[index] = false
-                                permissionMessage = "Allow notifications for Qalbora in iOS Settings to enable prayer reminders."
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        names.forEach { name ->
+            val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEach
+            var reminderOn by remember(name) { mutableStateOf(preferences.getBoolean("enabled_$name", false)) }
+            var alarmOn by remember(name) { mutableStateOf(preferences.getBoolean("prayer_alarm_$name", false)) }
+            Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text(name, modifier = Modifier.weight(1f), color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                    Text(displayPrayerTime(time), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Notification", color = Color(0xFF1D2B25), fontSize = 12.sp)
+                    androidx.compose.material3.Switch(checked = reminderOn, onCheckedChange = { turnOn ->
+                        if (turnOn) {
+                            UNUserNotificationCenter.currentNotificationCenter().requestAuthorizationWithOptions(UNAuthorizationOptionAlert or UNAuthorizationOptionSound or UNAuthorizationOptionBadge) { granted, error ->
+                                if (granted && error == null) {
+                                    preferences.putBoolean("enabled_$name", true)
+                                    val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
+                                    reminderOn = scheduled
+                                    if (!scheduled) { preferences.putBoolean("enabled_$name", false); permissionMessage = "Could not schedule prayer reminder. Refresh prayer times and try again." }
+                                } else { reminderOn = false; permissionMessage = "Allow notifications for Qalbora in iOS Settings." }
                             }
-                        }
-                    } else {
-                        enabled[index] = false
-                        preferences.putBoolean("enabled_$name", false)
-                        cancelIosPrayer(name)
-                    }
-                }.padding(start = 14.dp), fontSize = 18.sp)
+                        } else { reminderOn = false; preferences.putBoolean("enabled_$name", false); cancelIosPrayer(name) }
+                    })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) { Text("Alarm sound", color = Color(0xFF1D2B25), fontSize = 12.sp); if (!alarmOn) Text("Vibration follows iPhone notification settings when sound is off", color = Color(0xFF68766F), fontSize = 10.sp) }
+                    androidx.compose.material3.Switch(checked = alarmOn, enabled = reminderOn, onCheckedChange = { turnOn -> alarmOn = turnOn; preferences.putBoolean("prayer_alarm_$name", turnOn); if (reminderOn) scheduleIosPrayer(name, time, timeZoneId, preferences) })
+                }
             }
         }
         if (permissionMessage.isNotEmpty()) Text(permissionMessage, color = Color(0xFF68766F), fontSize = 10.sp)
@@ -118,7 +105,7 @@ private fun scheduleIosPrayer(
         setTitle("$prayer prayer time")
         setBody("The calculated $prayer prayer time has arrived.")
         // iOS vibration follows the user's system notification settings.
-        val alarmOn = preferences.getBoolean("prayer_alarm_$prayer", preferences.getBoolean("prayer_alarm_enabled", true))
+        val alarmOn = preferences.getBoolean("prayer_alarm_$prayer", false)
         if (alarmOn) setSound(UNNotificationSound.defaultSound) else setSound(null)
         // iOS controls notification haptics through system settings; app cannot force a custom vibration pattern.
     }
