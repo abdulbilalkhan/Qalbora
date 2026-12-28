@@ -879,9 +879,19 @@ private fun HomeContent(
                             }
                         }
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        Text("Sunrise  " + prayer.sunrise, color = Muted, fontSize = 11.sp)
-                        Text("Sunset  " + prayer.sunset, color = Muted, fontSize = 11.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("SUNRISE", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.sunrise, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Card(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("SUNSET", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.sunset, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
                     }
                 }
             }
