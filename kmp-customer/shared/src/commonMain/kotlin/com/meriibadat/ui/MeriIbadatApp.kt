@@ -2068,7 +2068,7 @@ private fun SettingsContent(
     onSignOut: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("APP SETTINGS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("APP SETTINGS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         SettingsNavigationCard("Notification", "Prayer reminders and alarm preferences") { onFeature("Notifications") }
         SettingsNavigationCard("Time Format", "Choose 12-hour or 24-hour clock") { onFeature("Time Format") }
         SettingsNavigationCard("App Language", language.label) { onLanguagePage() }
