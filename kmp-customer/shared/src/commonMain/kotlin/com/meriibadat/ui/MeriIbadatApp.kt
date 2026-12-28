@@ -895,12 +895,7 @@ private fun HomeContent(
                     Text("Load today's prayer times for your location.", color = Ink, fontSize = 13.sp)
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Show prayer times") }
                 } else {
-                    listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                            Text(name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(displayPrayerTime(time), color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                        }
-                    }
+                    CurrentNextPrayerCards(prayer)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -958,24 +953,23 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
     val timeline = remember(local.time, prayer.fajr, prayer.sunrise, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) {
         runCatching { com.meriibadat.domain.PrayerTimelineResolver.resolve(local.time, prayer.fajr, prayer.sunrise, prayer.dhuhr, prayer.asr, prayer.maghrib, prayer.isha) }.getOrNull()
     }
-    val nextTime = timeline?.nextPrayerTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "—"
-    val currentStart = timeline?.currentPrayerStartTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: "Yesterday"
-    val currentEnd = timeline?.currentPrayerEndTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: prayer.fajr
-    val nextStart = nextTime
-    val nextEnd = timeline?.nextPrayerEndTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: prayer.sunrise
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
+    val currentStart = timeline?.currentPrayerStartTime?.let { displayPrayerTime("%02d:%02d".format(it.hour, it.minute)) } ?: "—"
+    val currentEnd = timeline?.currentPrayerEndTime?.let { displayPrayerTime("%02d:%02d".format(it.hour, it.minute)) } ?: displayPrayerTime(prayer.fajr)
+    val nextStart = timeline?.nextPrayerTime?.let { displayPrayerTime("%02d:%02d".format(it.hour, it.minute)) } ?: "—"
+    val nextEnd = timeline?.nextPrayerEndTime?.let { displayPrayerTime("%02d:%02d".format(it.hour, it.minute)) } ?: displayPrayerTime(prayer.sunrise)
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Card(Modifier.weight(1f).height(104.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.Start) {
                 Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("ENDS AT  $currentEnd", color = Color.White.copy(alpha = .92f), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text((timeline?.currentPrayer ?: "—") + " · " + currentStart, color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Ends " + currentEnd, color = Color.White.copy(alpha = .88f), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
-        Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
+        Card(Modifier.weight(1f).height(104.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("ENDS AT  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) "  TOMORROW" else "", color = Forest.copy(alpha = .9f), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text((timeline?.nextPrayer ?: "—") + " · " + nextStart, color = Forest, fontSize = 14.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Ends " + nextEnd + if (timeline?.nextPrayerIsTomorrow == true) " · Tomorrow" else "", color = Forest.copy(alpha = .9f), fontSize = 10.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
     }
@@ -1660,7 +1654,6 @@ private fun IbaadaatContent(
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (prayer != null) {
-                    CurrentNextPrayerCards(prayer)
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { (name, time) ->
                         if (name == "Sunrise" || name == "Sunset") PrayerTimeRow(name, time)
                         else PrayerNotificationSettings(
