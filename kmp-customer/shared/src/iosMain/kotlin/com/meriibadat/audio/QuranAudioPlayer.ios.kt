@@ -11,9 +11,13 @@ actual class QuranAudioPlayer actual constructor() {
     actual val durationMillis: Long
         get() = ((player?.currentItem?.duration?.seconds ?: 0.0) * 1000.0).toLong().coerceAtLeast(0L)
 
-    actual fun play(url: String) {
+    actual fun play(url: String, onError: (String) -> Unit) {
         release()
-        val mediaUrl = NSURL.URLWithString(url) ?: return
+        val mediaUrl = NSURL.URLWithString(url)
+        if (mediaUrl == null) {
+            onError("The selected Quran audio address is invalid.")
+            return
+        }
         player = AVPlayer(uRL = mediaUrl)
         player?.play()
     }
