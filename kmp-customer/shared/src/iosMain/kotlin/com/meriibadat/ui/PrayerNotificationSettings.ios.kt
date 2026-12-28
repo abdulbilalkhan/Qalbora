@@ -49,7 +49,7 @@ actual fun PrayerNotificationSettings(
     val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     val enabled = remember {
         mutableStateListOf<Boolean>().apply {
-            names.forEach { add(preferences.getBoolean("ios_enabled_$it", false)) }
+            names.forEach { add(preferences.getBoolean("$it", false)) }
         }
     }
     var permissionMessage by remember { mutableStateOf("") }
@@ -89,7 +89,7 @@ actual fun PrayerNotificationSettings(
                         onCheckedChange = { turnOn ->
                             if (!turnOn) {
                                 enabled[index] = false
-                                preferences.putBoolean("ios_enabled_$name", false)
+                                preferences.putBoolean("$name", false)
                                 cancelIosPrayer(name)
                             } else {
                                 UNUserNotificationCenter.currentNotificationCenter()
@@ -99,7 +99,7 @@ actual fun PrayerNotificationSettings(
                                         if (granted && error == null) {
                                             val scheduled = scheduleIosPrayer(name, time, timeZoneId, preferences)
                                             enabled[index] = scheduled
-                                            preferences.putBoolean("ios_enabled_$name", scheduled)
+                                            preferences.putBoolean("$name", scheduled)
                                             permissionMessage = if (scheduled) "" else "This prayer time has passed. Refresh the timetable to schedule the next reminder."
                                         } else {
                                             enabled[index] = false
@@ -139,15 +139,13 @@ private fun scheduleIosPrayer(
         setSecond(0)
         setTimeZone(NSTimeZone.timeZoneWithName(timeZoneId) ?: NSTimeZone.localTimeZone)
     }
-    val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = false)
+    val trigger = UNCalendarNotificationTrigger.triggerWithDateMatchingComponents(components, repeats = true)
     val content = UNMutableNotificationContent().apply {
         setTitle("$prayer prayer time")
         setBody("The calculated $prayer prayer time has arrived.")
-        if (preferences.getBoolean("prayer_alarm_enabled", true)) {
-            setSound(UNNotificationSound.defaultSound)
-        } else {
-            setSound(null)
-        }
+        // iOS vibration follows the user's system notification settings.
+        if (preferences.getBoolean("prayer_alarm_enabled", true)) setSound(UNNotificationSound.defaultSound)
+        else setSound(null)
     }
     val request = UNNotificationRequest.requestWithIdentifier(
         IOS_REMINDER_PREFIX + prayer.lowercase(),
