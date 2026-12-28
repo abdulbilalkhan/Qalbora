@@ -959,20 +959,26 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
     val nextStart = nextTime
     val nextEnd = timeline?.nextPrayerEndTime?.let { "%02d:%02d".format(it.hour, it.minute) } ?: prayer.sunrise
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Card(Modifier.weight(1f).height(124.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
-                Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("STARTS AT  $currentStart", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("ENDS AT  $currentEnd", color = Color.White.copy(alpha = .9f), fontSize = 11.sp)
+        Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
+                Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(currentStart, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Text("STARTS AT  $currentStart", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("ENDS AT  $currentEnd", color = Color.White.copy(alpha = .9f), fontSize = 10.sp, maxLines = 1)
             }
         }
-        Card(Modifier.weight(1f).height(124.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
-            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
-                Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("STARTS AT  $nextStart", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-                Text("ENDS AT  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " • TOMORROW" else "", color = Forest.copy(alpha = .85f), fontSize = 11.sp)
+        Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
+                Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(nextStart, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                }
+                Text("STARTS AT  $nextStart", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("ENDS AT  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " • TOMORROW" else "", color = Forest.copy(alpha = .85f), fontSize = 9.sp, maxLines = 1)
             }
         }
     }
@@ -1133,7 +1139,6 @@ private fun FeatureDetail(
                 }
                 PrimaryAction("Update prayer schedule", onLoadPrayer)
                 prayer?.let {
-                    NextPrayerCountdown(it)
                     Card(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
