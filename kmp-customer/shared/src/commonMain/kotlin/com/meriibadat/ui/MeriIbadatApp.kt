@@ -249,8 +249,8 @@ fun MeriIbadatApp() {
         scope.launch {
             loading = true
             error = null
-            try { block() } catch (e: Exception) {
-                error = e.message ?: "Unable to load data. Check your connection and try again."
+            try { block() } catch (_: Exception) {
+                error = "Unable to refresh right now. Please check your connection and try again."
             } finally { loading = false }
         }
     }
@@ -368,7 +368,7 @@ fun MeriIbadatApp() {
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     if (error != null) {
-                        InfoCard("Could not load live data", error ?: "", Blush)
+                        InfoCard("Unable to refresh", "Please check your internet connection or location settings, then pull down to try again.", Blush)
                     }
                     if (loading) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
