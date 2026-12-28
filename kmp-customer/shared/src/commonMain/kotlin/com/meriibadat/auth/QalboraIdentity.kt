@@ -2,21 +2,30 @@ package com.meriibadat.auth
 
 import io.github.jan.supabase.auth.Auth
 import io.github.jan.supabase.auth.FlowType
+import io.github.jan.supabase.auth.SessionManager
 import io.github.jan.supabase.createSupabaseClient
 
 /**
- * Uses only the Supabase publishable/anon key. Never pass a service-role key here.
- * Platform redirect allow-lists and secure session persistence must be configured
- * for each shipped Android, iOS and Web target before enabling production sign-in.
+ * Creates the QALBORA Supabase client.
+ *
+ * Callers must supply a platform-backed SessionManager before enabling persistent
+ * sign-in in a shipped app. Never pass a service-role key to this client.
  */
 object QalboraIdentity {
-    fun createClient(projectUrl: String, publishableKey: String) =
-        createSupabaseClient(
-            supabaseUrl = projectUrl,
-            supabaseKey = publishableKey
-        ) {
-            install(Auth) {
-                flowType = FlowType.PKCE
-            }
+    fun createClient(
+        projectUrl: String,
+        publishableKey: String,
+        sessionManager: SessionManager
+    ) = createSupabaseClient(
+        supabaseUrl = projectUrl,
+        supabaseKey = publishableKey
+    ) {
+        install(Auth) {
+            flowType = FlowType.PKCE
+            this.sessionManager = sessionManager
+            autoLoadFromStorage = true
+            autoSaveToStorage = true
+            alwaysAutoRefresh = true
         }
+    }
 }
