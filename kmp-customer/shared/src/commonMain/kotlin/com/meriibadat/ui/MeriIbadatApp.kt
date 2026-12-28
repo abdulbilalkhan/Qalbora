@@ -179,6 +179,7 @@ fun MeriIbadatApp() {
     var selectedSurah by remember { mutableStateOf<SurahSummary?>(null) }
     var selectedJuz by remember { mutableIntStateOf(0) }
     var juzVerses by remember { mutableStateOf<List<JuzVerse>>(emptyList()) }
+    var juzPageVerses by remember { mutableStateOf<List<JuzVerse>>(emptyList()) }
     var quranSearch by remember { mutableStateOf("") }
     var quranBrowseMode by remember { mutableStateOf("Surah") }
     var selectedTranslation by remember { mutableStateOf("en.sahih") }
@@ -306,7 +307,7 @@ fun MeriIbadatApp() {
 
     AppBackHandler(enabled = feature != null || selectedSurah != null || selectedJuz > 0 || tab != QalboraTab.HOME) {
         when {
-            selectedJuz > 0 -> { selectedJuz = 0; juzVerses = emptyList() }
+            selectedJuz > 0 -> { selectedJuz = 0; juzVerses = emptyList(); juzPageVerses = emptyList() }
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
             feature != null -> {
                 feature = null
@@ -427,12 +428,17 @@ fun MeriIbadatApp() {
                         selectedJuz > 0 -> JuzReaderContent(
                             juz = selectedJuz,
                             verses = juzVerses,
+                            pageVerses = juzPageVerses,
                             translationEdition = selectedTranslation,
+                            onPageChange = { page ->
+                                juzPageVerses = emptyList()
+                                runRemote { juzPageVerses = repository.quranPage(page, selectedTranslation) }
+                            },
                             onTranslationChange = { edition ->
                                 selectedTranslation = edition
                                 runRemote { juzVerses = repository.juzVerses(selectedJuz, edition) }
                             },
-                            onBack = { selectedJuz = 0; juzVerses = emptyList() }
+                            onBack = { selectedJuz = 0; juzVerses = emptyList(); juzPageVerses = emptyList() }
                         )
                         selectedSurah != null -> QuranReader(
                             surah = selectedSurah!!, verses = verses, language = language,
@@ -1864,7 +1870,9 @@ private fun QaidaLearningContent() {
 private fun JuzReaderContent(
     juz: Int,
     verses: List<JuzVerse>,
+    pageVerses: List<JuzVerse>,
     translationEdition: String,
+    onPageChange: (Int) -> Unit,
     onTranslationChange: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -1874,6 +1882,9 @@ private fun JuzReaderContent(
     LaunchedEffect(juz, pages.size) { pageIndex = 0 }
 
     val current = pages.getOrNull(pageIndex)
+    LaunchedEffect(current?.key, translationEdition) {
+        current?.key?.let(onPageChange)
+    }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("‹  Back to Quran", color = Forest, fontWeight = FontWeight.SemiBold,
             modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
@@ -1906,6 +1917,14 @@ private fun JuzReaderContent(
                     Text("Loading Para $juz…", color = Muted)
                 }
             }
+        } else if (pageVerses.isEmpty()) {
+            Card(Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = Sage)) {
+                Column(Modifier.fillMaxWidth().padding(24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    CircularProgressIndicator(color = Forest)
+                    Spacer(Modifier.height(10.dp))
+                    Text("Loading Mushaf page…", color = Muted)
+                }
+            }
         } else if (current != null) {
             Card(
                 modifier = Modifier.fillMaxWidth(),
@@ -1923,7 +1942,7 @@ private fun JuzReaderContent(
                         Text("JUZ $juz", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
                     }
                     androidx.compose.material3.HorizontalDivider(color = Gold.copy(alpha = .65f))
-                    current.value.groupBy { it.surahName }.forEach { (surahName, ayahs) ->
+                    pageVerses.groupBy { it.surahName }.forEach { (surahName, ayahs) ->
                         Text(surahName, modifier = Modifier.fillMaxWidth(), color = Forest,
                             fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
                         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
@@ -1972,7 +1991,7 @@ private fun JuzReaderContent(
                 ) { Text("Next page ›") }
             }
             Text(
-                "${current.value.size} ayahs on this page · ${verses.size} ayahs in Para $juz",
+                "${pageVerses.size} ayahs on this Mushaf page · ${verses.size} ayahs in Para $juz",
                 modifier = Modifier.fillMaxWidth(), color = Muted, fontSize = 11.sp, textAlign = TextAlign.Center
             )
         }
