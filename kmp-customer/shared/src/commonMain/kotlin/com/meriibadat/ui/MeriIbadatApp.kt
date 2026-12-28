@@ -304,8 +304,9 @@ fun MeriIbadatApp() {
         }
     }
 
-    AppBackHandler(enabled = feature != null || selectedSurah != null || tab != QalboraTab.HOME) {
+    AppBackHandler(enabled = feature != null || selectedSurah != null || selectedJuz > 0 || tab != QalboraTab.HOME) {
         when {
+            selectedJuz > 0 -> { selectedJuz = 0; juzVerses = emptyList() }
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
             feature != null -> {
                 feature = null
@@ -1702,20 +1703,7 @@ private fun QuranReader(
                         },
                         colors = ButtonDefaults.buttonColors(containerColor = Forest)
                     ) { Text(if (audioPlaying) "Ⅱ Pause" else if (audioStarted) "▶ Resume" else "▶ Play again") }
-                    Text("Reciter", color = Muted, fontSize = 11.sp)
-                    DropdownMenu(expanded = qariMenu, onDismissRequest = { qariMenu = false }) {
-                        qaris.forEach { qari ->
-                            DropdownMenuItem(text = { Text(qari.first) }, onClick = {
-                                selectedQari = qari.second
-                                qariMenu = false
-                                audioPlayer.release()
-                                audioStarted = false
-                                audioPlaying = false
-                                audioMessage = null
-                            })
-                        }
-                    }
-                    OutlinedButton(onClick = { qariMenu = true }) { Text("Change") }
+
                 }
                 audioMessage?.let { Text(it, color = Color(0xFF9B3B36), fontSize = 12.sp) }
             }
