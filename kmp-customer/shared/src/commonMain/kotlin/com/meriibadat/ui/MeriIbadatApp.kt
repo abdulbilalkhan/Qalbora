@@ -1930,6 +1930,7 @@ private fun QaidaArabicAlphabetContent() {
     }
 }
 
+@Composable
 private fun JuzReaderContent(
     juz: Int,
     verses: List<JuzVerse>,
