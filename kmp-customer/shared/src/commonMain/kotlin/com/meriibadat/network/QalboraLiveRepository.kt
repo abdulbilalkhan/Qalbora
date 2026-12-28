@@ -235,6 +235,21 @@ class QalboraLiveRepository(
         }
     }
 
+    suspend fun reverseGeocode(latitude: Double, longitude: Double): String {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        val response = client.get(
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latitude&lon=$longitude&zoom=14&addressdetails=1"
+        ).bodyAsText()
+        val address = json.parseToJsonElement(response).jsonObject["address"]?.jsonObject
+            ?: return "Selected location"
+        val areaKeys = listOf("neighbourhood", "suburb", "quarter", "village", "town", "city_district", "city", "municipality", "county")
+        val area = areaKeys.firstNotNullOfOrNull { key ->
+            address[key]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+        }
+        val region = address["state"]?.jsonPrimitive?.content
+        return listOfNotNull(area, region).distinct().joinToString(", ").ifBlank { "Selected location" }
+    }
+
     suspend fun nearbyMasjids(latitude: Double, longitude: Double, radiusMeters: Int = 5000): List<NearbyMasjid> {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         require(radiusMeters in 250..20000)
