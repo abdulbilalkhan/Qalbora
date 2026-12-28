@@ -42,6 +42,7 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
             } else {
                 status = "Finding an accurate location…"
                 var finished = false
+                lateinit var listener: LocationListener
                 fun accept(location: Location) {
                     if (!finished && location.hasAccuracy() && location.accuracy <= 1000f) {
                         finished = true
@@ -50,7 +51,7 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
                         status = "Location updated"
                     }
                 }
-                val listener = object : LocationListener {
+                listener = object : LocationListener {
                     override fun onLocationChanged(location: Location) = accept(location)
                     @Deprecated("Deprecated by Android")
                     override fun onStatusChanged(provider: String?, statusCode: Int, extras: Bundle?) = Unit
