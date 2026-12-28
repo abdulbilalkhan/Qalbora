@@ -1789,10 +1789,11 @@ private fun JuzReaderContent(juz: Int, verses: List<JuzVerse>, onBack: () -> Uni
 @Composable
 private fun LanguageSelectionContent(language: QalboraLanguage, onSelect: (String) -> Unit, onBack: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Settings", color = Forest, fontWeight = FontWeight.SemiBold,
-            modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
-        Text("App language", color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
-        Text("Choose the language used for the Qalbora interface.", color = Muted, fontSize = 13.sp)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text("‹", Modifier.clickable(onClick = onBack), color = Forest, fontSize = 30.sp)
+            Text("App Language", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        }
+        Text("LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         QalboraLanguage.entries.forEach { option ->
             Card(Modifier.fillMaxWidth().clickable { onSelect(option.code) },
                 shape = RoundedCornerShape(16.dp),
@@ -1852,7 +1853,7 @@ private fun SettingsContent(
         Text("TIME FORMAT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         SettingsNavigationCard("Time Format", "Choose 12-hour or 24-hour clock") { onFeature("Time Format") }
         Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        SettingsNavigationCard(language.label, "Choose your preferred app language") { onLanguagePage() }
+        SettingsNavigationCard("App Language", language.label) { onLanguagePage() }
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("📖", appText(language, "Al Quran"), "Browse by Surah or Para, search and read translations", Mint) { onFeature("Al Quran") }
         FeatureCard("ا ب ت", "Qaida Learning", "Learn Arabic letters, vowels, joining, reading rules and Tajweed step by step", Sage) { onFeature("Qaida Learning") }
