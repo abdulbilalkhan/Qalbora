@@ -1141,15 +1141,7 @@ private fun FeatureDetail(
                             Text(it.dateLabel, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                             Text(it.cityLabel + " • Hijri " + it.hijriDate, color = Muted, fontSize = 12.sp)
                             Surface(Modifier.fillMaxWidth().height(1.dp), color = Forest.copy(alpha = 0.12f)) {}
-                            listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) ->
-                                if (name == "Sunrise") PrayerTimeRow(name, time)
-                                else PrayerNotificationSettings(
-                                    prayerTimes = listOf(name to time),
-                                    dateLabel = it.dateLabel,
-                                    cityLabel = it.cityLabel,
-                                    timeZoneId = it.timeZoneId
-                                )
-                            }
+                            listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) -> PrayerTimeRow(name, time) }
                             Text("Calculation: " + it.calculationMethod, color = Muted, fontSize = 10.sp)
                         }
                     }
@@ -1664,7 +1656,15 @@ private fun IbaadaatContent(
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
-                    listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
+                    listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { (name, time) ->
+                        if (name == "Sunrise" || name == "Sunset") PrayerTimeRow(name, time)
+                        else PrayerNotificationSettings(
+                            prayerTimes = listOf(name to time),
+                            dateLabel = prayer.dateLabel,
+                            cityLabel = prayer.cityLabel,
+                            timeZoneId = prayer.timeZoneId
+                        )
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
