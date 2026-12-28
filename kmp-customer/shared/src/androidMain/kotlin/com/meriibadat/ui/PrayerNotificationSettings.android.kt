@@ -170,7 +170,6 @@ internal object PrayerReminderScheduler {
         val zone = runCatching { java.time.ZoneId.of(prefs.getString("scheduled_timezone", null) ?: "UTC") }.getOrElse { java.time.ZoneId.systemDefault() }
         val parsed = parsePrayerLocalTime(time) ?: return
         val next = java.time.ZonedDateTime.now(zone).toLocalDate().plusDays(1).atTime(parsed).atZone(zone)
-        ensureChannel(context)
         val intent = Intent(context, PrayerAlarmReceiver::class.java).apply { action = "com.qalbora.app.PRAYER_REMINDER"; putExtra("prayer_name", prayer) }
         val pending = PendingIntent.getBroadcast(context, prayer.hashCode(), intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val alarm = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
