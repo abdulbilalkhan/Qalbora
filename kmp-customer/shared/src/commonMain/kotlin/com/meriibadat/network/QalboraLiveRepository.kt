@@ -216,6 +216,49 @@ class QalboraLiveRepository(
             )
         }
     }
+    suspend fun quranPage(page: Int, translationEdition: String = "en.sahih"): List<JuzVerse> {
+        require(page in 1..604)
+        require(translationEdition in setOf("en.sahih", "hi.hindi", "ur.jalandhry"))
+
+        // Fetch the complete printed Mushaf page in both editions. A page can cross
+        // a Juz boundary, so this is intentionally separate from the Juz ayah list.
+        val (arabicResponse, translationResponse) = coroutineScope {
+            val arabic = async {
+                client.get("https://api.alquran.cloud/v1/page/$page/quran-uthmani").bodyAsText()
+            }
+            val translated = async {
+                client.get("https://api.alquran.cloud/v1/page/$page/$translationEdition").bodyAsText()
+            }
+            arabic.await() to translated.await()
+        }
+
+        val arabicAyahs = json.parseToJsonElement(arabicResponse)
+            .jsonObject.getValue("data").jsonObject.getValue("ayahs").jsonArray
+        val translatedAyahs = json.parseToJsonElement(translationResponse)
+            .jsonObject.getValue("data").jsonObject.getValue("ayahs").jsonArray
+        val translationsByNumber = translatedAyahs.associate { item ->
+            val obj = item.jsonObject
+            obj.getValue("number").jsonPrimitive.content.toInt() to
+                obj.getValue("text").jsonPrimitive.content
+        }
+
+        return arabicAyahs.map { ayah ->
+            val obj = ayah.jsonObject
+            val globalNumber = obj.getValue("number").jsonPrimitive.content.toInt()
+            val surah = obj.getValue("surah").jsonObject
+            JuzVerse(
+                surahName = surah.getValue("englishName").jsonPrimitive.content,
+                numberInSurah = obj.getValue("numberInSurah").jsonPrimitive.content.toInt(),
+                arabic = obj.getValue("text").jsonPrimitive.content,
+                translation = translationsByNumber[globalNumber]
+                    ?: error("Translation missing for Quran ayah $globalNumber."),
+                globalNumber = globalNumber,
+                page = page,
+                juz = obj["juz"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1
+            )
+        }
+    }
+
     suspend fun qibla(latitude: Double, longitude: Double): LiveQibla {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         val response = client.get("https://api.aladhan.com/v1/qibla/$latitude/$longitude").bodyAsText()
