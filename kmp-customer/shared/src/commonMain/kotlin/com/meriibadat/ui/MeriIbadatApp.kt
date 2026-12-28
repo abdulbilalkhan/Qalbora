@@ -892,11 +892,11 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
                 Text(currentTime, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
-        Card(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Card(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
             Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text(nextTime, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
+                Text(nextTime, color = Forest, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
     }
