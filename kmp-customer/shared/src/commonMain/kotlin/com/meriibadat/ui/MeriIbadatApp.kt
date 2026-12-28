@@ -172,7 +172,6 @@ fun MeriIbadatApp() {
     var surahs by remember { mutableStateOf<List<SurahSummary>>(emptyList()) }
     var verses by remember { mutableStateOf<List<QuranVerse>>(emptyList()) }
     var selectedSurah by remember { mutableStateOf<SurahSummary?>(null) }
-    var surahPreview by remember { mutableStateOf<SurahSummary?>(null) }
     var selectedJuz by remember { mutableIntStateOf(0) }
     var juzVerses by remember { mutableStateOf<List<JuzVerse>>(emptyList()) }
     var quranSearch by remember { mutableStateOf("") }
@@ -494,7 +493,12 @@ fun MeriIbadatApp() {
                                         it.englishMeaning.contains(quranSearch.trim(), ignoreCase = true) ||
                                         it.arabicName.contains(quranSearch.trim())
                                 }.forEach { surah ->
-                                    Card(Modifier.fillMaxWidth().clickable { surahPreview = surah },
+                                    Card(Modifier.fillMaxWidth().clickable {
+                                        lastReadSurahNumber = surah.number
+                                        learningPreferences.putInt("quran_last_surah", surah.number)
+                                        selectedSurah = surah
+                                        runRemote { verses = repository.surahVerses(surah.number, selectedTranslation) }
+                                    },
                                         colors = CardDefaults.cardColors(containerColor = Mint), shape = RoundedCornerShape(14.dp)) {
                                         Row(Modifier.padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
                                             Text(surah.number.toString(), color = Forest, fontWeight = FontWeight.Bold)
@@ -567,31 +571,6 @@ fun MeriIbadatApp() {
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
-                    }
-                }
-                if (surahPreview != null) {
-                    Dialog(onDismissRequest = { surahPreview = null }) {
-                        val preview = surahPreview!!
-                        Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
-                            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                Text(preview.arabicName, color = Forest, fontSize = 28.sp, fontWeight = FontWeight.Bold)
-                                Text("${preview.number}. ${preview.englishName}", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                                Text(preview.englishMeaning, color = Muted)
-                                Text("${preview.ayahCount} Ayahs · ${preview.revelationType}", color = Muted, fontSize = 12.sp)
-                                Text("Open this Surah to read the Arabic text and selected translation.", color = Ink, fontSize = 13.sp)
-                                PrimaryAction("Read Surah") {
-                                    val chosen = preview
-                                    surahPreview = null
-                                    lastReadSurahNumber = chosen.number
-                                    learningPreferences.putInt("quran_last_surah", chosen.number)
-                                    runRemote {
-                                        selectedSurah = chosen
-                                        verses = repository.surahVerses(chosen.number, selectedTranslation)
-                                    }
-                                }
-                                OutlinedButton(onClick = { surahPreview = null }, modifier = Modifier.fillMaxWidth()) { Text("Close") }
-                            }
-                        }
                     }
                 }
                 Surface(color = Color.White, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
@@ -847,7 +826,20 @@ private fun HomeContent(
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Show prayer times") }
                 } else {
                     CurrentNextPrayerCards(prayer)
-                    PrayerDayArc(prayer)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("SUHOOR ENDS · IMSAK", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
+                            Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Text("IFTAR · MAGHRIB", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.maghrib, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("Sunrise  " + prayer.sunrise, color = Muted, fontSize = 11.sp)
                         Text("Sunset  " + prayer.sunset, color = Muted, fontSize = 11.sp)
@@ -1425,6 +1417,7 @@ private fun QuranReader(
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
     var activeAyah by remember { mutableIntStateOf(0) }
+    var showRecitationPopup by remember { mutableStateOf(false) }
     var selectedQari by remember { mutableStateOf("ar.alafasy") }
     var qariMenu by remember { mutableStateOf(false) }
     val qaris = listOf(
@@ -1498,6 +1491,7 @@ private fun QuranReader(
                             }
                             audioPlaying = true
                         }
+                        showRecitationPopup = true
                     }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text(if (audioPlaying) "Ⅱ Pause" else "▶ Play") }
                 }
             }
@@ -1510,6 +1504,7 @@ private fun QuranReader(
                     activeAyah = verse.numberInSurah
                     audioPlaying = true
                     audioStarted = true
+                    showRecitationPopup = true
                 }, shape = RoundedCornerShape(20.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = if (active) 4.dp else 1.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1524,6 +1519,27 @@ private fun QuranReader(
             }
         }
         if (verses.isEmpty()) Text("Loading verses…", color = Muted)
+    }
+    if (showRecitationPopup && audioStarted) {
+        Dialog(onDismissRequest = { showRecitationPopup = false }) {
+            Card(shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Text("QURAN RECITATION", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                    Text(surah.englishName, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                    Text(if (activeAyah > 0) "Currently selected · Ayah $activeAyah" else "Surah recitation", color = Muted, fontSize = 13.sp)
+                    Text(qaris.first { it.second == selectedQari }.first, color = Forest, fontSize = 12.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Button(onClick = {
+                            if (audioPlaying) { audioPlayer.pause(); audioPlaying = false }
+                            else { audioPlayer.resume(); audioPlaying = true }
+                        }, modifier = Modifier.weight(1f), colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
+                            Text(if (audioPlaying) "Ⅱ Pause" else "▶ Resume")
+                        }
+                        OutlinedButton(onClick = { audioPlayer.release(); audioPlaying = false; audioStarted = false; showRecitationPopup = false }) { Text("Stop") }
+                    }
+                }
+            }
+        }
     }
 }
 @Composable
@@ -1556,7 +1572,7 @@ private fun IbaadaatContent(
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(prayer?.cityLabel ?: "Waiting for precise location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Device coordinates: $latitude, $longitude", color = Muted, fontSize = 10.sp)
+                Text("Prayer times for your selected area", color = Muted, fontSize = 11.sp)
                 CurrentLocationButton(onLocation = onUseLocation)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
@@ -1566,16 +1582,14 @@ private fun IbaadaatContent(
                         Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Midday", color = Muted, fontSize = 10.sp); Text(prayer.dhuhr, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                         Column(horizontalAlignment = Alignment.CenterHorizontally) { Text("Sunset", color = Muted, fontSize = 10.sp); Text(prayer.sunset, color = Ink, fontSize = 12.sp, fontWeight = FontWeight.SemiBold) }
                     }
-                    if (prayer.hijriDate.contains("Ramadan", ignoreCase = true) || prayer.hijriDate.contains("Ramadhan", ignoreCase = true)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Suhoor ends (Imsak)", color = Muted, fontSize = 10.sp)
-                                Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            }
-                            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Text("Iftaar (Maghrib)", color = Muted, fontSize = 10.sp)
-                                Text(prayer.maghrib, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                            }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Suhoor ends (Imsak)", color = Muted, fontSize = 10.sp)
+                            Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text("Iftaar (Maghrib)", color = Muted, fontSize = 10.sp)
+                            Text(prayer.maghrib, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Text("Calculation: ${prayer.calculationMethod} • ${prayer.timeZoneId}", color = Muted, fontSize = 10.sp)
