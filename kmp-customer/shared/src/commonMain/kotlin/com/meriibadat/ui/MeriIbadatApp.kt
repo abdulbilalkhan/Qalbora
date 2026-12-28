@@ -283,6 +283,25 @@ fun MeriIbadatApp() {
         }
     }
 
+    LaunchedEffect(locationRefreshKey, feature, latitude, longitude) {
+        if (locationRefreshKey > 1) {
+            when (feature) {
+                "Qibla" -> runRemote {
+                    qibla = repository.qibla(latitude.toDouble(), longitude.toDouble()).directionDegrees
+                }
+                "Nearby Masjids" -> runRemote {
+                    masjids = repository.nearbyMasjids(latitude.toDouble(), longitude.toDouble())
+                }
+                "Ramadan" -> runRemote {
+                    ramadanRows = repository.ramadanCalendar(
+                        latitude.toDouble(), longitude.toDouble(), ramadanYear.toInt(),
+                        ramadanMonth.toInt(), method, if (hanafi) 1 else 0
+                    )
+                }
+            }
+        }
+    }
+
     AppBackHandler(enabled = feature != null || selectedSurah != null || tab != QalboraTab.HOME) {
         when {
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
@@ -985,8 +1004,10 @@ private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
                 Text("Check the timetable and location settings.", color = Color.White.copy(alpha = 0.82f), fontSize = 12.sp)
             } else {
                 Text(timeline.currentPrayer, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("NEXT: " + timeline.nextPrayer + if (timeline.nextPrayerIsTomorrow) " • TOMORROW" else "",
-                    color = Color(0xFFCDE9D9), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("NEXT: " + timeline.nextPrayer + " · " +
+                    "%02d:%02d".format(timeline.nextPrayerTime.hour, timeline.nextPrayerTime.minute) +
+                    if (timeline.nextPrayerIsTomorrow) " • TOMORROW" else "",
+                    color = Color(0xFFCDE9D9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 val hours = seconds / 3600
                 val minutes = (seconds % 3600) / 60
                 val remainder = seconds % 60
