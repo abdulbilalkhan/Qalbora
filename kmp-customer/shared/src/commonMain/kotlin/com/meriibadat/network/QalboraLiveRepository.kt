@@ -242,12 +242,19 @@ class QalboraLiveRepository(
         ).bodyAsText()
         val address = json.parseToJsonElement(response).jsonObject["address"]?.jsonObject
             ?: return "Selected location"
-        val areaKeys = listOf("neighbourhood", "suburb", "quarter", "village", "town", "city_district", "city", "municipality", "county")
-        val area = areaKeys.firstNotNullOfOrNull { key ->
+        // Prefer the most specific sub-locality, then fall back to the locality.
+        val subLocalityKeys = listOf(
+            "neighbourhood", "suburb", "quarter", "residential", "hamlet",
+            "allotments", "isolated_dwelling", "city_district"
+        )
+        val localityKeys = listOf("village", "town", "city", "municipality", "county")
+        val subLocality = subLocalityKeys.firstNotNullOfOrNull { key ->
             address[key]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
         }
-        val region = address["state"]?.jsonPrimitive?.content
-        return listOfNotNull(area, region).distinct().joinToString(", ").ifBlank { "Selected location" }
+        val locality = localityKeys.firstNotNullOfOrNull { key ->
+            address[key]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
+        }
+        return (subLocality ?: locality ?: "Selected location").trim()
     }
 
     suspend fun nearbyMasjids(latitude: Double, longitude: Double, radiusMeters: Int = 5000): List<NearbyMasjid> {
