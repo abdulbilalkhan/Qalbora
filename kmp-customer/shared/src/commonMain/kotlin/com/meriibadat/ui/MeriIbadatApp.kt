@@ -800,7 +800,7 @@ private fun HomeContent(
                     Text("القرآن الكريم", color = Forest, fontSize = 23.sp)
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("Quran Learning", color = Ink, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        Text("Read & listen", color = Muted, fontSize = 11.sp)
+                        Text("Continue Reading", color = Muted, fontSize = 11.sp)
                     }
                 }
             }
@@ -812,15 +812,6 @@ private fun HomeContent(
                         Text("Coming soon", color = Muted, fontSize = 11.sp)
                     }
                 }
-            }
-        }
-        Card(Modifier.fillMaxWidth().clickable(onClick = onOpenQuran), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFF4F1E4))) {
-            Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text("CONTINUE READING", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                    Text("Open Surah list", color = Muted, fontSize = 12.sp)
-                }
-                Text("۞", color = Forest, fontSize = 34.sp)
             }
         }
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayer), shape = RoundedCornerShape(23.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
@@ -837,28 +828,6 @@ private fun HomeContent(
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Show prayer times") }
                 } else {
                     CurrentNextPrayerCards(prayer)
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Card(Modifier.weight(1f).height(70.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
-                            Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.Center) {
-                                Text("CURRENT PRAYER TIME", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                val zone = remember(prayer.timeZoneId) { runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() } }
-                                val currentPrayerTime = remember(prayer) {
-                                    val now = Clock.System.now().toLocalDateTime(zone).time
-                                    val entries = listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha)
-                                    entries.lastOrNull { (_, value) ->
-                                        runCatching { LocalTime.parse(value) <= now }.getOrDefault(false)
-                                    }?.second ?: prayer.fajr
-                                }
-                                Text(currentPrayerTime, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                        Card(Modifier.weight(1f).height(70.dp), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
-                            Column(Modifier.fillMaxSize().padding(11.dp), verticalArrangement = Arrangement.Center) {
-                                Text("ISHA TIME", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.isha, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
