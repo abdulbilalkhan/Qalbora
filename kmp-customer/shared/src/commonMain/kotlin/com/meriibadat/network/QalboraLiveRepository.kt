@@ -42,6 +42,14 @@ data class QuranVerse(
     val globalNumber: Int = numberInSurah
 )
 
+data class JuzVerse(
+    val surahName: String,
+    val numberInSurah: Int,
+    val arabic: String,
+    val translation: String,
+    val globalNumber: Int
+)
+
 data class LiveQibla(
     val directionDegrees: Double
 )
@@ -123,6 +131,30 @@ class QalboraLiveRepository(
             val numberInSurah = ayah.jsonObject.getValue("numberInSurah").jsonPrimitive.content.toInt()
             val globalNumber = ayah.jsonObject.getValue("number").jsonPrimitive.content.toInt()
             QuranVerse(numberInSurah, arabic, translation, globalNumber)
+        }
+    }
+
+    suspend fun juzVerses(number: Int, translationEdition: String = "en.sahih"): List<JuzVerse> {
+        require(number in 1..30)
+        require(translationEdition in setOf("en.sahih", "hi.hindi", "ur.jalandhry"))
+        val response = client.get(
+            "https://api.alquran.cloud/v1/juz/$number/editions/quran-uthmani,$translationEdition"
+        ).bodyAsText()
+        val editions = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
+        val arabicAyahs = editions[0].jsonObject.getValue("ayahs").jsonArray
+        val translatedAyahs = editions[1].jsonObject.getValue("ayahs").jsonArray
+        return arabicAyahs.mapIndexed { index, ayah ->
+            val obj = ayah.jsonObject
+            val surahName = obj.getValue("surah").jsonObject.getValue("englishName").jsonPrimitive.content
+            val numberInSurah = obj.getValue("numberInSurah").jsonPrimitive.content.toInt()
+            val globalNumber = obj.getValue("number").jsonPrimitive.content.toInt()
+            JuzVerse(
+                surahName,
+                numberInSurah,
+                obj.getValue("text").jsonPrimitive.content,
+                translatedAyahs[index].jsonObject.getValue("text").jsonPrimitive.content,
+                globalNumber
+            )
         }
     }
 
