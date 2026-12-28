@@ -21,58 +21,60 @@ import androidx.compose.ui.platform.LocalContext
 @Composable
 actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
     val context = LocalContext.current
-    var status by remember { mutableStateOf("Use my current location") }
+    var status by remember { mutableStateOf("Refresh current location") }
     Button(onClick = {
         val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         val coarse = context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
-        if (!fine && !coarse) {
+        if (!fine) {
             (context as? Activity)?.requestPermissions(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 7102
             )
-            status = "Allow location permission, then tap again"
-        } else {
-            val manager = context.getSystemService(LocationManager::class.java)
-            val provider = when {
-                fine && manager.isProviderEnabled(LocationManager.GPS_PROVIDER) -> LocationManager.GPS_PROVIDER
-                manager.isProviderEnabled(LocationManager.NETWORK_PROVIDER) -> LocationManager.NETWORK_PROVIDER
-                else -> null
-            }
-            if (provider == null) {
-                status = "Turn on device location services"
-            } else {
-                status = "Finding an accurate location…"
-                var finished = false
-                lateinit var listener: LocationListener
-                fun accept(location: Location) {
-                    if (!finished && location.hasAccuracy() && location.accuracy <= 1000f) {
-                        finished = true
-                        manager.removeUpdates(listener)
-                        onLocation(location.latitude, location.longitude)
-                        status = "Location updated"
-                    }
-                }
-                listener = object : LocationListener {
-                    override fun onLocationChanged(location: Location) = accept(location)
-                    @Deprecated("Deprecated by Android")
-                    override fun onStatusChanged(provider: String?, statusCode: Int, extras: Bundle?) = Unit
-                    override fun onProviderEnabled(provider: String) = Unit
-                    override fun onProviderDisabled(provider: String) = Unit
-                }
-                runCatching {
-                    manager.getLastKnownLocation(provider)?.let(::accept)
-                    if (!finished) manager.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
-                    Handler(Looper.getMainLooper()).postDelayed({
-                        if (!finished) {
-                            finished = true
-                            manager.removeUpdates(listener)
-                            status = "Could not get a location accurate within 1 km. Try again outdoors."
-                        }
-                    }, 20000L)
-                }.onFailure {
-                    manager.removeUpdates(listener)
-                    status = "Unable to read location. Check permissions and GPS."
+            status = if (coarse) "Allow precise location in the permission prompt" else "Allow precise location, then tap again"
+            return@Button
+        }
+        val manager = context.getSystemService(LocationManager::class.java)
+        val providers = manager.getProviders(true).filter { it == LocationManager.GPS_PROVIDER || it == LocationManager.NETWORK_PROVIDER }
+        if (providers.isEmpty()) {
+            status = "Turn on device location services"
+            return@Button
+        }
+        status = "Getting a fresh GPS fix…"
+        var finished = false
+        lateinit var listener: LocationListener
+        val handler = Handler(Looper.getMainLooper())
+        fun finish(message: String) {
+            if (finished) return
+            finished = true
+            runCatching { manager.removeUpdates(listener) }
+            handler.removeCallbacksAndMessages(null)
+            status = message
+        }
+        listener = object : LocationListener {
+            override fun onLocationChanged(location: Location) {
+                val ageMs = (android.os.SystemClock.elapsedRealtimeNanos() - location.elapsedRealtimeNanos) / 1_000_000
+                val fresh = ageMs in 0..15_000
+                val accurate = location.hasAccuracy() && location.accuracy <= 1000f
+                if (fresh && accurate) {
+                    finish("Location updated")
+                    onLocation(location.latitude, location.longitude)
+                } else {
+                    status = "Waiting for a fresh, accurate GPS fix…"
                 }
             }
+            @Deprecated("Deprecated by Android")
+            override fun onStatusChanged(provider: String?, statusCode: Int, extras: Bundle?) = Unit
+            override fun onProviderEnabled(provider: String) = Unit
+            override fun onProviderDisabled(provider: String) = Unit
+        }
+        runCatching {
+            providers.forEach { provider ->
+                manager.requestLocationUpdates(provider, 1000L, 0f, listener, Looper.getMainLooper())
+            }
+            handler.postDelayed({
+                finish("Couldn't get a fresh location within 1 km. Move outdoors and retry.")
+            }, 30000L)
+        }.onFailure {
+            finish("Unable to access location. Check precise-location permission and GPS.")
         }
     }) { Text(status) }
 }
