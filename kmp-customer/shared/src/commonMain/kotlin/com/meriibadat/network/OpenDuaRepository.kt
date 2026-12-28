@@ -131,17 +131,15 @@ class OpenDuaRepository(
 
     private suspend fun catalogue(): JsonObject {
         val cached = settings.getStringOrNull(catalogueKey)
-        return try {
-            val response = client.get(catalogueUrl).bodyAsText()
-            val parsed = json.parseToJsonElement(response).jsonObject
-            require(parsed["dataVersion"]?.stringValue() == "0.0.5")
-            require((parsed["entries"] as? JsonArray)?.size ?: 0 >= 250)
-            settings.putString(catalogueKey, response)
-            parsed
-        } catch (failure: Throwable) {
-            if (cached.isNullOrBlank()) throw failure
-            json.parseToJsonElement(cached).jsonObject
+        if (!cached.isNullOrBlank()) {
+            return json.parseToJsonElement(cached).jsonObject
         }
+        val response = client.get(catalogueUrl).bodyAsText()
+        val parsed = json.parseToJsonElement(response).jsonObject
+        require(parsed["dataVersion"]?.stringValue() == "0.0.5")
+        require(((parsed["entries"] as? JsonArray)?.size ?: 0) >= 250)
+        settings.putString(catalogueKey, response)
+        return parsed
     }
 
     private fun JsonObject.string(key: String): String? =
