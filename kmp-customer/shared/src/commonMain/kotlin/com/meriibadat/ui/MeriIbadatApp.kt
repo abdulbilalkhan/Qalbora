@@ -1889,11 +1889,9 @@ private fun SettingsContent(
     onSignOut: () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("NOTIFICATIONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Text("APP SETTINGS", color = Muted, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         SettingsNavigationCard("Notification", "Prayer reminders and alarm preferences") { onFeature("Notifications") }
-        Text("TIME FORMAT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         SettingsNavigationCard("Time Format", "Choose 12-hour or 24-hour clock") { onFeature("Time Format") }
-        Text("APP LANGUAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         SettingsNavigationCard("App Language", language.label) { onLanguagePage() }
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("📖", appText(language, "Al Quran"), "Browse by Surah or Para, search and read translations", Mint) { onFeature("Al Quran") }
