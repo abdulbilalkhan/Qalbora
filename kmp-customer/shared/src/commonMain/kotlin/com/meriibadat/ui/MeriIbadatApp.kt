@@ -1845,9 +1845,62 @@ private fun SettingsContent(
     onSignUp: () -> Unit,
     onSignOut: () -> Unit
 ) {
+    val preferences = remember { Settings() }
+    var notificationsEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_notifications_enabled", true)) }
+    var alarmEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_alarm_enabled", true)) }
+    var vibrationEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_vibration_enabled", false)) }
+    var use24Hour by remember { mutableStateOf(preferences.getBoolean("time_format_24_hour", true)) }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
+        Text("NOTIFICATIONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Prayer notifications", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("Allow reminders for prayers enabled in Ibaadat.", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = notificationsEnabled, onCheckedChange = {
+                        notificationsEnabled = it
+                        preferences.putBoolean("prayer_notifications_enabled", it)
+                    })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Alarm sound", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text("Play sound when a prayer reminder arrives.", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = alarmEnabled, onCheckedChange = {
+                        alarmEnabled = it
+                        preferences.putBoolean("prayer_alarm_enabled", it)
+                    })
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Vibration", color = Ink, fontWeight = FontWeight.SemiBold)
+                        Text(if (alarmEnabled) "Optional vibration with the alarm." else "Use vibration instead of alarm sound.", color = Muted, fontSize = 11.sp)
+                    }
+                    Switch(checked = vibrationEnabled, onCheckedChange = {
+                        vibrationEnabled = it
+                        preferences.putBoolean("prayer_vibration_enabled", it)
+                    })
+                }
+            }
+        }
+        Text("TIME FORMAT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Row(Modifier.fillMaxWidth().padding(15.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("24-hour time", color = Ink, fontWeight = FontWeight.SemiBold)
+                    Text(if (use24Hour) "Example: 19:28" else "Example: 7:28 PM", color = Muted, fontSize = 11.sp)
+                }
+                Switch(checked = use24Hour, onCheckedChange = {
+                    use24Hour = it
+                    preferences.putBoolean("time_format_24_hour", it)
+                })
+            }
+        }
         Card(Modifier.fillMaxWidth().clickable(onClick = onLanguagePage), shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = Sage)) {
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
