@@ -33,6 +33,8 @@ import com.meriibadat.network.OpenDuaChapter
 import com.meriibadat.network.OpenDuaListItem
 import com.meriibadat.network.OpenDuaRepository
 import com.meriibadat.network.OpenDuaText
+import com.meriibadat.audio.QuranAudioPlayer
+import androidx.compose.material3.Slider
 import com.russhwolf.settings.Settings
 
 private data class DuaUiGroup(val title: String, val icon: String, val keywords: List<String>)
@@ -61,6 +63,13 @@ private fun duaGroupFor(chapter: OpenDuaChapter): DuaUiGroup {
 fun OpenDuaBrowser() {
     val repository = remember { OpenDuaRepository() }
     val preferences = remember { Settings() }
+    val audioPlayer = remember { QuranAudioPlayer() }
+    var isPlaying by remember { mutableStateOf(false) }
+    var audioError by remember { mutableStateOf<String?>(null) }
+    var arabicTextSize by remember { mutableStateOf(preferences.getFloat("dua_arabic_text_size", 30f).coerceIn(22f, 40f)) }
+    var offlineAvailable by remember { mutableStateOf(repository.isOfflineAvailable()) }
+    var downloading by remember { mutableStateOf(false) }
+    var downloadMessage by remember { mutableStateOf<String?>(null) }
     var chapters by remember { mutableStateOf<List<OpenDuaChapter>>(emptyList()) }
     var entries by remember { mutableStateOf<List<OpenDuaListItem>>(emptyList()) }
     var reading by remember { mutableStateOf<List<OpenDuaText>>(emptyList()) }
@@ -131,9 +140,20 @@ fun OpenDuaBrowser() {
                 Text("‹  " + (selectedChapter?.title ?: "Favourites"), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.clickable { selectedEntry = null; reading = emptyList() }.padding(vertical = 4.dp))
                 if (busy && reading.isEmpty()) CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF087653), strokeWidth = 2.dp)
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Arabic text size", color = Color(0xFF68766F), fontSize = 11.sp)
+                    Text(arabicTextSize.toInt().toString(), color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                }
+                Slider(value = arabicTextSize, onValueChange = {
+                    arabicTextSize = it
+                    preferences.putFloat("dua_arabic_text_size", it)
+                }, valueRange = 22f..40f)
+                audioError?.let { DuaNotice("Audio", it) }
                 reading.forEachIndexed { index, dua ->
                     OpenDuaReadingCard(selectedEntry?.title.orEmpty(), index + 1, dua,
-                        favourites.containsKey(selectedEntry?.id)) {
+                        favourites.containsKey(selectedEntry?.id), arabicTextSize,
+                        onPlayAudio = { url -> audioError = null; audioPlayer.play(url) { message -> audioError = message; isPlaying = false }; isPlaying = true },
+                        onPauseAudio = { audioPlayer.pause(); isPlaying = false }, isPlaying = isPlaying) {
                         val item = selectedEntry
                         if (item != null) {
                             favourites = if (favourites.containsKey(item.id)) favourites - item.id
@@ -176,6 +196,19 @@ fun OpenDuaBrowser() {
                 if (favourites.isEmpty()) Text("Your favourite duas will appear here.", color = Color(0xFF68766F), fontSize = 13.sp)
             }
             else -> {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Text(if (offlineAvailable) "✓ Available offline" else "Download for offline", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                    androidx.compose.material3.OutlinedButton(onClick = { downloading = true; downloadMessage = null }, enabled = !downloading) {
+                        Text(if (downloading) "Downloading…" else if (offlineAvailable) "Refresh" else "Download", fontSize = 10.sp)
+                    }
+                }
+                if (downloading) LaunchedEffect(downloading) {
+                    runCatching { repository.downloadForOffline() }
+                        .onSuccess { count -> offlineAvailable = true; downloadMessage = "$count entries saved for offline reading." }
+                        .onFailure { downloadMessage = "Download failed. Please try again when connected." }
+                    downloading = false
+                }
+                downloadMessage?.let { Text(it, color = Color(0xFF68766F), fontSize = 10.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DuaFilterChip("All", true) { favouritesOnly = false }
                     DuaFilterChip("♥ Favourites", false) { favouritesOnly = true }
@@ -208,7 +241,7 @@ fun OpenDuaBrowser() {
 }
 
 @Composable
-private fun OpenDuaReadingCard(title: String, index: Int, dua: OpenDuaText, favourite: Boolean, onFavourite: () -> Unit) {
+private fun OpenDuaReadingCard(title: String, index: Int, dua: OpenDuaText, favourite: Boolean, arabicTextSize: Float, onPlayAudio: (String) -> Unit, onPauseAudio: () -> Unit, isPlaying: Boolean, onFavourite: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = Color(0xFFF0F3EC)),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
@@ -219,7 +252,12 @@ private fun OpenDuaReadingCard(title: String, index: Int, dua: OpenDuaText, favo
                     modifier = Modifier.clickable(onClick = onFavourite).padding(horizontal = 5.dp))
             }
             Text(dua.arabic, modifier = Modifier.fillMaxWidth(), color = Color(0xFF1D2B25),
-                fontSize = 27.sp, textAlign = TextAlign.End, lineHeight = 48.sp)
+                fontSize = arabicTextSize.sp, textAlign = TextAlign.End, lineHeight = (arabicTextSize * 1.75f).sp)
+            if (!dua.audioUrl.isNullOrBlank()) {
+                androidx.compose.material3.OutlinedButton(onClick = { if (isPlaying) onPauseAudio() else onPlayAudio(dua.audioUrl) }, modifier = Modifier.fillMaxWidth()) {
+                    Text(if (isPlaying) "Ⅱ  Pause recitation" else "▶  Listen · Muhammad Jumah", fontSize = 12.sp)
+                }
+            }
             if (dua.transliteration.isNotBlank()) Text(dua.transliteration, color = Color(0xFF087653), fontSize = 13.sp, fontWeight = FontWeight.Medium)
             if (dua.translation.isNotBlank()) Text(dua.translation, color = Color(0xFF68766F), fontSize = 13.sp, lineHeight = 20.sp)
             if (dua.repeatCount != null) Text("REPEAT  •  " + dua.repeatCount + " TIMES", color = Color(0xFF087653), fontSize = 10.sp, fontWeight = FontWeight.Bold)
