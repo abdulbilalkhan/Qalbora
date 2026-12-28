@@ -33,8 +33,14 @@ class QalboraAuthRepository(private val client: SupabaseClient) {
 
     suspend fun sendPasswordReset(email: String): AuthResult = runCatching {
         require(email.trim().contains("@")) { "Enter a valid email address." }
-        client.auth.resetPasswordForEmail(email.trim())
+        client.auth.resetPasswordForEmail(email.trim(), redirectUrl = QalboraSupabaseConfig.AUTH_REDIRECT_URL)
         AuthResult.PasswordResetSent(email.trim())
+    }.getOrElse { AuthResult.Failed(userMessage(it)) }
+
+    suspend fun updatePassword(newPassword: String): AuthResult = runCatching {
+        require(newPassword.length >= 8) { "Password must contain at least 8 characters." }
+        client.auth.updateUser { password = newPassword }
+        AuthResult.PasswordUpdated
     }.getOrElse { AuthResult.Failed(userMessage(it)) }
 
     suspend fun signOut(): AuthResult = runCatching {
@@ -59,6 +65,7 @@ sealed interface AuthResult {
     data class SignedIn(val email: String) : AuthResult
     data class EmailConfirmationRequired(val email: String) : AuthResult
     data class PasswordResetSent(val email: String) : AuthResult
+    data object PasswordUpdated : AuthResult
     data object SignedOut : AuthResult
     data class Failed(val message: String) : AuthResult
 }
