@@ -609,6 +609,7 @@ fun MeriIbadatApp() {
                         tab == QalboraTab.SETTINGS -> SettingsContent(
                             language = language,
                             signedInEmail = signedInEmail,
+                            prayer = prayer,
                             onLanguagePage = { feature = "App Language" },
                             onFeature = { feature = it },
                             onSignIn = { authMode = "signin"; onboardingPage = 3; onboardingComplete = false; showSplash = false },
@@ -1655,13 +1656,7 @@ private fun IbaadaatContent(
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 if (prayer != null) {
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { (name, time) ->
-                        if (name == "Sunrise" || name == "Sunset") PrayerTimeRow(name, time)
-                        else PrayerNotificationSettings(
-                            prayerTimes = listOf(name to time),
-                            dateLabel = prayer.dateLabel,
-                            cityLabel = prayer.cityLabel,
-                            timeZoneId = prayer.timeZoneId
-                        )
+                        PrayerTimeRow(name, time)
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
@@ -1837,6 +1832,7 @@ private fun HajjUmrahContent() {
 private fun SettingsContent(
     language: QalboraLanguage,
     signedInEmail: String?,
+    prayer: LivePrayerTimes?,
     onLanguagePage: () -> Unit,
     onFeature: (String) -> Unit,
     onSignIn: () -> Unit,
@@ -1844,7 +1840,6 @@ private fun SettingsContent(
     onSignOut: () -> Unit
 ) {
     val preferences = remember { Settings() }
-    var notificationsEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_notifications_enabled", true)) }
     var notificationDetailsExpanded by remember { mutableStateOf(false) }
     var use24Hour by remember { mutableStateOf(preferences.getBoolean("time_format_24_hour", true)) }
     val prayerNames = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -1857,62 +1852,22 @@ private fun SettingsContent(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("Prayer notifications", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text("Configure notification and alarm for each prayer.", color = Muted, fontSize = 11.sp)
+                        Text("Choose reminders and alarm sound separately for each prayer.", color = Muted, fontSize = 11.sp)
                     }
                     Text(if (notificationDetailsExpanded) "⌃" else "⌄", color = Forest, fontSize = 22.sp)
                 }
                 if (notificationDetailsExpanded) {
                     HorizontalDivider(color = Forest.copy(alpha = .15f))
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Column(Modifier.weight(1f)) {
-                            Text("Allow prayer notifications", color = Ink, fontWeight = FontWeight.SemiBold)
-                            Text("Master switch for all prayer reminders.", color = Muted, fontSize = 11.sp)
-                        }
-                        Switch(checked = notificationsEnabled, onCheckedChange = {
-                            notificationsEnabled = it
-                            preferences.putBoolean("prayer_notifications_enabled", it)
-                            if (!it) cancelAllPrayerReminders()
-                        })
-                    }
-                    prayerNames.forEach { prayerName ->
-                        val reminderKey = "enabled_$prayerName"
-                        val alarmKey = "prayer_alarm_$prayerName"
-                        val vibrationKey = "prayer_vibration_$prayerName"
-                        var reminderOn by remember(prayerName) { mutableStateOf(preferences.getBoolean(reminderKey, false)) }
-                        var alarmOn by remember(prayerName) { mutableStateOf(preferences.getBoolean(alarmKey, true)) }
-                        var vibrationOn by remember(prayerName) { mutableStateOf(preferences.getBoolean(vibrationKey, !preferences.getBoolean(alarmKey, true))) }
-                        Column(Modifier.fillMaxWidth().padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(prayerName, color = Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Notification", color = Ink, fontSize = 13.sp)
-                                Switch(checked = reminderOn, enabled = notificationsEnabled, onCheckedChange = {
-                                    reminderOn = it
-                                    preferences.putBoolean(reminderKey, it)
-                                })
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Text("Alarm sound", color = Ink, fontSize = 13.sp)
-                                Switch(checked = alarmOn, enabled = notificationsEnabled && reminderOn, onCheckedChange = {
-                                    alarmOn = it
-                                    preferences.putBoolean(alarmKey, it)
-                                    if (!it) {
-                                        vibrationOn = true
-                                        preferences.putBoolean(vibrationKey, true)
-                                    }
-                                })
-                            }
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                                Column(Modifier.weight(1f)) {
-                                    Text("Vibration", color = Ink, fontSize = 13.sp)
-                                    if (!alarmOn) Text("Enabled by default when alarm sound is off", color = Muted, fontSize = 10.sp)
-                                }
-                                Switch(checked = vibrationOn, enabled = notificationsEnabled && reminderOn, onCheckedChange = {
-                                    vibrationOn = it
-                                    preferences.putBoolean(vibrationKey, it)
-                                })
-                            }
-                        }
-                        if (prayerName != "Isha") HorizontalDivider(color = Forest.copy(alpha = .10f))
+                    val prayerTimes = prayer?.let { listOf("Fajr" to it.fajr, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha) } ?: emptyList()
+                    if (prayerTimes.isEmpty()) {
+                        Text("Load prayer times for your location to configure daily reminders.", color = Muted, fontSize = 12.sp)
+                    } else {
+                        PrayerNotificationSettings(
+                            prayerTimes = prayerTimes,
+                            dateLabel = prayer.dateLabel,
+                            cityLabel = prayer.cityLabel,
+                            timeZoneId = prayer.timeZoneId
+                        )
                     }
                 }
             }
