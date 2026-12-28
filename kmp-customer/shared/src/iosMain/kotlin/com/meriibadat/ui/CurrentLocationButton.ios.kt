@@ -37,6 +37,7 @@ actual fun CurrentLocationButton(
                     manager.stopUpdatingLocation()
                 } else {
                     status = "Waiting for fresh, accurate location…"
+                    manager.startUpdatingLocation()
                 }
             }
             override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
