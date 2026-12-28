@@ -103,10 +103,10 @@ private val Muted = Color(0xFF68766F)
 private val Rose = Color(0xFFC98291)
 
 private enum class QalboraLanguage(val code: String, val label: String) { ENGLISH("en", "English"), HINDI("hi", "हिन्दी"), URDU("ur", "اردو") }
-private enum class QalboraTab(val title: String, val symbol: String) { HOME("Home", "⌂"), READING("Reading", "📖"), IBAADAAT("Ibaadaat", "🕌"), PROGRESS("Progress", "▥"), SETTINGS("Settings", "⚙"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰") }
+private enum class QalboraTab(val title: String, val symbol: String) { HOME("Home", "⌂"), READING("Reading", "📖"), IBAADAAT("Ibaadaat", "🕌"), QIBLA("Qibla", "🧭"), SETTINGS("Settings", "⚙"), PRAYER("Prayer", "◷"), QURAN("Quran", "۞"), MORE("More", "☰") }
 private fun appText(language: QalboraLanguage, key: String): String {
     val table = mapOf(
-        "Home" to listOf("Home", "होम", "صفحۂ اول"), "Reading" to listOf("Reading", "पढ़ना", "مطالعہ"), "Ibaadaat" to listOf("Ibaadaat", "इबादत", "عبادات"), "Progress" to listOf("Progress", "प्रगति", "پیش رفت"), "Settings" to listOf("Settings", "सेटिंग्स", "ترتیبات"), "Prayer" to listOf("Prayer", "नमाज़", "نماز"),
+        "Home" to listOf("Home", "होम", "صفحۂ اول"), "Reading" to listOf("Reading", "पढ़ना", "مطالعہ"), "Ibaadaat" to listOf("Ibaadaat", "इबादत", "عبادات"), "Qibla" to listOf("Qibla", "क़िबला", "قبلہ"), "Settings" to listOf("Settings", "सेटिंग्स", "ترتیبات"), "Prayer" to listOf("Prayer", "नमाज़", "نماز"),
         "Quran" to listOf("Quran", "क़ुरआन", "قرآن"), "More" to listOf("More", "और", "مزید"),
         "Assalamu Alaikum" to listOf("Assalamu Alaikum", "अस्सलामु अलैकुम", "السلام علیکم"),
         "Your day with Qalbora" to listOf("Your day with Qalbora", "Qalbora के साथ आपका दिन", "Qalbora کے ساتھ آپ کا دن"),
@@ -311,7 +311,7 @@ fun MeriIbadatApp() {
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
             feature != null -> {
                 feature = null
-                if (tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN) tab = QalboraTab.HOME
+                if (tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.QIBLA) tab = QalboraTab.HOME
             }
             else -> tab = QalboraTab.HOME
         }
@@ -646,16 +646,7 @@ fun MeriIbadatApp() {
                                 }
                             }
                         )
-                        tab == QalboraTab.PROGRESS -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Your progress", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
-                            InfoCard(
-                                "Quran reading",
-                                if (lastReadSurahNumber > 0) "Last opened: Surah $lastReadSurahNumber. Your last opened Surah is saved on this device." else "Your Quran reading progress will appear here when you open a Surah.",
-                                Sage
-                            )
-                            InfoCard("Qaida learning", "Lesson completion tracking will be added with the Qaida lesson curriculum. Your account can sync progress after authentication is connected.", Mint)
-                            InfoCard("Prayer and Dhikr", "Tasbih totals are saved locally on this device. Prayer history tracking is not enabled yet.", Sage)
-                        }
+                        tab == QalboraTab.QIBLA -> Text("Open the Qibla compass", color = Muted, fontSize = 13.sp)
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
@@ -663,10 +654,10 @@ fun MeriIbadatApp() {
                 }
                 Surface(color = Color.White, shadowElevation = 12.dp, shape = RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp)) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp), horizontalArrangement = Arrangement.SpaceAround, verticalAlignment = Alignment.CenterVertically) {
-                        listOf(QalboraTab.HOME, QalboraTab.READING, QalboraTab.IBAADAAT, QalboraTab.PROGRESS, QalboraTab.SETTINGS).forEach { item ->
+                        listOf(QalboraTab.HOME, QalboraTab.READING, QalboraTab.IBAADAAT, QalboraTab.QIBLA, QalboraTab.SETTINGS).forEach { item ->
                             val selected = tab == item
                             Column(Modifier.weight(1f).clickable {
-                                feature = null; selectedSurah = null; tab = item
+                                feature = if (item == QalboraTab.QIBLA) "Qibla" else null; selectedSurah = null; tab = item
 
                             }.padding(vertical = 5.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Surface(color = if (selected) Sage else Color.Transparent, shape = RoundedCornerShape(12.dp)) {
@@ -889,9 +880,6 @@ private fun HomeContent(
                         }
                     }
                 }
-            }
-            Surface(color = Sage, shape = RoundedCornerShape(14.dp)) {
-                Text("☾", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Forest, fontSize = 22.sp)
             }
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
