@@ -64,6 +64,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meriibadat.audio.QuranAudioPlayer
@@ -971,9 +972,7 @@ private fun FeatureDetail(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
-                        IconButton(onClick = onTasbihReset) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Reset counter", tint = Forest)
-                        }
+                        Text("↻", color = Forest, fontSize = 26.sp, modifier = Modifier.clickable(onClick = onTasbihReset).padding(8.dp))
                         Text("Tasbih Counter", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
                         Spacer(Modifier.size(48.dp))
                     }
