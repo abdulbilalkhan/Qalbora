@@ -1,5 +1,6 @@
 package com.meriibadat.network
 
+import com.russhwolf.settings.Settings
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.statement.bodyAsText
@@ -36,87 +37,119 @@ data class OpenDuaText(
 )
 
 /**
- * OpenDua's versioned Hisn al-Muslim API. English editorial text and the
- * dataset structure are CC BY 4.0; attribution is shown in the Dua browser.
+ * Reads the immutable OpenDua v0.0.5 catalogue. One catalogue request provides
+ * the complete 132-chapter / 267-entry collection and can be retained locally
+ * for offline reading. OpenDua content and audio attribution is shown in UI.
  */
 class OpenDuaRepository(
-    private val client: HttpClient = createPlatformHttpClient()
+    private val client: HttpClient = createPlatformHttpClient(),
+    private val settings: Settings = Settings()
 ) {
     private val json = Json { ignoreUnknownKeys = true }
-    private val baseUrl = "https://api.opendua.org/v2"
+    private val catalogueKey = "opendua_catalogue_v005"
+    private val catalogueUrl = "https://opendua.org/v0.0.5/catalogue.json"
+
+    suspend fun downloadForOffline(): Int {
+        val response = client.get(catalogueUrl).bodyAsText()
+        val root = json.parseToJsonElement(response).jsonObject
+        require(root["dataVersion"]?.stringValue() == "0.0.5") {
+            "Unexpected OpenDua catalogue version."
+        }
+        val entryCount = root["entries"]?.jsonArray?.size ?: 0
+        require(entryCount >= 250) { "The downloaded Dua catalogue is incomplete." }
+        settings.putString(catalogueKey, response)
+        return entryCount
+    }
 
     suspend fun chapters(): List<OpenDuaChapter> {
-        val root = json.parseToJsonElement(
-            client.get("$baseUrl/collections/hisn-al-muslim/chapters").bodyAsText()
-        )
-        return findArrays(root).flatten().mapNotNull { item ->
+        val root = catalogue()
+        return root["chapters"]?.jsonArray.orEmpty().mapNotNull { item ->
             val obj = item as? JsonObject ?: return@mapNotNull null
             val id = obj.string("id") ?: return@mapNotNull null
             val title = obj.string("title") ?: return@mapNotNull null
             OpenDuaChapter(
                 id = id,
-                number = obj.string("number")?.toIntOrNull() ?: 0,
+                number = obj.intValue("number") ?: 0,
                 title = title,
-                entryCount = obj.string("entryCount")?.toIntOrNull() ?: 0
+                entryCount = obj.intValue("entryCount") ?: 0
             )
-        }.distinctBy { it.id }.sortedBy { it.number }
+        }.sortedBy { it.number }
     }
 
     suspend fun entries(chapterId: String): List<OpenDuaListItem> {
-        val root = json.parseToJsonElement(
-            client.get("$baseUrl/collections/hisn-al-muslim/chapters/$chapterId/entries").bodyAsText()
-        )
-        return findArrays(root).flatten().mapNotNull { item ->
+        val root = catalogue()
+        return root["entries"]?.jsonArray.orEmpty().mapNotNull { item ->
             val obj = item as? JsonObject ?: return@mapNotNull null
+            if (obj.string("chapterId") != chapterId) return@mapNotNull null
             val id = obj.string("id") ?: return@mapNotNull null
             val title = obj.string("title") ?: return@mapNotNull null
             OpenDuaListItem(id, title, obj.string("sourceReference").orEmpty())
-        }.distinctBy { it.id }
+        }
     }
 
     suspend fun entry(entryId: String): List<OpenDuaText> {
-        val root = json.parseToJsonElement(
-            client.get("$baseUrl/entries/$entryId").bodyAsText()
-        )
-        val entryObject = root as? JsonObject
-        val source = entryObject?.string("sourceReference").orEmpty()
-        val texts = mutableListOf<OpenDuaText>()
-        fun visit(element: JsonElement) {
-            when (element) {
-                is JsonObject -> {
-                    if (element.string("arabic") != null) {
-                        val arabic = element.string("arabic").orEmpty()
-                        val transliteration = element.string("transliteration").orEmpty()
-                        val translation = element.string("translation").orEmpty()
-                        if (arabic.isNotBlank()) {
-                            texts += OpenDuaText(
-                                id = element.string("id") ?: entryId,
-                                arabic = arabic,
-                                transliteration = transliteration,
-                                translation = translation,
-                                sourceReference = source,
-                                repeatCount = element.string("repeatCount")?.toIntOrNull()
-                                    ?: element.string("count")?.toIntOrNull(),
-                                audioUrl = null
-                            )
-                        }
-                    }
-                    element.values.forEach(::visit)
+        val root = catalogue()
+        val entry = root["entries"]?.jsonArray.orEmpty()
+            .firstOrNull { (it as? JsonObject)?.string("id") == entryId } as? JsonObject
+            ?: return emptyList()
+        val source = entry.string("sourceReference").orEmpty()
+        val result = mutableListOf<OpenDuaText>()
+        val variations = entry["variations"] as? JsonArray ?: JsonArray(emptyList())
+        variations.forEach { variation ->
+            val steps = (variation as? JsonObject)?.get("steps") as? JsonArray ?: return@forEach
+            steps.forEach { stepElement ->
+                val step = stepElement as? JsonObject ?: return@forEach
+                val recordings = step["recordings"] as? JsonArray ?: JsonArray(emptyList())
+                val audioUrl = recordings.firstNotNullOfOrNull { recording ->
+                    (recording as? JsonObject)?.string("url")
                 }
-                is JsonArray -> element.forEach(::visit)
-                else -> Unit
+                val items = step["items"] as? JsonArray ?: JsonArray(emptyList())
+                items.forEach { itemElement ->
+                    val item = itemElement as? JsonObject ?: return@forEach
+                    val dua = item["dua"] as? JsonObject ?: return@forEach
+                    val arabic = dua.string("arabic").orEmpty()
+                    if (arabic.isBlank()) return@forEach
+                    result += OpenDuaText(
+                        id = dua.string("id") ?: entryId,
+                        arabic = arabic,
+                        transliteration = dua.string("transliteration").orEmpty(),
+                        translation = dua.string("translation").orEmpty(),
+                        sourceReference = source,
+                        repeatCount = item.intValue("repeatCount")
+                            ?: step.intValue("repeatCount")
+                            ?: entry.intValue("repeatCount"),
+                        audioUrl = audioUrl
+                    )
+                }
             }
         }
-        visit(root)
-        return texts.distinctBy { it.id to it.arabic }
+        return result.distinctBy { it.id to it.arabic }
+    }
+
+    fun isOfflineAvailable(): Boolean =
+        settings.getStringOrNull(catalogueKey)?.isNotBlank() == true
+
+    private suspend fun catalogue(): JsonObject {
+        val cached = settings.getStringOrNull(catalogueKey)
+        return try {
+            val response = client.get(catalogueUrl).bodyAsText()
+            val parsed = json.parseToJsonElement(response).jsonObject
+            require(parsed["dataVersion"]?.stringValue() == "0.0.5")
+            require((parsed["entries"] as? JsonArray)?.size ?: 0 >= 250)
+            settings.putString(catalogueKey, response)
+            parsed
+        } catch (failure: Throwable) {
+            if (cached.isNullOrBlank()) throw failure
+            json.parseToJsonElement(cached).jsonObject
+        }
     }
 
     private fun JsonObject.string(key: String): String? =
         this[key]?.jsonPrimitive?.contentOrNull
 
-    private fun findArrays(element: JsonElement): List<List<JsonElement>> = when (element) {
-        is JsonArray -> listOf(element.toList()) + element.flatMap(::findArrays)
-        is JsonObject -> element.values.flatMap(::findArrays)
-        else -> emptyList()
-    }
+    private fun JsonObject.intValue(key: String): Int? =
+        this[key]?.jsonPrimitive?.contentOrNull?.toIntOrNull()
+
+    private fun JsonElement.stringValue(): String? =
+        (this as? kotlinx.serialization.json.JsonPrimitive)?.contentOrNull
 }
