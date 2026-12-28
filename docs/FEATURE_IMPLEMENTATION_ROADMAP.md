@@ -99,3 +99,13 @@ Acceptance: automated checks find no missing keys, and native Hindi/Urdu reviewe
 - Existing Salah/Wudu/Janazah screens are not complete scholarly guides.
 - Existing Hindi/Urdu support is partial, not full application localization.
 - Do not represent any item in this roadmap as shipped until code, platform behavior, tests, and content review are complete.
+
+## Customer app onboarding and account integration — 28 December 2026
+
+- Added a first-run QALBORA splash and three-step welcome flow, with a guest path and persisted onboarding completion.
+- Added an account-entry screen from Settings. The email/password form is intentionally non-submitting until the managed Supabase project URL and public client key are supplied and the auth client is wired; credentials are not stored or transmitted by this placeholder.
+- Removed the duplicate prayer-notification controls from Settings; notification controls remain in the Prayer experience.
+- Added Qibla as a direct Ibaadaat feature, independent of whether a live compass sensor is detected. Sensor availability is still handled inside the Qibla screen.
+- Persisted the last opened Quran Surah locally and surfaced it in Progress.
+- Not implemented yet: live sign-up/sign-in, secure token/session storage, logout, cloud sync, Ayah-level reading position, Qaida lesson completion records, and account-backed progress. The backend repository currently documents itself as a foundation: managed identity configuration is placeholder-only and JWT verification/API persistence are not deployed.
+- No Android or iOS build has been verified for this delivery.
