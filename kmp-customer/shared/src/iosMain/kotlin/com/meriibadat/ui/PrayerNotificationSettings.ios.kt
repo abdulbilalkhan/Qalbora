@@ -100,7 +100,7 @@ private fun scheduleIosPrayer(
     timeZoneId: String,
     preferences: Settings
 ): Boolean {
-    if (!preferences.getBoolean("prayer_notifications_enabled", true)) return false
+    if (!preferences.getBoolean("prayer_notifications_enabled", true) || !preferences.getBoolean("enabled_$prayer", false)) return false
     val parts = time.trim().substringBefore(" ").split(":")
     if (parts.size < 2) return false
     val hour = parts[0].toIntOrNull() ?: return false
@@ -118,8 +118,9 @@ private fun scheduleIosPrayer(
         setTitle("$prayer prayer time")
         setBody("The calculated $prayer prayer time has arrived.")
         // iOS vibration follows the user's system notification settings.
-        if (preferences.getBoolean("prayer_alarm_enabled", true)) setSound(UNNotificationSound.defaultSound)
-        else setSound(null)
+        val alarmOn = preferences.getBoolean("prayer_alarm_$prayer", preferences.getBoolean("prayer_alarm_enabled", true))
+        if (alarmOn) setSound(UNNotificationSound.defaultSound) else setSound(null)
+        // iOS controls notification haptics through system settings; app cannot force a custom vibration pattern.
     }
     val request = UNNotificationRequest.requestWithIdentifier(
         IOS_REMINDER_PREFIX + prayer.lowercase(),
