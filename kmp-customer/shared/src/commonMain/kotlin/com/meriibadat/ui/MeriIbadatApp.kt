@@ -1591,7 +1591,7 @@ private fun FeatureDetail(
             "Qaida Learning" -> QaidaLearningContent(onFeature)
             "Qaida Arabic Alphabet" -> QaidaArabicAlphabetContent()
             "Qaida Letter Forms" -> QaidaLetterFormsContent()
-            feature?.startsWith("Qaida Lesson ") == true -> QaidaLessonContent(feature!!.substringAfter("Qaida Lesson ").toIntOrNull() ?: 3)
+            "Qaida Lesson 3", "Qaida Lesson 4", "Qaida Lesson 5", "Qaida Lesson 6", "Qaida Lesson 7", "Qaida Lesson 8", "Qaida Lesson 9", "Qaida Lesson 10", "Qaida Lesson 11", "Qaida Lesson 12", "Qaida Lesson 13", "Qaida Lesson 14", "Qaida Lesson 15" -> QaidaLessonContent(feature.substringAfter("Qaida Lesson ").toIntOrNull() ?: 3)
             "Hajj & Umrah" -> HajjUmrahContent()
             "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
             "Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer" ->
