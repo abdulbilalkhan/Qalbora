@@ -898,20 +898,20 @@ private fun HomeContent(
                     listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
                         Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             Text(name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                            Text(time, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                            Text(displayPrayerTime(time), color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("SUHOOR ENDS · IMSAK", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(displayPrayerTime(prayer.imsak.ifBlank { prayer.fajr }), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("IFTAR · MAGHRIB", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.maghrib, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(displayPrayerTime(prayer.maghrib), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -919,13 +919,13 @@ private fun HomeContent(
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("SUNRISE", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.sunrise, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(displayPrayerTime(prayer.sunrise), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text("SUNSET", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.sunset, color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                                Text(displayPrayerTime(prayer.sunset), color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1024,7 +1024,7 @@ private fun NextPrayerCountdown(prayer: LivePrayerTimes) {
             } else {
                 Text(timeline.currentPrayer, color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                 Text("NEXT: " + timeline.nextPrayer + " · " +
-                    "%02d:%02d".format(timeline.nextPrayerTime.hour, timeline.nextPrayerTime.minute) +
+                    displayPrayerTime("%02d:%02d".format(timeline.nextPrayerTime.hour, timeline.nextPrayerTime.minute)) +
                     if (timeline.nextPrayerIsTomorrow) " • TOMORROW" else "",
                     color = Color(0xFFCDE9D9), fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 val hours = seconds / 3600
@@ -1674,13 +1674,13 @@ private fun IbaadaatContent(
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("SUHOOR ENDS", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(displayPrayerTime(prayer.imsak.ifBlank { prayer.fajr }), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                         Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
                             Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                 Text("IFTAR", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
-                                Text(prayer.maghrib, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                                Text(displayPrayerTime(prayer.maghrib), color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
@@ -1869,6 +1869,7 @@ private fun SettingsContent(
                     Switch(checked = notificationsEnabled, onCheckedChange = {
                         notificationsEnabled = it
                         preferences.putBoolean("prayer_notifications_enabled", it)
+                        if (!it) cancelAllPrayerReminders()
                     })
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
@@ -2042,4 +2043,21 @@ private fun InfoCard(title: String, body: String, color: Color) {
             Text(body, color = Muted, fontSize = 12.sp)
         }
     }
+}
+
+
+internal expect fun cancelAllPrayerReminders()
+
+private fun displayPrayerTime(raw: String): String {
+    val use24Hour = Settings().getBoolean("time_format_24_hour", true)
+    val value = raw.trim()
+    val parts = value.substringBefore(' ').split(":")
+    if (parts.size < 2) return value
+    val hour = parts[0].toIntOrNull() ?: return value
+    val minute = parts[1].toIntOrNull() ?: return value
+    if (hour !in 0..23 || minute !in 0..59) return value
+    if (use24Hour) return "%02d:%02d".format(hour, minute)
+    val suffix = if (hour < 12) "AM" else "PM"
+    val hour12 = if (hour % 12 == 0) 12 else hour % 12
+    return "$hour12:%02d $suffix".format(minute)
 }
