@@ -614,7 +614,7 @@ fun MeriIbadatApp() {
                                 longitude = lon.toString()
                                 city = "Current device location"
                             },
-                            onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it }
+                            onPrayerTimes = { feature = "Prayer Times" }, onNotificationSettings = { feature = "Notifications" }, onFeature = { feature = it }
                         )
                         tab == QalboraTab.SETTINGS -> SettingsContent(
                             language = language,
@@ -1648,7 +1648,7 @@ private fun IbaadaatContent(
     language: QalboraLanguage, prayer: LivePrayerTimes?,
     latitude: String, longitude: String,
     onPreviousDay: (Int) -> Unit, onUseLocation: (Double, Double) -> Unit,
-    onPrayerTimes: () -> Unit, onFeature: (String) -> Unit
+    onPrayerTimes: () -> Unit, onNotificationSettings: () -> Unit, onFeature: (String) -> Unit
 ) {
     var dayOffset by remember { mutableIntStateOf(0) }
     val selectedLabel = when (dayOffset) { 0 -> "Today"; -1 -> "Yesterday"; 1 -> "Tomorrow"; else -> if (dayOffset < 0) "${-dayOffset} days ago" else "In $dayOffset days" }
@@ -1671,7 +1671,23 @@ private fun IbaadaatContent(
         }
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                    Surface(
+                        modifier = Modifier.clickable(onClick = onNotificationSettings),
+                        shape = RoundedCornerShape(18.dp),
+                        color = Forest.copy(alpha = 0.09f)
+                    ) {
+                        Row(
+                            Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Text("🔔", fontSize = 12.sp)
+                            Text("Notification", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
                 if (prayer != null) {
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { (name, time) ->
                         PrayerTimeRow(name, time)
