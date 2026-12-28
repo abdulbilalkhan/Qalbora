@@ -52,7 +52,8 @@ data class JuzVerse(
     val translation: String,
     val globalNumber: Int,
     val page: Int = 1,
-    val juz: Int = 1
+    val juz: Int = 1,
+    val surahArabicName: String = ""
 )
 
 data class LiveQibla(
@@ -212,7 +213,8 @@ class QalboraLiveRepository(
                     ?: error("Translation missing for Quran ayah $globalNumber."),
                 globalNumber = globalNumber,
                 page = obj["page"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
-                juz = obj["juz"]?.jsonPrimitive?.content?.toIntOrNull() ?: number
+                juz = obj["juz"]?.jsonPrimitive?.content?.toIntOrNull() ?: number,
+                surahArabicName = surah["name"]?.jsonPrimitive?.content ?: ""
             )
         }
     }
@@ -254,7 +256,8 @@ class QalboraLiveRepository(
                     ?: error("Translation missing for Quran ayah $globalNumber."),
                 globalNumber = globalNumber,
                 page = page,
-                juz = obj["juz"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1
+                juz = obj["juz"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
+                surahArabicName = surah["name"]?.jsonPrimitive?.content ?: ""
             )
         }
     }
