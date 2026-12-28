@@ -962,21 +962,15 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
         Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
             Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text((timeline?.currentPrayer ?: "—") + "  " + currentStart, color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(currentStart, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-                Text("$currentStart  –  $currentEnd", color = Color.White.copy(alpha = .92f), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("ENDS AT  $currentEnd", color = Color.White.copy(alpha = .92f), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
         Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
             Column(Modifier.fillMaxSize().padding(horizontal = 11.dp, vertical = 9.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Text((timeline?.nextPrayer ?: "—") + "  " + nextStart, color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(nextStart, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                }
-                Text("$nextStart  –  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) "  TOMORROW" else "", color = Forest.copy(alpha = .9f), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+                Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("ENDS AT  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) "  TOMORROW" else "", color = Forest.copy(alpha = .9f), fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             }
         }
     }
@@ -1148,25 +1142,17 @@ private fun FeatureDetail(
                             Text(it.cityLabel + " • Hijri " + it.hijriDate, color = Muted, fontSize = 12.sp)
                             Surface(Modifier.fillMaxWidth().height(1.dp), color = Forest.copy(alpha = 0.12f)) {}
                             listOf("Fajr" to it.fajr, "Sunrise" to it.sunrise, "Dhuhr" to it.dhuhr, "Asr" to it.asr, "Maghrib" to it.maghrib, "Isha" to it.isha).forEach { (name, time) ->
-                                PrayerTimeRow(name, time)
+                                if (name == "Sunrise") PrayerTimeRow(name, time)
+                                else PrayerNotificationSettings(
+                                    prayerTimes = listOf(name to time),
+                                    dateLabel = it.dateLabel,
+                                    cityLabel = it.cityLabel,
+                                    timeZoneId = it.timeZoneId
+                                )
                             }
                             Text("Calculation: " + it.calculationMethod, color = Muted, fontSize = 10.sp)
                         }
                     }
-                }
-                prayer?.let { schedule ->
-                    PrayerNotificationSettings(
-                        prayerTimes = listOf(
-                            "Fajr" to schedule.fajr,
-                            "Dhuhr" to schedule.dhuhr,
-                            "Asr" to schedule.asr,
-                            "Maghrib" to schedule.maghrib,
-                            "Isha" to schedule.isha
-                        ),
-                        dateLabel = schedule.dateLabel,
-                        cityLabel = schedule.cityLabel,
-                        timeZoneId = schedule.timeZoneId
-                    )
                 }
                 InfoCard("Prayer time accuracy", "Calculated prayer start times are estimates, not a Masjid's Jamaat times. Android reminders use inexact system alarms and may be delayed by battery controls. Open Qalbora daily to refresh the schedule; local notifications are not a substitute for a verified local timetable.", Gold)
             }
