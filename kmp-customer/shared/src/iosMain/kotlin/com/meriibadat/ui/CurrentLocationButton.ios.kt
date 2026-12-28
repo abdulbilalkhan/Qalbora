@@ -46,7 +46,7 @@ actual fun CurrentLocationButton(
             override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
                 when (manager.authorizationStatus) {
                     kCLAuthorizationStatusAuthorizedAlways,
-                    kCLAuthorizationStatusAuthorizedWhenInUse -> requestLocation()
+                    kCLAuthorizationStatusAuthorizedWhenInUse -> status = "Location access granted. Tap refresh to get a fresh fix."
                     kCLAuthorizationStatusNotDetermined -> status = "Allow location access"
                     else -> status = "Enable precise location in iOS Settings"
                 }
