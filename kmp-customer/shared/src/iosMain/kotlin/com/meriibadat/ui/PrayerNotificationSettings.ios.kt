@@ -46,6 +46,13 @@ actual fun PrayerNotificationSettings(
     val preferences = remember { Settings() }
     val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     var permissionMessage by remember { mutableStateOf("") }
+    LaunchedEffect(prayerTimes, dateLabel, timeZoneId) {
+        names.forEach { prayerName ->
+            if (preferences.getBoolean("enabled_$prayerName", false)) {
+                prayerTimes.firstOrNull { it.first == prayerName }?.second?.let { scheduleIosPrayer(prayerName, it, timeZoneId, preferences) }
+            } else cancelIosPrayer(prayerName)
+        }
+    }
     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEach { name ->
             val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEach
@@ -87,7 +94,7 @@ private fun scheduleIosPrayer(
     timeZoneId: String,
     preferences: Settings
 ): Boolean {
-    if (!preferences.getBoolean("prayer_notifications_enabled", true) || !preferences.getBoolean("enabled_$prayer", false)) return false
+    if (!preferences.getBoolean("enabled_$prayer", false)) return false
     val parts = time.trim().substringBefore(" ").split(":")
     if (parts.size < 2) return false
     val hour = parts[0].toIntOrNull() ?: return false
