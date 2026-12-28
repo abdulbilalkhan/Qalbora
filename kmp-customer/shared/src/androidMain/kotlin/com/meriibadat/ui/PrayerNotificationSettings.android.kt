@@ -13,15 +13,13 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -87,52 +85,32 @@ actual fun PrayerNotificationSettings(
         pendingIndex = -1
     }
 
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFEAF4EF))
-    ) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("PRAYER NOTIFICATIONS", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold)
-            Text("Choose which calculated prayer times should trigger a local notification. The sound follows your Android notification settings; a selectable Adhan recording is not included yet.", color = Color(0xFF68766F), fontSize = 12.sp)
-            names.forEachIndexed { index, name ->
-                val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Column(Modifier.weight(1f)) {
-                        Text(name, color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold)
-                        Text(time, color = Color(0xFF68766F), fontSize = 11.sp)
-                    }
-                    Switch(
-                        checked = values[index],
-                        onCheckedChange = { enabled ->
-                            if (!enabled) {
-                                values[index] = false
-                                prefs.edit().putBoolean("enabled_$name", false).apply()
-                                PrayerReminderScheduler.cancel(context, name)
-                            } else if (Build.VERSION.SDK_INT >= 33 &&
-                                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                            ) {
-                                pendingIndex = index
-                                permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                            } else {
-                                val scheduled = PrayerReminderScheduler.schedule(context, name, time, timeZoneId)
-                                values[index] = scheduled
-                                prefs.edit().putBoolean("enabled_$name", scheduled).apply()
-                                scheduleMessage = if (scheduled) "" else "That prayer time has passed today. Refresh tomorrow's schedule to set its reminder."
-                            }
+    Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        names.forEachIndexed { index, name ->
+            val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
+            Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Text(name, modifier = Modifier.weight(1f), color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                Text(time, color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(if (values[index]) " 🔔" else " 🔕", modifier = Modifier.clickable {
+                    if (!values[index]) {
+                        if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            pendingIndex = index
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            val scheduled = PrayerReminderScheduler.schedule(context, name, time, timeZoneId)
+                            values[index] = scheduled
+                            prefs.edit().putBoolean("enabled_$name", scheduled).apply()
+                            scheduleMessage = if (scheduled) "" else "Prayer time has passed. Refresh the timetable to schedule the next reminder."
                         }
-                    )
-                }
+                    } else {
+                        values[index] = false
+                        prefs.edit().putBoolean("enabled_$name", false).apply()
+                        PrayerReminderScheduler.cancel(context, name)
+                    }
+                }.padding(start = 14.dp), fontSize = 18.sp)
             }
-            Text(
-                when {
-                    permissionDenied -> "Notifications are disabled in Android settings. Allow Qalbora notifications to enable reminders."
-                    scheduleMessage.isNotEmpty() -> scheduleMessage
-                    else -> "Schedule: $dateLabel • $cityLabel. Android may delay inexact alarms to save battery. Open Qalbora daily to refresh the next day's schedule."
-                },
-                color = Color(0xFF68766F), fontSize = 11.sp
-            )
         }
+        if (permissionDenied || scheduleMessage.isNotEmpty()) Text(if (permissionDenied) "Allow Qalbora notifications in Android settings." else scheduleMessage, color = Color(0xFF68766F), fontSize = 10.sp)
     }
 }
 
