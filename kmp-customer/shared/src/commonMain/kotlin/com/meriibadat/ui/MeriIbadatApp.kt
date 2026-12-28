@@ -460,6 +460,7 @@ fun MeriIbadatApp() {
                         )
                         feature != null -> FeatureDetail(
                             feature = feature!!,
+                            onFeature = { feature = it },
                             language = language,
                             latitude = latitude, onLatitude = { latitude = it },
                             longitude = longitude, onLongitude = { longitude = it },
@@ -1099,6 +1100,7 @@ private fun TasbihStatCard(label: String, value: Long, modifier: Modifier = Modi
 @Composable
 private fun FeatureDetail(
     feature: String,
+    onFeature: (String) -> Unit,
     language: QalboraLanguage,
     latitude: String, onLatitude: (String) -> Unit,
     longitude: String, onLongitude: (String) -> Unit,
