@@ -184,7 +184,7 @@ class QalboraLiveRepository(
             val arabic = async {
                 client.get("https://api.alquran.cloud/v1/juz/$number/quran-uthmani").bodyAsText()
             }
-            val translated = kotlinx.coroutines.async {
+            val translated = async {
                 client.get("https://api.alquran.cloud/v1/juz/$number/$translationEdition").bodyAsText()
             }
             arabic.await() to translated.await()
