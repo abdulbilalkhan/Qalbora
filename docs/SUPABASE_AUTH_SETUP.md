@@ -1,6 +1,6 @@
 # Supabase Auth client setup
 
-Both QALBORA KMP clients use the stable Supabase Kotlin SDK 3.9.0 Auth module and PKCE flow. The newer 4.0.0 SDK line is currently alpha, so this project stays on the stable 3.x line until a production migration is reviewed.
+QALBORA uses the stable Supabase Kotlin SDK 3.9.0 Auth module and PKCE flow. The shared `QalboraAuthRepository` now exposes email/password sign-in, email/password registration, password-reset email, sign-out and current-user lookup. The newer 4.0.0 SDK line is currently alpha, so this project stays on the stable 3.x line until a production migration is reviewed.
 
 ## Values required from the Supabase project
 - Project URL, for example https://your-project-ref.supabase.co
@@ -17,6 +17,10 @@ The publishable/anon key is a client key and must still be protected by strict R
 - Configure an asymmetric JWT signing key (ES256 or RS256) and keep issuer, JWKS URL and audience consistent with backend environment variables.
 
 ## Secure session storage
+`QalboraIdentity.createClient` now requires an explicit `SessionManager`, enables automatic session load/save and token refresh, and keeps PKCE enabled. Do not pass `MemorySessionManager` or the default settings-backed manager for production accounts.
+
+The Android Keystore-encrypted and iOS Keychain-backed `SessionManager` implementations, app-level client wiring, login/registration UI wiring, callback handling and end-to-end tests are still release blockers. Until those are complete, the new repository is an integration layer and is not a production-ready login feature.
+
 Before production release, implement platform-backed session persistence: Android Keystore-backed encrypted storage, iOS Keychain and appropriately protected Web storage with a short session lifetime and refresh controls. Do not log access/refresh tokens. Do not copy refresh tokens into ordinary preferences or app analytics. Add sign-out, token revocation, expiry and lost-device handling tests.
 
 ## Backend environment variables
@@ -38,3 +42,9 @@ The first database migration is at `supabase/migrations/202612280001_qalbora_pri
 
 RLS is enabled on all three tables. Authenticated users can read and mutate only rows whose owner matches `auth.uid()`; anonymous access is not granted. The migration does not create privileged roles, service-role access, or broad admin bypasses. Do not treat applying this schema alone as enabling client sync: the app still needs authenticated session lifecycle, secure platform persistence, repository operations, conflict handling, and integration tests before cloud progress is enabled.
 
+
+## Current implementation boundary
+
+- Implemented in this branch: shared Supabase client configuration contract and email/password auth repository operations.
+- Not yet implemented: Android Keystore + encrypted app-private persistence, iOS Keychain persistence, app startup restoration, onboarding/settings UI integration, password reset deep-link completion, and cloud progress synchronization.
+- The app must not display a successful authenticated state until `Auth.sessionStatus` confirms a valid session. Registration may require email confirmation depending on the Supabase project's Auth settings.
