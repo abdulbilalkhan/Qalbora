@@ -92,7 +92,7 @@ actual fun PrayerNotificationSettings(
                 Text(name, modifier = Modifier.weight(1f), color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
                 Text(displayPrayerTime(time), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Text(if (values[index]) " 🔔" else " 🔕", modifier = Modifier.clickable {
-                    if (!values[index]) {
+                    if (!values[index] && prefs.getBoolean("prayer_notifications_enabled", true)) {
                         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                             pendingIndex = index
                             permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -182,7 +182,7 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val prayer = intent.getStringExtra("prayer_name") ?: return
         val preferences = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        if (!preferences.getBoolean("prayer_notifications_enabled", true)) return
+        if (!preferences.getBoolean("prayer_notifications_enabled", true) || !preferences.getBoolean("enabled_$prayer", false)) return
         if (Build.VERSION.SDK_INT >= 33 &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) return
@@ -193,8 +193,8 @@ class PrayerAlarmReceiver : BroadcastReceiver() {
         }
         val builder = if (Build.VERSION.SDK_INT >= 26) Notification.Builder(context, CHANNEL_ID)
             else Notification.Builder(context).setPriority(Notification.PRIORITY_DEFAULT)
-        val alarmEnabled = preferences.getBoolean("prayer_alarm_enabled", true)
-        val vibrationEnabled = preferences.getBoolean("prayer_vibration_enabled", false)
+        val alarmEnabled = preferences.getBoolean("prayer_alarm_$prayer", preferences.getBoolean("prayer_alarm_enabled", true))
+        val vibrationEnabled = preferences.getBoolean("prayer_vibration_$prayer", !alarmEnabled)
         if (!alarmEnabled) builder.setSilent(true).setSound(null)
         if (vibrationEnabled) builder.setVibrate(longArrayOf(0, 450, 250, 450))
         else builder.setVibrate(null)
