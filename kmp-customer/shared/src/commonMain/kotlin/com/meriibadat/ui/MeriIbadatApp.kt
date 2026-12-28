@@ -1441,7 +1441,8 @@ private fun FeatureDetail(
                 }
             }
             "How to Pray" -> SalahLearningContent()
-            "Qaida Learning" -> QaidaLearningContent()
+            "Qaida Learning" -> QaidaLearningContent(onFeature)
+            "Qaida Arabic Alphabet" -> QaidaArabicAlphabetContent()
             "Hajj & Umrah" -> HajjUmrahContent()
             "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
             "Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer" ->
@@ -1856,50 +1857,79 @@ private fun SalahLearningContent() {
 }
 
 @Composable
-private fun QaidaLearningContent() {
+private fun QaidaLearningContent(onFeature: (String) -> Unit) {
     val lessons = listOf(
-        Triple("01 · Arabic alphabet", "Recognise the 29 Arabic letters by name and shape.", "ا Alif • ب Baa • ت Taa • ث Thaa • ج Jeem • ح Haa • خ Khaa. Practise each letter individually, then identify it in mixed order."),
         Triple("02 · Letter forms and joining", "Learn how letters change shape at the beginning, middle and end of a word.", "Practise isolated, initial, medial and final forms. Learn which letters connect to the following letter and which do not."),
-        Triple("03 · Makharij and articulation", "Understand where each Arabic sound is produced.", "Study the throat, tongue, lips and nasal passage articulation areas. Listen and repeat with a qualified teacher; do not rely on text alone."),
-        Triple("04 · Harakat: Zabar, Zer, Pesh", "Read short vowels: Fatha (َ), Kasra (ِ) and Damma (ُ).", "Fatha sounds like a short 'a', Kasra like a short 'i', and Damma like a short 'u'. Practise بَ بِ بُ and repeat across the alphabet."),
-        Triple("05 · Tanween", "Recognise Fathatain, Kasratain and Dammatain (ً ٍ ٌ).", "Practise short ending sounds and notice how tanween behaves when followed by different letters."),
-        Triple("06 · Sukoon / Jazm", "Read a consonant without adding a vowel after it (ْ).", "Join a vowelled letter to a sakin letter. Practise simple syllables slowly, keeping each letter clear."),
-        Triple("07 · Madd and long vowels", "Understand Alif, Waw and Ya as long-vowel letters.", "Compare short and long sounds; learn the basic Madd Tabee'i and then study other madd categories with listening examples."),
-        Triple("08 · Shaddah", "Read a doubled consonant correctly (ّ).", "Give the letter its required emphasis and duration. Practise shaddah with each short vowel."),
-        Triple("09 · Word building and basic reading", "Combine letters, vowels and rules to read connected Arabic words.", "Read short syllables, then two- and three-letter words. Pause, identify each mark and blend without guessing."),
-        Triple("10 · Noon Sakinah and Tanween", "Study Izhar, Idgham, Iqlab and Ikhfa.", "Learn the trigger letters and listen to clear examples for each rule. Practise identifying the rule before reciting."),
-        Triple("11 · Meem Sakinah", "Study Ikhfa Shafawi, Idgham Shafawi and Izhar Shafawi.", "Recognise the following-letter conditions and practise with teacher-reviewed examples."),
-        Triple("12 · Qalqalah", "Learn the Qalqalah letters and their sound when sakin.", "The commonly taught letters are ق ط ب ج د. Learn the difference between a light echo and stopping at the end of a word."),
-        Triple("13 · Lam, Ra and recitation qualities", "Study Tafkhim and Tarqiq where applicable.", "Learn when sounds are heavy or light. These rules need listening practice and correction."),
-        Triple("14 · Waqf and Ibtida", "Learn where to stop and where to resume recitation.", "Study common Mushaf stop signs and how stopping can affect the final vowel. Confirm signs with a reliable teacher."),
-        Triple("15 · Guided Quran reading", "Apply the rules in short Surahs and then longer passages.", "Begin with short Surahs, read slowly, listen to a trusted reciter, repeat, and have makharij and Tajweed checked.")
+        Triple("03 · Makharij and articulation", "Understand where each Arabic sound is produced.", "Study the throat, tongue, lips and nasal passage articulation areas. Listen and repeat with a qualified teacher."),
+        Triple("04 · Harakat: Zabar, Zer, Pesh", "Read short vowels: Fatha (َ), Kasra (ِ) and Damma (ُ).", "Practise بَ بِ بُ and repeat across the alphabet."),
+        Triple("05 · Tanween", "Recognise Fathatain, Kasratain and Dammatain (ً ٍ ٌ).", "Practise short ending sounds."),
+        Triple("06 · Sukoon / Jazm", "Read a consonant without adding a vowel after it (ْ).", "Join vowelled and sakin letters slowly."),
+        Triple("07 · Madd and long vowels", "Understand Alif, Waw and Ya as long-vowel letters.", "Compare short and long sounds."),
+        Triple("08 · Shaddah", "Read a doubled consonant correctly (ّ).", "Practise shaddah with each short vowel."),
+        Triple("09 · Word building and basic reading", "Combine letters, vowels and rules.", "Read short syllables, then two- and three-letter words."),
+        Triple("10 · Noon Sakinah and Tanween", "Study Izhar, Idgham, Iqlab and Ikhfa.", "Learn the trigger letters and listen to clear examples."),
+        Triple("11 · Meem Sakinah", "Study Ikhfa Shafawi, Idgham Shafawi and Izhar Shafawi.", "Practise with teacher-reviewed examples."),
+        Triple("12 · Qalqalah", "Learn the Qalqalah letters.", "The commonly taught letters are ق ط ب ج د."),
+        Triple("13 · Lam, Ra and recitation qualities", "Study Tafkhim and Tarqiq.", "Learn when sounds are heavy or light with listening practice."),
+        Triple("14 · Waqf and Ibtida", "Learn where to stop and resume recitation.", "Study common Mushaf stop signs."),
+        Triple("15 · Guided Quran reading", "Apply the rules in short Surahs and longer passages.", "Read slowly, listen to a trusted reciter and ask a teacher to check pronunciation.")
     )
-    var expandedLesson by remember { mutableIntStateOf(0) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Complete Qaida learning path", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-        Text("A step-by-step route from recognising Arabic letters to reading the Quran with foundational Tajweed. Open a lesson to study its objective and practice.", color = Muted, fontSize = 13.sp)
-        lessons.forEachIndexed { index, lesson ->
-            Card(Modifier.fillMaxWidth().clickable { expandedLesson = if (expandedLesson == index + 1) 0 else index + 1 },
-                shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = if (expandedLesson == index + 1) Sage else Mint)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(lesson.first, color = Forest, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        Text(if (expandedLesson == index + 1) "−" else "+", color = Forest, fontSize = 20.sp)
-                    }
+        Text("Qaida Learning", color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+        Text("Start with Arabic letters, then progress through pronunciation, vowel marks and reading rules.", color = Muted, fontSize = 13.sp)
+        Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Arabic Alphabet") }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Blush)) {
+            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text("01 · Arabic Alphabet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
+                    Text("Explore all 28 Arabic letters on a dedicated page.", color = Muted, fontSize = 12.sp)
+                }
+                Text("ا ب ت ث  ›", color = Rose, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+            }
+        }
+        Text("LEARNING PATH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        lessons.forEach { lesson ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(lesson.first, color = Forest, fontWeight = FontWeight.Bold)
                     Text(lesson.second, color = Muted, fontSize = 12.sp)
-                    if (expandedLesson == index + 1) {
-                        Text("LEARN & PRACTISE", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                        Text(lesson.third, color = Ink, fontSize = 13.sp)
-                        Text("Practice routine: look → listen → repeat slowly → read without prompts → ask a teacher to correct pronunciation.", color = Muted, fontSize = 12.sp)
-                    }
+                    Text(lesson.third, color = Ink, fontSize = 13.sp)
                 }
             }
         }
-        InfoCard("Teacher-guided learning", "This curriculum is a learning roadmap, not a complete Qaida textbook or a substitute for a qualified Quran teacher. Audio examples, verified lesson pages, pronunciation feedback and completion tracking are the next content modules to add.", Gold)
+        InfoCard("Teacher-guided learning", "This curriculum is a learning roadmap, not a complete Qaida textbook. Listen and practise with a qualified teacher to confirm pronunciation.", Gold)
     }
 }
 
 @Composable
+private fun QaidaArabicAlphabetContent() {
+    val letters = listOf(
+        "ا" to "Alif", "ب" to "Baa", "ت" to "Taa", "ث" to "Thaa",
+        "ج" to "Jeem", "ح" to "Haa", "خ" to "Khaa", "د" to "Daal",
+        "ذ" to "Thaal", "ر" to "Raa", "ز" to "Zaay", "س" to "Seen",
+        "ش" to "Sheen", "ص" to "Saad", "ض" to "Daad", "ط" to "Taa",
+        "ظ" to "Zhaa", "ع" to "Ayn", "غ" to "Ghayn", "ف" to "Faa",
+        "ق" to "Qaaf", "ك" to "Kaaf", "ل" to "Laam", "م" to "Meem",
+        "ن" to "Noon", "ه" to "Haa", "و" to "Waaw", "ي" to "Yaa"
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Arabic Alphabet", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Learn all 28 Arabic letters and their names.", color = Muted, fontSize = 13.sp)
+        letters.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { (letter, name) ->
+                    Card(Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = 15.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(letter, color = Forest, fontSize = 38.sp)
+                            Text(name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+            }
+        }
+        InfoCard("Practice tip", "Say each letter aloud slowly. Pay attention to letters with similar shapes and dots. Ask a qualified teacher to correct your makharij.", Gold)
+    }
+}
+
 private fun JuzReaderContent(
     juz: Int,
     verses: List<JuzVerse>,
