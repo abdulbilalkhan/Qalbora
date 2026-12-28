@@ -1845,45 +1845,75 @@ private fun SettingsContent(
 ) {
     val preferences = remember { Settings() }
     var notificationsEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_notifications_enabled", true)) }
-    var alarmEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_alarm_enabled", true)) }
-    var vibrationEnabled by remember { mutableStateOf(preferences.getBoolean("prayer_vibration_enabled", false)) }
+    var notificationDetailsExpanded by remember { mutableStateOf(false) }
     var use24Hour by remember { mutableStateOf(preferences.getBoolean("time_format_24_hour", true)) }
+    val prayerNames = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
         Text("NOTIFICATIONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+        Card(Modifier.fillMaxWidth().clickable { notificationDetailsExpanded = !notificationDetailsExpanded }, shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
             Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("Prayer notifications", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text("Allow reminders for prayers enabled in Ibaadat.", color = Muted, fontSize = 11.sp)
+                        Text("Configure notification and alarm for each prayer.", color = Muted, fontSize = 11.sp)
                     }
-                    Switch(checked = notificationsEnabled, onCheckedChange = {
-                        notificationsEnabled = it
-                        preferences.putBoolean("prayer_notifications_enabled", it)
-                        if (!it) cancelAllPrayerReminders()
-                    })
+                    Text(if (notificationDetailsExpanded) "⌃" else "⌄", color = Forest, fontSize = 22.sp)
                 }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Alarm sound", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text("Play sound when a prayer reminder arrives.", color = Muted, fontSize = 11.sp)
+                if (notificationDetailsExpanded) {
+                    HorizontalDivider(color = Forest.copy(alpha = .15f))
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("Allow prayer notifications", color = Ink, fontWeight = FontWeight.SemiBold)
+                            Text("Master switch for all prayer reminders.", color = Muted, fontSize = 11.sp)
+                        }
+                        Switch(checked = notificationsEnabled, onCheckedChange = {
+                            notificationsEnabled = it
+                            preferences.putBoolean("prayer_notifications_enabled", it)
+                            if (!it) cancelAllPrayerReminders()
+                        })
                     }
-                    Switch(checked = alarmEnabled, onCheckedChange = {
-                        alarmEnabled = it
-                        preferences.putBoolean("prayer_alarm_enabled", it)
-                    })
-                }
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Vibration", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text(if (alarmEnabled) "Optional vibration with the alarm." else "Use vibration instead of alarm sound.", color = Muted, fontSize = 11.sp)
+                    prayerNames.forEach { prayerName ->
+                        val reminderKey = "enabled_$prayerName"
+                        val alarmKey = "prayer_alarm_$prayerName"
+                        val vibrationKey = "prayer_vibration_$prayerName"
+                        var reminderOn by remember(prayerName) { mutableStateOf(preferences.getBoolean(reminderKey, false)) }
+                        var alarmOn by remember(prayerName) { mutableStateOf(preferences.getBoolean(alarmKey, true)) }
+                        var vibrationOn by remember(prayerName) { mutableStateOf(preferences.getBoolean(vibrationKey, !preferences.getBoolean(alarmKey, true))) }
+                        Column(Modifier.fillMaxWidth().padding(top = 3.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Text(prayerName, color = Forest, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Notification", color = Ink, fontSize = 13.sp)
+                                Switch(checked = reminderOn, enabled = notificationsEnabled, onCheckedChange = {
+                                    reminderOn = it
+                                    preferences.putBoolean(reminderKey, it)
+                                })
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Text("Alarm sound", color = Ink, fontSize = 13.sp)
+                                Switch(checked = alarmOn, enabled = notificationsEnabled && reminderOn, onCheckedChange = {
+                                    alarmOn = it
+                                    preferences.putBoolean(alarmKey, it)
+                                    if (!it) {
+                                        vibrationOn = true
+                                        preferences.putBoolean(vibrationKey, true)
+                                    }
+                                })
+                            }
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                                Column(Modifier.weight(1f)) {
+                                    Text("Vibration", color = Ink, fontSize = 13.sp)
+                                    if (!alarmOn) Text("Enabled by default when alarm sound is off", color = Muted, fontSize = 10.sp)
+                                }
+                                Switch(checked = vibrationOn, enabled = notificationsEnabled && reminderOn, onCheckedChange = {
+                                    vibrationOn = it
+                                    preferences.putBoolean(vibrationKey, it)
+                                })
+                            }
+                        }
+                        if (prayerName != "Isha") HorizontalDivider(color = Forest.copy(alpha = .10f))
                     }
-                    Switch(checked = vibrationEnabled, onCheckedChange = {
-                        vibrationEnabled = it
-                        preferences.putBoolean("prayer_vibration_enabled", it)
-                    })
                 }
             }
         }
