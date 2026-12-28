@@ -254,7 +254,8 @@ class QalboraLiveRepository(
         val locality = localityKeys.firstNotNullOfOrNull { key ->
             address[key]?.jsonPrimitive?.content?.takeIf { it.isNotBlank() }
         }
-        return (subLocality ?: locality ?: "Selected location").trim()
+        return listOfNotNull(subLocality, locality).distinct().joinToString(", ")
+            .ifBlank { "Selected location" }
     }
 
     suspend fun nearbyMasjids(latitude: Double, longitude: Double, radiusMeters: Int = 5000): List<NearbyMasjid> {
