@@ -1605,17 +1605,21 @@ private fun IbaadaatContent(
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Sunset" to prayer.sunset, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Suhoor ends (Imsak)", color = Muted, fontSize = 10.sp)
-                            Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("SUHOOR ENDS", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.imsak.ifBlank { prayer.fajr }, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Text("Iftaar (Maghrib)", color = Muted, fontSize = 10.sp)
-                            Text(prayer.maghrib, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        Card(Modifier.weight(1f), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color.White)) {
+                            Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text("IFTAR", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
+                                Text(prayer.maghrib, color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
-                    Text("Calculation: ${prayer.calculationMethod} • ${prayer.timeZoneId}", color = Muted, fontSize = 10.sp)
+                    Text("Prayer times are based on your selected location.", color = Muted, fontSize = 10.sp)
                 } else Text("Allow precise device location to calculate accurate prayer times.", color = Muted, fontSize = 12.sp)
                 Text("Open full timetable  ›", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
