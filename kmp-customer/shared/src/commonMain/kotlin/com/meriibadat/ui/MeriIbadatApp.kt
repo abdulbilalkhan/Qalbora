@@ -2112,7 +2112,7 @@ private fun QaidaLessonContent(lessonNumber: Int) {
         }
         when (selectedTab) {
             "Learn" -> {
-                InfoCard("What you will learn", explanation, Blush)
+                InfoCard("What you will learn", explanation.orEmpty(), Blush)
                 InfoCard("Step 1 · Understand", "Look carefully at the mark or letter. Say its name, identify where it appears, and notice how it changes the sound. Read from right to left.", Mint)
                 Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF202923))) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
