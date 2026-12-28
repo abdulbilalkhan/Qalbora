@@ -68,6 +68,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.meriibadat.audio.QuranAudioPlayer
+import com.meriibadat.auth.QalboraAuthRepository
+import com.meriibadat.auth.QalboraSupabaseClient
+import com.meriibadat.auth.AuthResult
+import io.github.jan.supabase.auth.auth
 import com.meriibadat.network.LivePrayerTimes
 import com.meriibadat.network.NearbyMasjid
 import com.meriibadat.network.QalboraLiveRepository
@@ -133,6 +137,7 @@ private fun appText(language: QalboraLanguage, key: String): String {
 @Composable
 fun MeriIbadatApp() {
     val repository = remember { QalboraLiveRepository() }
+    val authRepository = remember { QalboraAuthRepository(QalboraSupabaseClient.instance) }
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
     val onboardingPreferences = remember { Settings() }
     var onboardingComplete by remember { mutableStateOf(onboardingPreferences.getBoolean("onboarding_completed", false)) }
@@ -142,6 +147,10 @@ fun MeriIbadatApp() {
     var showSplash by remember { mutableStateOf(!onboardingComplete) }
     var accountEmail by remember { mutableStateOf("") }
     var accountPassword by remember { mutableStateOf("") }
+    var accountNewPassword by remember { mutableStateOf("") }
+    var authMode by remember { mutableStateOf("signin") }
+    var authMessage by remember { mutableStateOf<String?>(null) }
+    var authBusy by remember { mutableStateOf(false) }
     val savedLanguage = rememberPreferredLanguage()
     val language = QalboraLanguage.entries.firstOrNull { it.code == savedLanguage.value } ?: QalboraLanguage.ENGLISH
     var languageMenu by remember { mutableStateOf(false) }
@@ -290,6 +299,55 @@ fun MeriIbadatApp() {
                         onEmail = { accountEmail = it },
                         password = accountPassword,
                         onPassword = { accountPassword = it },
+                        mode = authMode,
+                        onMode = { authMode = it; authMessage = null },
+                        authMessage = authMessage,
+                        authBusy = authBusy,
+                        onSignIn = {
+                            scope.launch {
+                                authBusy = true
+                                val result = authRepository.signIn(accountEmail, accountPassword)
+                                authMessage = when (result) {
+                                    is AuthResult.SignedIn -> "Signed in as ${result.email}"
+                                    is AuthResult.Failed -> result.message
+                                    else -> "Please check your account details."
+                                }
+                                if (result is AuthResult.SignedIn) {
+                                    onboardingPreferences.putBoolean("onboarding_completed", true)
+                                    onboardingComplete = true
+                                }
+                                authBusy = false
+                            }
+                        },
+                        onSignUp = {
+                            scope.launch {
+                                authBusy = true
+                                val result = authRepository.signUp(accountEmail, accountPassword)
+                                authMessage = when (result) {
+                                    is AuthResult.SignedIn -> "Account created and signed in."
+                                    is AuthResult.EmailConfirmationRequired -> "Confirmation email sent to ${result.email}. Open the email on this device to confirm."
+                                    is AuthResult.Failed -> result.message
+                                    else -> "Registration could not be completed."
+                                }
+                                if (result is AuthResult.SignedIn) {
+                                    onboardingPreferences.putBoolean("onboarding_completed", true)
+                                    onboardingComplete = true
+                                }
+                                authBusy = false
+                            }
+                        },
+                        onPasswordReset = {
+                            scope.launch {
+                                authBusy = true
+                                val result = authRepository.sendPasswordReset(accountEmail)
+                                authMessage = when (result) {
+                                    is AuthResult.PasswordResetSent -> "Password reset email sent to ${result.email}."
+                                    is AuthResult.Failed -> result.message
+                                    else -> "Unable to send reset email."
+                                }
+                                authBusy = false
+                            }
+                        },
                         onContinueAsGuest = {
                             onboardingPreferences.putBoolean("onboarding_completed", true)
                             onboardingComplete = true
@@ -543,6 +601,13 @@ private fun FirstRunExperience(
     onEmail: (String) -> Unit,
     password: String,
     onPassword: (String) -> Unit,
+    mode: String,
+    onMode: (String) -> Unit,
+    authMessage: String?,
+    authBusy: Boolean,
+    onSignIn: () -> Unit,
+    onSignUp: () -> Unit,
+    onPasswordReset: () -> Unit,
     onContinueAsGuest: () -> Unit
 ) {
     if (showSplash) {
@@ -580,14 +645,22 @@ private fun FirstRunExperience(
             PrimaryAction(if (page == 2) "Continue to sign in" else "Continue") { onPageChange(page + 1) }
             OutlinedButton(onClick = onContinueAsGuest, modifier = Modifier.fillMaxWidth()) { Text("Explore as guest") }
         } else {
-            Text("Welcome back", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-            Text("Sign in to keep your Quran and Qaida progress together.", color = Muted, fontSize = 13.sp)
+            Text(if (mode == "signup") "Create your QALBORA account" else "Welcome back", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Your Quran and Qaida learning progress can follow your account across devices.", color = Muted, fontSize = 13.sp)
             OutlinedTextField(value = email, onValueChange = onEmail, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true)
-            OutlinedTextField(value = password, onValueChange = onPassword, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true)
-            InfoCard("Account service setup required", "Sign-in and cloud sync are not active yet. They need the QALBORA authentication service URL and public client configuration; this screen does not store or transmit your password.", Color(0xFFFFF3D9))
-            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Sign in (not connected yet)") }
+            OutlinedTextField(value = password, onValueChange = onPassword, modifier = Modifier.fillMaxWidth(), label = { Text("Password (at least 8 characters)") }, singleLine = true)
+            if (authMessage != null) InfoCard("Account", authMessage, if (authMessage.contains("sent", true) || authMessage.contains("signed", true)) Sage else Color(0xFFFFF3D9))
+            if (mode == "signup") PrimaryAction("Create account", onSignUp)
+            else PrimaryAction("Sign in", onSignIn)
+            if (authBusy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            Text(if (mode == "signup") "Already have an account? Sign in" else "New to QALBORA? Create an account",
+                modifier = Modifier.clickable { onMode(if (mode == "signup") "signin" else "signup") }.padding(8.dp),
+                color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            Text("Forgot password? Send a reset email",
+                modifier = Modifier.clickable(onClick = onPasswordReset).padding(8.dp),
+                color = Forest, fontSize = 12.sp)
             OutlinedButton(onClick = onContinueAsGuest, modifier = Modifier.fillMaxWidth()) { Text("Continue without an account") }
-            Text("Your guest progress remains on this device.", color = Muted, fontSize = 11.sp)
+            Text("Guest progress stays on this device. Email confirmation may be required before your first sign-in.", color = Muted, fontSize = 11.sp)
         }
     }
 }
