@@ -36,6 +36,13 @@ jobs:
       - name: Run common tests and compile Android
         working-directory: kmp-customer
         run: ../gradlew --no-daemon --stacktrace :shared:allTests :shared:compileKotlinAndroid :app:assembleDebug
+      - name: Upload Android debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: qalbora-android-debug
+          path: kmp-customer/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
 
   ios:
     runs-on: macos-latest
