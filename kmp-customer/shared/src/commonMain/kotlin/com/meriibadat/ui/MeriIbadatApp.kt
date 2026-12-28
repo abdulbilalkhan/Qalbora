@@ -1443,6 +1443,7 @@ private fun FeatureDetail(
             "How to Pray" -> SalahLearningContent()
             "Qaida Learning" -> QaidaLearningContent(onFeature)
             "Qaida Arabic Alphabet" -> QaidaArabicAlphabetContent()
+            "Qaida Letter Forms" -> QaidaLetterFormsContent()
             "Hajj & Umrah" -> HajjUmrahContent()
             "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
             "Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer" ->
@@ -1887,7 +1888,14 @@ private fun QaidaLearningContent(onFeature: (String) -> Unit) {
             }
         }
         Text("LEARNING PATH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        lessons.forEach { lesson ->
+        Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Letter Forms") }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("02 · Letter forms and joining", color = Forest, fontWeight = FontWeight.Bold)
+                Text("Learn isolated, beginning, middle and ending shapes, plus the rules for joining letters.", color = Muted, fontSize = 12.sp)
+                Text("Open full lesson  ›", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+        lessons.drop(1).forEach { lesson ->
             Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(lesson.first, color = Forest, fontWeight = FontWeight.Bold)
@@ -1897,6 +1905,70 @@ private fun QaidaLearningContent(onFeature: (String) -> Unit) {
             }
         }
         InfoCard("Teacher-guided learning", "This curriculum is a learning roadmap, not a complete Qaida textbook. Listen and practise with a qualified teacher to confirm pronunciation.", Gold)
+    }
+}
+
+@Composable
+private fun QaidaLetterFormsContent() {
+    data class LetterForms(val name: String, val isolated: String, val initial: String, val medial: String, val final: String, val note: String = "")
+    val forms = listOf(
+        LetterForms("Alif", "ا", "ا", "ـا", "ـا", "Does not connect to the following letter."),
+        LetterForms("Baa", "ب", "بـ", "ـبـ", "ـب"),
+        LetterForms("Taa", "ت", "تـ", "ـتـ", "ـت"),
+        LetterForms("Thaa", "ث", "ثـ", "ـثـ", "ـث"),
+        LetterForms("Jeem", "ج", "جـ", "ـجـ", "ـج"),
+        LetterForms("Haa", "ح", "حـ", "ـحـ", "ـح"),
+        LetterForms("Khaa", "خ", "خـ", "ـخـ", "ـخ"),
+        LetterForms("Daal", "د", "د", "ـد", "ـد", "Does not connect to the following letter."),
+        LetterForms("Thaal", "ذ", "ذ", "ـذ", "ـذ", "Does not connect to the following letter."),
+        LetterForms("Raa", "ر", "ر", "ـر", "ـر", "Does not connect to the following letter."),
+        LetterForms("Zaay", "ز", "ز", "ـز", "ـز", "Does not connect to the following letter."),
+        LetterForms("Seen", "س", "سـ", "ـسـ", "ـس"),
+        LetterForms("Sheen", "ش", "شـ", "ـشـ", "ـش"),
+        LetterForms("Saad", "ص", "صـ", "ـصـ", "ـص"),
+        LetterForms("Daad", "ض", "ضـ", "ـضـ", "ـض"),
+        LetterForms("Taa", "ط", "طـ", "ـطـ", "ـط"),
+        LetterForms("Zhaa", "ظ", "ظـ", "ـظـ", "ـظ"),
+        LetterForms("Ayn", "ع", "عـ", "ـعـ", "ـع"),
+        LetterForms("Ghayn", "غ", "غـ", "ـغـ", "ـغ"),
+        LetterForms("Faa", "ف", "فـ", "ـفـ", "ـف"),
+        LetterForms("Qaaf", "ق", "قـ", "ـقـ", "ـق"),
+        LetterForms("Kaaf", "ك", "كـ", "ـكـ", "ـك"),
+        LetterForms("Laam", "ل", "لـ", "ـلـ", "ـل"),
+        LetterForms("Meem", "م", "مـ", "ـمـ", "ـم"),
+        LetterForms("Noon", "ن", "نـ", "ـنـ", "ـن"),
+        LetterForms("Haa", "ه", "هـ", "ـهـ", "ـه"),
+        LetterForms("Waaw", "و", "و", "ـو", "ـو", "Does not connect to the following letter."),
+        LetterForms("Yaa", "ي", "يـ", "ـيـ", "ـي")
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Letter Forms & Joining", color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
+        Text("Arabic letters change shape according to their position in a word. Compare the four forms below.", color = Muted, fontSize = 13.sp)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf("Isolated", "Beginning", "Middle", "Ending").forEach { label ->
+                Text(label, modifier = Modifier.weight(1f), color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            }
+        }
+        forms.forEach { letter ->
+            Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                    Text(letter.name, color = Forest, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        listOf(letter.isolated, letter.initial, letter.medial, letter.final).forEach { form ->
+                            Box(Modifier.weight(1f).background(Sage, RoundedCornerShape(10.dp)).padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
+                                Text(form, color = Ink, fontSize = 27.sp, textAlign = TextAlign.Center)
+                            }
+                        }
+                    }
+                    if (letter.note.isNotEmpty()) Text(letter.note, color = Muted, fontSize = 11.sp)
+                }
+            }
+        }
+        Text("How joining works", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        InfoCard("Right to left", "Arabic is written and joined from right to left. Most letters connect to the letter before and after them, so their shape changes depending on position.", Gold)
+        InfoCard("Six letters that do not join forward", "ا د ذ ر ز و connect to the preceding letter when possible, but they do not connect to the next letter. This creates a visible break in the word.", Sage)
+        InfoCard("Practice", "Try joining ب + ت + ث to form بتث, then compare the isolated and connected shapes. Practise slowly and check the correct letter shapes in a trusted Qaida with a teacher.", Blush)
+        Text("Note: Some letter shapes are visually similar across fonts. Learn pronunciation and joining with a qualified teacher.", color = Muted, fontSize = 11.sp)
     }
 }
 
