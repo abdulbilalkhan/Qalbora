@@ -1617,6 +1617,48 @@ private fun QuranReader(
                 }
             }
         }
+        if (audioStarted || audioMessage != null) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(18.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F5EF))
+            ) {
+                Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (audioPlaying) "NOW PLAYING" else "QURAN AUDIO", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                            Text(surah.englishName + if (activeAyah > 0) " · Ayah $activeAyah" else "", color = Ink, fontWeight = FontWeight.SemiBold)
+                            Text(qaris.first { it.second == selectedQari }.first, color = Muted, fontSize = 11.sp)
+                        }
+                        if (audioStarted) {
+                            OutlinedButton(onClick = {
+                                audioPlayer.release()
+                                audioPlaying = false
+                                audioStarted = false
+                                activeAyah = 0
+                                playingSingleAyah = false
+                                playbackPosition = 0L
+                                playbackDuration = 0L
+                            }) { Text("Stop") }
+                        }
+                    }
+                    if (audioStarted && playbackDuration > 0L) {
+                        val progress = (playbackPosition.toFloat() / playbackDuration.toFloat()).coerceIn(0f, 1f)
+                        androidx.compose.material3.LinearProgressIndicator(
+                            progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Forest
+                        )
+                        Text(
+                            "%d:%02d / %d:%02d".format(
+                                playbackPosition / 60000L, (playbackPosition / 1000L) % 60L,
+                                playbackDuration / 60000L, (playbackDuration / 1000L) % 60L
+                            ),
+                            color = Muted, fontSize = 10.sp
+                        )
+                    }
+                    audioMessage?.let { Text(it, color = Color(0xFF9B3B36), fontSize = 12.sp) }
+                }
+            }
+        }
         verses.forEach { verse ->
             val active = audioStarted && activeAyah == verse.numberInSurah
             Card(colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFFDDF1E5) else Color(0xFFF1F3ED)),
@@ -1651,48 +1693,7 @@ private fun QuranReader(
         }
         if (verses.isEmpty()) Text("Loading verses…", color = Muted)
     }
-    if (audioStarted || audioMessage != null) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFFF7F5EF))
-        ) {
-            Column(Modifier.fillMaxWidth().padding(15.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(if (audioPlaying) "NOW PLAYING" else "QURAN AUDIO", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text(surah.englishName + if (activeAyah > 0) " · Ayah $activeAyah" else "", color = Ink, fontWeight = FontWeight.SemiBold)
-                        Text(qaris.first { it.second == selectedQari }.first, color = Muted, fontSize = 11.sp)
-                    }
-                    if (audioStarted) {
-                        OutlinedButton(onClick = {
-                            audioPlayer.release()
-                            audioPlaying = false
-                            audioStarted = false
-                            activeAyah = 0
-                            playingSingleAyah = false
-                            playbackPosition = 0L
-                            playbackDuration = 0L
-                        }) { Text("Stop") }
-                    }
-                }
-                if (audioStarted && playbackDuration > 0L) {
-                    val progress = (playbackPosition.toFloat() / playbackDuration.toFloat()).coerceIn(0f, 1f)
-                    androidx.compose.material3.LinearProgressIndicator(
-                        progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Forest
-                    )
-                    Text(
-                        "%d:%02d / %d:%02d".format(
-                            playbackPosition / 60000L, (playbackPosition / 1000L) % 60L,
-                            playbackDuration / 60000L, (playbackDuration / 1000L) % 60L
-                        ),
-                        color = Muted, fontSize = 10.sp
-                    )
-                }
-                audioMessage?.let { Text(it, color = Color(0xFF9B3B36), fontSize = 12.sp) }
-            }
-        }
-    }
+
 }
 @Composable
 private fun IbaadaatContent(
