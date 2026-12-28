@@ -28,3 +28,13 @@ The backend currently verifies asymmetric RS256/ES256 JWTs against cached JWKS a
 
 ## Deployment gates
 Create separate Supabase projects for development, staging and production. Configure secrets in GitHub Environments/hosting secret manager, not in the repository. Never share a development signing key with production.
+
+## Private learning-progress schema
+
+The first database migration is at `supabase/migrations/202612280001_qalbora_private_learning_progress.sql`. Apply it to the intended Supabase project using the Supabase CLI or SQL editor after reviewing the target project. It creates:
+- `profiles`, keyed to `auth.users`
+- `quran_reading_progress`, unique per user and surah
+- `qaida_lesson_progress`, unique per user and lesson
+
+RLS is enabled on all three tables. Authenticated users can read and mutate only rows whose owner matches `auth.uid()`; anonymous access is not granted. The migration does not create privileged roles, service-role access, or broad admin bypasses. Do not treat applying this schema alone as enabling client sync: the app still needs authenticated session lifecycle, secure platform persistence, repository operations, conflict handling, and integration tests before cloud progress is enabled.
+
