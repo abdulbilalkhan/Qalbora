@@ -154,6 +154,7 @@ fun MeriIbadatApp() {
     var onboardingPage by remember { mutableIntStateOf(0) }
     var showSplash by remember { mutableStateOf(!onboardingComplete) }
     var accountEmail by remember { mutableStateOf("") }
+    var signedInEmail by remember { mutableStateOf(authRepository.signedInEmail()) }
     var accountPassword by remember { mutableStateOf("") }
     var accountNewPassword by remember { mutableStateOf("") }
     var authMode by remember { mutableStateOf("signin") }
@@ -324,6 +325,7 @@ fun MeriIbadatApp() {
                                     else -> "Please check your account details."
                                 }
                                 if (result is AuthResult.SignedIn) {
+                                    signedInEmail = result.email
                                     onboardingPreferences.putBoolean("onboarding_completed", true)
                                     onboardingComplete = true
                                 }
@@ -341,6 +343,7 @@ fun MeriIbadatApp() {
                                     else -> "Registration could not be completed."
                                 }
                                 if (result is AuthResult.SignedIn) {
+                                    signedInEmail = result.email
                                     onboardingPreferences.putBoolean("onboarding_completed", true)
                                     onboardingComplete = true
                                 }
@@ -590,9 +593,20 @@ fun MeriIbadatApp() {
                         )
                         tab == QalboraTab.SETTINGS -> SettingsContent(
                             language = language,
+                            signedInEmail = signedInEmail,
                             onLanguagePage = { feature = "App Language" },
                             onFeature = { feature = it },
-                            onOpenAccount = { onboardingPage = 3; onboardingComplete = false; showSplash = false }
+                            onSignIn = { authMode = "signin"; onboardingPage = 3; onboardingComplete = false; showSplash = false },
+                            onSignUp = { authMode = "signup"; onboardingPage = 3; onboardingComplete = false; showSplash = false },
+                            onSignOut = {
+                                scope.launch {
+                                    authBusy = true
+                                    val result = authRepository.signOut()
+                                    if (result is AuthResult.SignedOut) signedInEmail = null
+                                    authMessage = if (result is AuthResult.Failed) result.message else "You have been signed out."
+                                    authBusy = false
+                                }
+                            }
                         )
                         tab == QalboraTab.PROGRESS -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Text("Your progress", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
@@ -812,7 +826,8 @@ private fun HomeContent(
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(greeting, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-                Text(if (hijriParts.size >= 3 && month != null) hijriParts[0] + " " + month + " " + hijriParts[2] + " AH" else city, color = Muted, fontSize = 13.sp)
+                Text(if (hijriParts.size >= 3 && month != null) hijriParts[0] + " " + month + " " + hijriParts[2] + " AH" else "Islamic calendar", color = Muted, fontSize = 13.sp)
+                Text(prayer?.cityLabel?.takeIf { it.isNotBlank() } ?: city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
             Surface(color = Sage, shape = RoundedCornerShape(14.dp)) {
                 Text("☾", Modifier.padding(horizontal = 14.dp, vertical = 10.dp), color = Forest, fontSize = 22.sp)
@@ -843,7 +858,6 @@ private fun HomeContent(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text("PRAYER TIMES", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-                        Text(prayer?.cityLabel ?: city, color = Muted, fontSize = 12.sp)
                     }
                     Text("VIEW  ›", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 }
@@ -909,17 +923,19 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
         else -> prayer.isha
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Card(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
-            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.Start) {
-                Text("CURRENT PRAYER", color = Color.White.copy(alpha = .78f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
+        Card(Modifier.weight(1f).height(96.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF0C765F))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
+                Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text("Prayer time", color = Color.White.copy(alpha = .82f), fontSize = 10.sp)
                 Text(currentTime, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
-        Card(Modifier.weight(1f).height(82.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
-            Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp), horizontalAlignment = Alignment.Start) {
+        Card(Modifier.weight(1f).height(96.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
+            Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                Text(if (timeline?.nextPrayerIsTomorrow == true) "Tomorrow" else "Prayer time", color = Forest.copy(alpha = .78f), fontSize = 10.sp)
                 Text(nextTime, color = Forest, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
             }
         }
@@ -1623,8 +1639,6 @@ private fun IbaadaatContent(
         Card(Modifier.fillMaxWidth().clickable(onClick = onPrayerTimes), shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
             Column(Modifier.padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text(prayer?.cityLabel ?: "Waiting for precise location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-                Text("Prayer times for your selected area", color = Muted, fontSize = 11.sp)
                 CurrentLocationButton(onLocation = onUseLocation)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
@@ -1800,7 +1814,15 @@ private fun HajjUmrahContent() {
 }
 
 @Composable
-private fun SettingsContent(language: QalboraLanguage, onLanguagePage: () -> Unit, onFeature: (String) -> Unit, onOpenAccount: () -> Unit) {
+private fun SettingsContent(
+    language: QalboraLanguage,
+    signedInEmail: String?,
+    onLanguagePage: () -> Unit,
+    onFeature: (String) -> Unit,
+    onSignIn: () -> Unit,
+    onSignUp: () -> Unit,
+    onSignOut: () -> Unit
+) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
@@ -1815,9 +1837,6 @@ private fun SettingsContent(language: QalboraLanguage, onLanguagePage: () -> Uni
                 Text("›", color = Forest, fontSize = 26.sp)
             }
         }
-        Text("ACCOUNT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        InfoCard("Save your learning progress", "Sign in to keep Quran and Qaida progress together when account services are enabled. Guest activity stays on this device.", Sage)
-        PrimaryAction("Sign in / Create account", onOpenAccount)
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("📖", appText(language, "Al Quran"), "Browse by Surah or Para, search and read translations", Mint) { onFeature("Al Quran") }
         FeatureCard("ا ب ت", "Qaida Learning", "Learn Arabic letters, vowels, joining, reading rules and Tajweed step by step", Sage) { onFeature("Qaida Learning") }
@@ -1830,6 +1849,17 @@ private fun SettingsContent(language: QalboraLanguage, onLanguagePage: () -> Uni
         FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
         Text("GIVING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
+        Spacer(Modifier.height(8.dp))
+        Divider(color = Sage)
+        Text("ACCOUNT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        if (signedInEmail.isNullOrBlank()) {
+            InfoCard("Save your learning progress", "Sign in to keep Quran and Qaida progress together across devices. Guest activity stays on this device.", Sage)
+            PrimaryAction("Sign in", onSignIn)
+            OutlinedButton(onClick = onSignUp, modifier = Modifier.fillMaxWidth()) { Text("Create account") }
+        } else {
+            InfoCard("Signed in", signedInEmail, Sage)
+            OutlinedButton(onClick = onSignOut, modifier = Modifier.fillMaxWidth()) { Text("Sign out") }
+        }
     }
 }
 
