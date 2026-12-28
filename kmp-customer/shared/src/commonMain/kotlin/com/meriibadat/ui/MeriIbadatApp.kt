@@ -1920,9 +1920,7 @@ private fun JuzReaderContent(
                     CircularProgressIndicator(color = Forest)
                     Spacer(Modifier.height(10.dp))
                     Text("Loading Mushaf page…", color = Muted)
-                    if (!loading) {
-                        OutlinedButton(onClick = { current?.key?.let(onPageChange) }) { Text("Retry page") }
-                    }
+                    OutlinedButton(onClick = { current?.key?.let(onPageChange) }) { Text("Retry page") }
                 }
             }
         } else if (current != null) {
