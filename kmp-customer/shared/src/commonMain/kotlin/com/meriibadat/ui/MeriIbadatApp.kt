@@ -1459,8 +1459,6 @@ private fun FeatureDetail(
             "Qaida Arabic Alphabet" -> QaidaArabicAlphabetContent()
             "Qaida Letter Forms" -> QaidaLetterFormsContent()
             "Hajj & Umrah" -> HajjUmrahContent()
-            else -> if (feature.startsWith("Qaida Lesson ")) QaidaLessonContent(feature.removePrefix("Qaida Lesson ").toIntOrNull() ?: 0)
-                else InfoCard("Coming into the customer workflow", "This module is being connected to its live data and reviewed content source.", Gold)
             "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
             "Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer" ->
                 SalahPrayerDetail(feature)
@@ -1482,6 +1480,8 @@ private fun FeatureDetail(
                 }
                 InfoCard("Donation safety", "No donation is collected in this build. Only verified organizations, eligible campaigns, fee disclosures and a secure payment provider should be enabled.", Gold)
             }
+            else -> if (feature.startsWith("Qaida Lesson ")) QaidaLessonContent(feature.removePrefix("Qaida Lesson ").toIntOrNull() ?: 0)
+                else InfoCard("Coming into the customer workflow", "This module is being connected to its live data and reviewed content source.", Gold)
         }
     }
 }
