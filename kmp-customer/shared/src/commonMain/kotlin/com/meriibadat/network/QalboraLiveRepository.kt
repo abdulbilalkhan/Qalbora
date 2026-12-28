@@ -23,7 +23,8 @@ data class LivePrayerTimes(
     val calculationMethod: String,
     val timeZoneId: String = "UTC",
     val hijriDateArabic: String = hijriDate,
-    val sunset: String = ""
+    val sunset: String = "",
+    val imsak: String = ""
 )
 
 data class SurahSummary(
@@ -97,6 +98,40 @@ class QalboraLiveRepository(
             readable, hijriLabel, cityLabel,
             time("Fajr"), time("Sunrise"), time("Dhuhr"),
             time("Asr"), time("Maghrib"), time("Isha"), methodName, timeZoneId, hijriLabelArabic, time("Sunset")
+        )
+    }
+
+    suspend fun prayerTimesForDate(
+        latitude: Double,
+        longitude: Double,
+        date: kotlinx.datetime.LocalDate,
+        method: Int = 1,
+        school: Int = 0,
+        cityLabel: String = "Current device location"
+    ): LivePrayerTimes {
+        require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
+        val datePath = "%02d-%02d-%04d".format(date.dayOfMonth, date.monthNumber, date.year)
+        val response = client.get(
+            "https://api.aladhan.com/v1/timings/$datePath?latitude=$latitude&longitude=$longitude&method=$method&school=$school"
+        ).bodyAsText()
+        val data = json.parseToJsonElement(response).jsonObject.getValue("data").jsonObject
+        val timings = data.getValue("timings").jsonObject
+        val dateInfo = data.getValue("date").jsonObject
+        val hijri = dateInfo.getValue("hijri").jsonObject
+        val month = hijri.getValue("month").jsonObject
+        val day = hijri.getValue("day").jsonPrimitive.content
+        val year = hijri.getValue("year").jsonPrimitive.content
+        val metadata = data.getValue("meta").jsonObject
+        val methodName = metadata.getValue("method").jsonObject.getValue("name").jsonPrimitive.content
+        val zone = metadata["timezone"]?.jsonPrimitive?.content ?: "UTC"
+        fun time(key: String) = timings[key]?.jsonPrimitive?.content?.substringBefore(" ") ?: ""
+        return LivePrayerTimes(
+            dateInfo.getValue("readable").jsonPrimitive.content,
+            "$day ${month.getValue("en").jsonPrimitive.content} $year",
+            cityLabel, time("Fajr"), time("Sunrise"), time("Dhuhr"), time("Asr"),
+            time("Maghrib"), time("Isha"), methodName, zone,
+            "$day ${month.getValue("ar").jsonPrimitive.content} $year",
+            time("Sunset"), time("Imsak").ifBlank { time("Fajr") }
         )
     }
 
