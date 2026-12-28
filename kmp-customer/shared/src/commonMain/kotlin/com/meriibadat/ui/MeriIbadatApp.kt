@@ -395,7 +395,7 @@ fun MeriIbadatApp() {
                             var pullDistance = 0f
                             detectVerticalDragGestures(
                                 onVerticalDrag = { _, dragAmount ->
-                                    if (mainScrollState.value == 0 && dragAmount > 0f) pullDistance += dragAmount
+                                    if (tab == QalboraTab.HOME && mainScrollState.value == 0 && dragAmount > 0f) pullDistance += dragAmount
                                 },
                                 onDragEnd = {
                                     if (pullDistance > 90f) locationRefreshKey++
@@ -416,7 +416,9 @@ fun MeriIbadatApp() {
                         Text("Loading live data…", color = Muted, fontSize = 13.sp)
                     }
                     CurrentLocationButton(refreshKey = locationRefreshKey) { lat, lon ->
-                        latitude = lat.toString(); longitude = lon.toString(); city = "Locating…"
+                        latitude = lat.toString()
+                        longitude = lon.toString()
+                        city = "Locating…"
                     }
                     when {
                         selectedJuz > 0 -> JuzReaderContent(
@@ -511,7 +513,8 @@ fun MeriIbadatApp() {
                             onPrayer = { feature = "Prayer Times" },
                             onOpenQuran = { tab = QalboraTab.READING; feature = null },
                             onQaida = { feature = "Qaida Learning" },
-                            onLoadPrayer = { locationRefreshKey++ }
+                            onLoadPrayer = { locationRefreshKey++ },
+                            onRefreshLocation = { locationRefreshKey++ }
                         )
                         tab == QalboraTab.READING -> {
                             Text("Al Quran", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
@@ -826,6 +829,7 @@ private fun PrayerDayArc(prayer: LivePrayerTimes) {
 private fun HomeContent(
     city: String, prayer: LivePrayerTimes?, language: QalboraLanguage,
     onPrayer: () -> Unit, onOpenQuran: () -> Unit, onLoadPrayer: () -> Unit, onQaida: () -> Unit,
+    onRefreshLocation: () -> Unit,
 ) {
     val hijriParts = prayer?.hijriDate?.split(" ") ?: emptyList()
     val month = hijriParts.getOrNull(1)?.let { localizedHijriMonth(it, language) }
@@ -839,8 +843,20 @@ private fun HomeContent(
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(greeting, color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Text(if (hijriParts.size >= 3 && month != null) hijriParts[0] + " " + month + " " + hijriParts[2] + " AH" else "Islamic calendar", color = Muted, fontSize = 13.sp)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(prayer?.cityLabel?.takeIf { it.isNotBlank() } ?: city, color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        prayer?.cityLabel?.takeIf { it.isNotBlank() } ?: city,
+                        color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                    )
+                    Surface(
+                        modifier = Modifier.size(28.dp).clickable(onClick = onRefreshLocation),
+                        color = Sage,
+                        shape = RoundedCornerShape(14.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text("↻", color = Forest, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                 }
             }
             Surface(color = Sage, shape = RoundedCornerShape(14.dp)) {
@@ -1104,9 +1120,6 @@ private fun FeatureDetail(
                 Text("LOCATION", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 OutlinedTextField(city, onCity, label = { Text("City / location label") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 LocationFields(latitude, onLatitude, longitude, onLongitude)
-                CurrentLocationButton { lat, lon ->
-                    onLatitude(lat.toString()); onLongitude(lon.toString()); onCity("Current location")
-                }
                 Text("CALCULATION METHOD", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(1 to "Karachi", 2 to "ISNA", 5 to "Egypt").forEach { (id, label) ->
@@ -1288,7 +1301,6 @@ private fun FeatureDetail(
                 var mapMode by remember { mutableStateOf(false) }
                 Text("Find nearby Muslim places of worship. Community map listings are not verified Jamaat schedules.", color = Muted)
                 LocationFields(latitude, onLatitude, longitude, onLongitude)
-                CurrentLocationButton { lat, lon -> onLatitude(lat.toString()); onLongitude(lon.toString()); onCity("Current location") }
                 PrimaryAction("Find nearby Masjids (5 km)", onLoadMasjids)
                 if (masjids.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
