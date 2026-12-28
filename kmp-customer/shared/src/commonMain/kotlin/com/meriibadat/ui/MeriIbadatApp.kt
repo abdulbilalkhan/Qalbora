@@ -261,7 +261,7 @@ fun MeriIbadatApp() {
     val scope = rememberCoroutineScope()
     val mainScrollState = rememberScrollState()
     var locationRefreshKey by remember { mutableIntStateOf(1) }
-    LaunchedEffect(tab) { mainScrollState.scrollTo(0) }
+    LaunchedEffect(tab, feature) { mainScrollState.scrollTo(0) }
 
     fun runRemote(block: suspend () -> Unit) {
         scope.launch {
@@ -1897,7 +1897,6 @@ private fun QaidaLearningContent(onFeature: (String) -> Unit) {
                     Text("01 · Arabic Alphabet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
                     Text("Start from zero: recognise all 28 letters and their names.", color = Muted, fontSize = 12.sp)
                 }
-                Text("ا ب ت ث  ›", color = Rose, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             }
         }
         Text("LEARNING PATH · 15 STAGES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
@@ -1905,7 +1904,6 @@ private fun QaidaLearningContent(onFeature: (String) -> Unit) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("02 · Letter forms and joining", color = Forest, fontWeight = FontWeight.Bold)
                 Text("Learn isolated, initial, medial and final forms, plus joining rules.", color = Muted, fontSize = 12.sp)
-                Text("Open lesson  ›", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             }
         }
         topics.forEachIndexed { index, topic ->
@@ -1913,7 +1911,6 @@ private fun QaidaLearningContent(onFeature: (String) -> Unit) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(topic.first, color = Forest, fontWeight = FontWeight.Bold)
                     Text(topic.second, color = Muted, fontSize = 12.sp)
-                    Text("Open full lesson  ›", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
@@ -2002,8 +1999,20 @@ private fun QaidaLetterFormsContent() {
                     Text(letter.name, color = Forest, fontWeight = FontWeight.Bold, fontSize = 13.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         listOf(letter.isolated, letter.initial, letter.medial, letter.final).forEach { form ->
-                            Box(Modifier.weight(1f).background(Sage, RoundedCornerShape(10.dp)).padding(vertical = 9.dp), contentAlignment = Alignment.Center) {
-                                Text(form, color = Ink, fontSize = 27.sp, textAlign = TextAlign.Center)
+                            Box(
+                                Modifier.weight(1f).height(76.dp).background(Sage, RoundedCornerShape(10.dp)).padding(horizontal = 2.dp, vertical = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                    Text(
+                                        form,
+                                        modifier = Modifier.fillMaxWidth(),
+                                        color = Ink,
+                                        fontSize = 34.sp,
+                                        lineHeight = 52.sp,
+                                        textAlign = TextAlign.Center
+                                    )
+                                }
                             }
                         }
                     }
@@ -2038,7 +2047,16 @@ private fun QaidaArabicAlphabetContent() {
                 pair.forEach { (letter, name) ->
                     Card(Modifier.weight(1f), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
                         Column(Modifier.fillMaxWidth().padding(vertical = 15.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                            Text(letter, color = Forest, fontSize = 38.sp)
+                            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                Text(
+                                    letter,
+                                    modifier = Modifier.height(78.dp),
+                                    color = Forest,
+                                    fontSize = 50.sp,
+                                    lineHeight = 66.sp,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                             Text(name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                         }
                     }
