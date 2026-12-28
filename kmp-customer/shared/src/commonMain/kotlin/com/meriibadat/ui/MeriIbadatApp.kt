@@ -1132,6 +1132,16 @@ private fun FeatureDetail(
         Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
         Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         when (feature) {
+            "Prayers" -> {
+                Text("DAILY FIVE PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                listOf("Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer").forEach { title ->
+                    FeatureCard("۞", title, "Rakats, intention, method and recitations", Mint) { onFeature(title) }
+                }
+                Text("OTHER PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                listOf("Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer").forEach { title ->
+                    FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
+                }
+            }
             "Prayer Times" -> {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1768,14 +1778,8 @@ private fun IbaadaatContent(
                 Text("Open full timetable  ›", color = Forest, fontWeight = FontWeight.Bold, fontSize = 12.sp)
             }
         }
-        Text("DAILY FIVE PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        listOf("Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer").forEach { title ->
-            FeatureCard("۞", title, "Rakats, intention, method and recitations", Mint) { onFeature(title) }
-        }
-        Text("OTHER SALAH", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        listOf("Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer").forEach { title ->
-            FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
-        }
+        Text("PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("۞", "Prayers", "Daily five prayers, Jumu'ah, Eid, Tahajjud, Witr and other salah guides", Mint) { onFeature("Prayers") }
         Text("WORSHIP & REMEMBRANCE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Mint) { onFeature("How to Pray") }
         FeatureCard("📿", appText(language, "Tasbih"), "Keep count of your dhikr", Sage) { onFeature("Tasbih") }
