@@ -90,7 +90,7 @@ actual fun PrayerNotificationSettings(
             val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEachIndexed
             Row(Modifier.fillMaxWidth().padding(horizontal = 2.dp, vertical = 5.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(name, modifier = Modifier.weight(1f), color = Color(0xFF1D2B25), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                Text(time, color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                Text(displayPrayerTime(time), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                 Text(if (values[index]) " 🔔" else " 🔕", modifier = Modifier.clickable {
                     if (!values[index]) {
                         if (Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
