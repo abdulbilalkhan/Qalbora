@@ -26,6 +26,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
@@ -53,7 +54,20 @@ actual fun PrayerNotificationSettings(
     val names = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
     var permissionDenied by remember { androidx.compose.runtime.mutableStateOf(false) }
     var scheduleMessage by remember { androidx.compose.runtime.mutableStateOf("") }
-    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> if (!granted) permissionDenied = true }
+    var pendingPrayer by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val reminderStates = remember { mutableStateListOf<Boolean>().apply { names.forEach { add(prefs.getBoolean("enabled_$it", false)) } } }
+    val permissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        val prayerName = pendingPrayer
+        val time = prayerName?.let { target -> prayerTimes.firstOrNull { it.first == target }?.second }
+        if (granted && prayerName != null && time != null) {
+            val scheduled = PrayerReminderScheduler.schedule(context, prayerName, time, timeZoneId)
+            val index = names.indexOf(prayerName)
+            if (index >= 0) reminderStates[index] = scheduled
+            prefs.edit().putBoolean("enabled_$prayerName", scheduled).apply()
+            if (!scheduled) scheduleMessage = "The next daily reminder will be scheduled after today's prayer time."
+        } else if (!granted) permissionDenied = true
+        pendingPrayer = null
+    }
     LaunchedEffect(prayerTimes, dateLabel) {
         names.forEach { name ->
             if (prefs.getBoolean("enabled_$name", false)) prayerTimes.firstOrNull { it.first == name }?.second?.let { PrayerReminderScheduler.schedule(context, name, it, timeZoneId) }
@@ -62,7 +76,8 @@ actual fun PrayerNotificationSettings(
     Column(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         names.forEach { name ->
             val time = prayerTimes.firstOrNull { it.first == name }?.second ?: return@forEach
-            var reminderOn by remember(name) { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("enabled_$name", false)) }
+            val prayerIndex = names.indexOf(name)
+            val reminderOn = reminderStates[prayerIndex]
             var alarmOn by remember(name) { androidx.compose.runtime.mutableStateOf(prefs.getBoolean("prayer_alarm_$name", false)) }
             Column(Modifier.fillMaxWidth().padding(vertical = 3.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
@@ -72,13 +87,15 @@ actual fun PrayerNotificationSettings(
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                     Text("Notification", color = Color(0xFF1D2B25), fontSize = 12.sp)
                     Switch(checked = reminderOn, onCheckedChange = { turnOn ->
-                        if (turnOn && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        else {
-                            reminderOn = turnOn
+                        if (turnOn && Build.VERSION.SDK_INT >= 33 && ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                            pendingPrayer = name
+                            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                        } else {
+                            reminderStates[prayerIndex] = turnOn
                             prefs.edit().putBoolean("enabled_$name", turnOn).apply()
                             if (turnOn) {
                                 val scheduled = PrayerReminderScheduler.schedule(context, name, time, timeZoneId)
-                                if (!scheduled) { reminderOn = false; prefs.edit().putBoolean("enabled_$name", false).apply(); scheduleMessage = "The next daily reminder will be scheduled after today’s prayer time." }
+                                if (!scheduled) { reminderStates[prayerIndex] = false; prefs.edit().putBoolean("enabled_$name", false).apply(); scheduleMessage = "The next daily reminder will be scheduled after today’s prayer time." }
                             } else PrayerReminderScheduler.cancel(context, name)
                         }
                     })
