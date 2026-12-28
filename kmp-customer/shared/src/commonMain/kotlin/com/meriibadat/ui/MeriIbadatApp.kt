@@ -1495,6 +1495,7 @@ private fun QuranReader(
     val audioPlayer = remember { QuranAudioPlayer() }
     var audioPlaying by remember { mutableStateOf(false) }
     var audioStarted by remember { mutableStateOf(false) }
+    var playingSingleAyah by remember { mutableStateOf(false) }
     var activeAyah by remember { mutableIntStateOf(0) }
     var audioMessage by remember { mutableStateOf<String?>(null) }
     var selectedQari by remember { mutableStateOf("ar.alafasy") }
@@ -1515,19 +1516,21 @@ private fun QuranReader(
             if (audioPlaying && playbackDuration > 0L && playbackPosition >= playbackDuration) {
                 audioPlaying = false
                 audioStarted = false
+                activeAyah = 0
+                playingSingleAyah = false
                 break
             }
             delay(500)
         }
     }
     LaunchedEffect(playbackPosition, playbackDuration, audioStarted) {
-        if (audioStarted && playbackDuration > 0L && activeAyah == 0) {
+        if (audioStarted && playbackDuration > 0L && !playingSingleAyah) {
             val ratio = (playbackPosition.toDouble() / playbackDuration.toDouble()).coerceIn(0.0, 0.999999)
             activeAyah = ((ratio * surah.ayahCount).toInt() + 1).coerceIn(1, surah.ayahCount)
         }
     }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        Text("‹  " + appText(language, "Surah list"), color = Forest, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() }.padding(vertical = 7.dp))
+        Text("‹  " + appText(language, "Surah list"), color = Forest, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; activeAyah = 0; playingSingleAyah = false; onBack() }.padding(vertical = 7.dp))
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(24.dp),
@@ -1577,6 +1580,8 @@ private fun QuranReader(
                                     audioPlayer.release()
                                     audioStarted = false
                                     audioPlaying = false
+                                    activeAyah = 0
+                                    playingSingleAyah = false
                                     audioMessage = null
                                 })
                             }
@@ -1591,6 +1596,11 @@ private fun QuranReader(
                             audioPlaying = true
                         } else {
                             audioMessage = null
+                            audioStarted = true
+                            audioPlaying = true
+                            activeAyah = 0
+                            playingSingleAyah = false
+                            playbackGeneration++
                             audioPlayer.play(
                                 "https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3"
                             ) { message ->
@@ -1598,10 +1608,6 @@ private fun QuranReader(
                                 audioPlaying = false
                                 audioStarted = false
                             }
-                            audioStarted = true
-                            activeAyah = 0
-                            audioPlaying = true
-                            playbackGeneration++
                         }
                     }, colors = ButtonDefaults.buttonColors(containerColor = Forest)) {
                         Text(if (audioPlaying) "Ⅱ Pause" else if (audioStarted) "▶ Resume" else "▶ Play")
@@ -1614,6 +1620,11 @@ private fun QuranReader(
             Card(colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFFDDF1E5) else Color(0xFFF1F3ED)),
                 modifier = Modifier.fillMaxWidth().clickable {
                     audioMessage = null
+                    activeAyah = verse.numberInSurah
+                    playingSingleAyah = true
+                    playbackGeneration++
+                    audioPlaying = true
+                    audioStarted = true
                     audioPlayer.play(
                         "https://cdn.islamic.network/quran/audio/128/" + selectedQari + "/" + verse.globalNumber + ".mp3"
                     ) { message ->
@@ -1621,10 +1632,6 @@ private fun QuranReader(
                         audioPlaying = false
                         audioStarted = false
                     }
-                    activeAyah = verse.numberInSurah
-                    playbackGeneration++
-                    audioPlaying = true
-                    audioStarted = true
                 }, shape = RoundedCornerShape(20.dp),
                 elevation = CardDefaults.cardElevation(defaultElevation = if (active) 4.dp else 1.dp)) {
                 Column(Modifier.padding(15.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1659,6 +1666,7 @@ private fun QuranReader(
                             audioPlaying = false
                             audioStarted = false
                             activeAyah = 0
+                            playingSingleAyah = false
                             playbackPosition = 0L
                             playbackDuration = 0L
                         }) { Text("Stop") }
