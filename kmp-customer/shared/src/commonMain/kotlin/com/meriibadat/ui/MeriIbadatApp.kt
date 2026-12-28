@@ -133,6 +133,8 @@ fun MeriIbadatApp() {
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
     val onboardingPreferences = remember { Settings() }
     var onboardingComplete by remember { mutableStateOf(onboardingPreferences.getBoolean("onboarding_completed", false)) }
+    val learningPreferences = remember { Settings() }
+    var lastReadSurahNumber by remember { mutableIntStateOf(learningPreferences.getInt("quran_last_surah", 0)) }
     var onboardingPage by remember { mutableIntStateOf(0) }
     var showSplash by remember { mutableStateOf(!onboardingComplete) }
     var accountEmail by remember { mutableStateOf("") }
@@ -297,10 +299,14 @@ fun MeriIbadatApp() {
                                 if (tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN) tab = QalboraTab.HOME
                             },
                             surahs = surahs, onLoadSurahs = { runRemote { surahs = repository.surahs() } },
-                            onSelectSurah = { s -> runRemote {
-                                selectedSurah = s
-                                verses = repository.surahVerses(s.number, selectedTranslation)
-                            } },
+                            onSelectSurah = { s ->
+                                lastReadSurahNumber = s.number
+                                learningPreferences.putInt("quran_last_surah", s.number)
+                                runRemote {
+                                    selectedSurah = s
+                                    verses = repository.surahVerses(s.number, selectedTranslation)
+                                }
+                            },
                             masjids = masjids, onLoadMasjids = { runRemote {
                                 masjids = repository.nearbyMasjids(latitude.toDouble(), longitude.toDouble())
                             } },
@@ -369,14 +375,23 @@ fun MeriIbadatApp() {
                                 }
                             }
                         }
-                        tab == QalboraTab.IBAADAAT -> IbaadaatContent(prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
+                        tab == QalboraTab.IBAADAAT -> IbaadaatContent(language = language, prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
                         tab == QalboraTab.SETTINGS -> SettingsContent(
                             language = language,
                             onLanguage = { savedLanguage.value = it },
                             onFeature = { feature = it },
                             onOpenAccount = { onboardingPage = 3; onboardingComplete = false; showSplash = false }
                         )
-                        tab == QalboraTab.PROGRESS -> InfoCard("Your worship progress", "Your prayer, Quran reading and dhikr activity will be summarised here.", Sage)
+                        tab == QalboraTab.PROGRESS -> Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("Your progress", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
+                            InfoCard(
+                                "Quran reading",
+                                if (lastReadSurahNumber > 0) "Last opened: Surah $lastReadSurahNumber. Your last opened Surah is saved on this device." else "Your Quran reading progress will appear here when you open a Surah.",
+                                Sage
+                            )
+                            InfoCard("Qaida learning", "Lesson completion tracking will be added with the Qaida lesson curriculum. Your account can sync progress after authentication is connected.", Mint)
+                            InfoCard("Prayer and Dhikr", "Tasbih totals are saved locally on this device. Prayer history tracking is not enabled yet.", Sage)
+                        }
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
                         else -> MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
@@ -1204,7 +1219,7 @@ private fun QuranReader(
     }
 }
 @Composable
-private fun IbaadaatContent(prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit) {
+private fun IbaadaatContent(language: QalboraLanguage, prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Text("Ibaadaat", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Prayer, worship and step-by-step learning.", color = Muted, fontSize = 13.sp)
@@ -1226,7 +1241,7 @@ private fun IbaadaatContent(prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit,
             FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
         }
         Text("PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("🧭", appText(QalboraLanguage.ENGLISH, "Qibla"), "Find the direction of the Kaaba", Mint) { onFeature("Qibla") }
+        FeatureCard("🧭", appText(language, "Qibla"), "Find the direction of the Kaaba", Mint) { onFeature("Qibla") }
         FeatureCard("🕋", "Hajj & Umrah", "Ihram, Niyyah, Talbiyah, Tawaf, Sa'i and duas", Sage) { onFeature("Hajj & Umrah") }
     }
 }
