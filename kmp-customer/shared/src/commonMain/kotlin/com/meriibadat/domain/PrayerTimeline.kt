@@ -4,14 +4,17 @@ import kotlinx.datetime.LocalTime
 
 data class PrayerTimeline(
     val currentPrayer: String,
+    val currentPrayerStartTime: LocalTime?,
+    val currentPrayerEndTime: LocalTime,
     val nextPrayer: String,
     val nextPrayerTime: LocalTime,
+    val nextPrayerEndTime: LocalTime,
     val nextPrayerIsTomorrow: Boolean
 )
 
 /**
- * Resolves the prayer period and the next prayer from a single local-day timetable.
- * Sunrise is intentionally not treated as a prayer.
+ * Resolves the current and next prayer windows. Sunrise is the end of Fajr,
+ * not a prayer. The final Isha window ends at tomorrow's Fajr.
  */
 object PrayerTimelineResolver {
     private val prayerNames = listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha")
@@ -19,29 +22,48 @@ object PrayerTimelineResolver {
     fun resolve(
         now: LocalTime,
         fajr: String,
+        sunrise: String,
         dhuhr: String,
         asr: String,
         maghrib: String,
         isha: String
     ): PrayerTimeline {
-        val schedule = listOf(fajr, dhuhr, asr, maghrib, isha).map(::parseTime)
-        require(schedule.zipWithNext().all { (a, b) -> a < b }) {
+        val starts = listOf(fajr, dhuhr, asr, maghrib, isha).map(::parseTime)
+        val sunriseMinute = parseTime(sunrise)
+        require(starts.zipWithNext().all { (a, b) -> a < b }) {
             "Prayer times must be valid and strictly increasing"
         }
+        require(starts[0] < sunriseMinute && sunriseMinute < starts[1]) {
+            "Sunrise must fall between Fajr and Dhuhr"
+        }
         val minute = now.hour * 60 + now.minute
-        val nextIndex = schedule.indexOfFirst { it > minute }
+        val nextIndex = starts.indexOfFirst { it > minute }
+        val beforeFajr = nextIndex == 0
+        val afterIsha = nextIndex == -1
         val currentIndex = when {
-            nextIndex == -1 -> 4
-            nextIndex == 0 -> 4
+            beforeFajr || afterIsha -> 4
             else -> nextIndex - 1
         }
-        val tomorrow = nextIndex == -1
-        val resolvedNextIndex = if (tomorrow) 0 else nextIndex
+        val resolvedNextIndex = if (afterIsha) 0 else if (beforeFajr) 0 else nextIndex
+        val currentStart = if (beforeFajr) null else LocalTime(starts[currentIndex] / 60, starts[currentIndex] % 60)
+        val currentEndMinute = when (currentIndex) {
+            0 -> sunriseMinute
+            4 -> starts[0]
+            else -> starts[currentIndex + 1]
+        }
+        val nextEndMinute = when (resolvedNextIndex) {
+            0 -> sunriseMinute
+            4 -> starts[0]
+            else -> starts[resolvedNextIndex + 1]
+        }
         return PrayerTimeline(
             currentPrayer = prayerNames[currentIndex],
+            currentPrayerStartTime = currentStart,
+            currentPrayerEndTime = LocalTime(currentEndMinute / 60, currentEndMinute % 60),
             nextPrayer = prayerNames[resolvedNextIndex],
-            nextPrayerTime = LocalTime(schedule[resolvedNextIndex] / 60, schedule[resolvedNextIndex] % 60),
-            nextPrayerIsTomorrow = tomorrow
+            nextPrayerTime = LocalTime(starts[resolvedNextIndex] / 60, starts[resolvedNextIndex] % 60),
+            nextPrayerEndTime = LocalTime(nextEndMinute / 60, nextEndMinute % 60),
+            nextPrayerIsTomorrow = afterIsha
         )
     }
 
