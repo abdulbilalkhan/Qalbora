@@ -1776,6 +1776,10 @@ private fun IbaadaatContent(
         listOf("Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer").forEach { title ->
             FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
         }
+        Text("WORSHIP & REMEMBRANCE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Mint) { onFeature("How to Pray") }
+        FeatureCard("📿", appText(language, "Tasbih"), "Keep count of your dhikr", Sage) { onFeature("Tasbih") }
+        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Mint) { onFeature("Duas & Azkar") }
         Text("PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("🧭", appText(language, "Qibla"), "Find the direction of the Kaaba", Mint) { onFeature("Qibla") }
         FeatureCard("🕋", "Hajj & Umrah", "Ihram, Niyyah, Talbiyah, Tawaf, Sa'i and duas", Sage) { onFeature("Hajj & Umrah") }
@@ -2072,13 +2076,6 @@ private fun SettingsContent(
         SettingsNavigationCard("Notification", "Prayer reminders and alarm preferences") { onFeature("Notifications") }
         SettingsNavigationCard("Time Format", "Choose 12-hour or 24-hour clock") { onFeature("Time Format") }
         SettingsNavigationCard("App Language", language.label) { onLanguagePage() }
-        Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("📖", appText(language, "Al Quran"), "Browse by Surah or Para, search and read translations", Mint) { onFeature("Al Quran") }
-        FeatureCard("ا ب ت", "Qaida Learning", "Learn Arabic letters, vowels, joining, reading rules and Tajweed step by step", Sage) { onFeature("Qaida Learning") }
-        FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Mint) { onFeature("How to Pray") }
-        FeatureCard("📿", appText(language, "Tasbih"), "Dhikr counter", Sage) { onFeature("Tasbih") }
-        FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Mint) { onFeature("Duas & Azkar") }
-        FeatureCard("🕋", "Hajj & Umrah", "Pilgrimage steps, intention and duas", Sage) { onFeature("Hajj & Umrah") }
         Text("ACCOUNT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         if (signedInEmail == null) {
             FeatureCard("↗", "Sign in", "Sign in to sync your Qalbora account", Mint, onClick = onSignIn)
