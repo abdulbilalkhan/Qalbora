@@ -31,7 +31,10 @@ actual fun CurrentLocationButton(
     fun requestFreshLocation() {
         val fine = context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
         if (!fine) {
-            status = "Allow precise location to refresh"
+            (context as? Activity)?.requestPermissions(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION), 7102
+            )
+            status = "Allow precise location, then tap refresh again"
             return
         }
         val providers = manager.getProviders(true).filter {
