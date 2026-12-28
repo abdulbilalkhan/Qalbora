@@ -249,6 +249,7 @@ fun MeriIbadatApp() {
     val scope = rememberCoroutineScope()
     val mainScrollState = rememberScrollState()
     var locationRefreshKey by remember { mutableIntStateOf(1) }
+    LaunchedEffect(tab) { mainScrollState.scrollTo(0) }
 
     fun runRemote(block: suspend () -> Unit) {
         scope.launch {
@@ -735,7 +736,7 @@ private fun localizedHijriMonth(month: String, language: QalboraLanguage): Strin
 private fun PrayerDayArc(prayer: LivePrayerTimes) {
     var now by remember { mutableStateOf(Clock.System.now()) }
     LaunchedEffect(prayer.dateLabel, prayer.timeZoneId) {
-        while (true) { now = Clock.System.now(); delay(30_000) }
+        while (true) { now = Clock.System.now(); delay(10_000) }
     }
     val zone = remember(prayer.timeZoneId) {
         runCatching { TimeZone.of(prayer.timeZoneId) }.getOrElse { TimeZone.currentSystemDefault() }
@@ -927,16 +928,16 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("CURRENT PRAYER", color = Color.White.copy(alpha = .82f), fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("TIME  $currentStart", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text("ENDS  $currentEnd", color = Color.White.copy(alpha = .9f), fontSize = 11.sp)
+                Text("STARTS AT  $currentStart", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("ENDS AT  $currentEnd", color = Color.White.copy(alpha = .9f), fontSize = 11.sp)
             }
         }
         Card(Modifier.weight(1f).height(124.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
             Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp), verticalArrangement = Arrangement.SpaceEvenly, horizontalAlignment = Alignment.Start) {
                 Text("UP NEXT", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold)
                 Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("TIME  $nextStart", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                Text("ENDS  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " • TOMORROW" else "", color = Forest.copy(alpha = .85f), fontSize = 11.sp)
+                Text("STARTS AT  $nextStart", color = Forest, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                Text("ENDS AT  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " • TOMORROW" else "", color = Forest.copy(alpha = .85f), fontSize = 11.sp)
             }
         }
     }
