@@ -27,6 +27,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation("io.github.jan-tennert.supabase:auth-kt:3.9.0")
+            implementation("io.github.jan-tennert.supabase:postgrest-kt:3.9.0")
             implementation("io.ktor:ktor-client-core:3.4.0")
             implementation("org.jetbrains.kotlinx:kotlinx-datetime:0.6.2")
             implementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0")
