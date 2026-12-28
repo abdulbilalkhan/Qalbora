@@ -15,22 +15,27 @@ import platform.CoreLocation.kCLAuthorizationStatusAuthorizedWhenInUse
 import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.Foundation.NSError
 import platform.Foundation.NSObject
+import platform.Foundation.timeIntervalSinceNow
 
 @Composable
 actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
-    var status by remember { mutableStateOf("Use precise device location") }
+    var status by remember { mutableStateOf("Refresh current location") }
     val manager = remember { CLLocationManager() }
     val delegate = remember {
         object : NSObject(), CLLocationManagerDelegateProtocol {
             override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
                 val location = didUpdateLocations.lastOrNull() as? CLLocation ?: return
-                if (location.horizontalAccuracy >= 0.0 && location.horizontalAccuracy <= 1000.0) {
+                val ageSeconds = kotlin.math.abs(location.timestamp.timeIntervalSinceNow)
+                val fresh = ageSeconds <= 15.0
+                val accurate = location.horizontalAccuracy >= 0.0 && location.horizontalAccuracy <= 1000.0
+                if (fresh && accurate) {
                     onLocation(location.coordinate.latitude, location.coordinate.longitude)
                     status = "Location updated"
                     manager.stopUpdatingLocation()
                 } else {
-                    status = "Finding a location accurate within 1 km…"
-                    manager.requestLocation()
+                    status = "Waiting for a fresh, accurate location…"
+                    manager.stopUpdatingLocation()
+                    manager.startUpdatingLocation()
                 }
             }
             override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
@@ -42,11 +47,12 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
                     kCLAuthorizationStatusAuthorizedAlways,
                     kCLAuthorizationStatusAuthorizedWhenInUse -> {
                         manager.desiredAccuracy = 1000.0
-                        status = "Finding precise location…"
+                        manager.distanceFilter = 0.0
+                        status = "Finding a fresh location…"
                         manager.requestLocation()
                     }
                     kCLAuthorizationStatusNotDetermined -> status = "Allow location access"
-                    else -> status = "Enable location access in iOS Settings"
+                    else -> status = "Enable precise location access in iOS Settings"
                 }
             }
         }
@@ -54,14 +60,15 @@ actual fun CurrentLocationButton(onLocation: (Double, Double) -> Unit) {
     OutlinedButton(onClick = {
         manager.delegate = delegate
         manager.desiredAccuracy = 1000.0
+        manager.distanceFilter = 0.0
         when (manager.authorizationStatus) {
             kCLAuthorizationStatusAuthorizedAlways,
             kCLAuthorizationStatusAuthorizedWhenInUse -> {
-                status = "Finding precise location…"
+                status = "Finding a fresh location…"
                 manager.requestLocation()
             }
             kCLAuthorizationStatusNotDetermined -> manager.requestWhenInUseAuthorization()
-            else -> status = "Enable location access in iOS Settings"
+            else -> status = "Enable precise location access in iOS Settings"
         }
     }) { Text(status) }
 }
