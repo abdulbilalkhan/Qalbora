@@ -24,6 +24,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
@@ -244,6 +246,7 @@ fun MeriIbadatApp() {
     var loading by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val mainScrollState = rememberScrollState()
 
     fun runRemote(block: suspend () -> Unit) {
         scope.launch {
@@ -363,7 +366,28 @@ fun MeriIbadatApp() {
                     )
                 } else {
                 Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState())
+                    Modifier.weight(1f)
+                        .pointerInput(mainScrollState, latitude, longitude, method, hanafi) {
+                            var pullDistance = 0f
+                            detectVerticalDragGestures(
+                                onVerticalDrag = { _, dragAmount ->
+                                    if (mainScrollState.value == 0 && dragAmount > 0f) pullDistance += dragAmount
+                                },
+                                onDragEnd = {
+                                    if (pullDistance > 90f) {
+                                        runRemote {
+                                            val lat = latitude.toDouble()
+                                            val lon = longitude.toDouble()
+                                            city = repository.reverseGeocode(lat, lon)
+                                            prayer = repository.prayerTimes(lat, lon, method, if (hanafi) 1 else 0, city)
+                                        }
+                                    }
+                                    pullDistance = 0f
+                                },
+                                onDragCancel = { pullDistance = 0f }
+                            )
+                        }
+                        .verticalScroll(mainScrollState)
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
