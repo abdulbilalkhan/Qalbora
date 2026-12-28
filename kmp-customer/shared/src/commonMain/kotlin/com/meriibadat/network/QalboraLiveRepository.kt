@@ -238,7 +238,7 @@ class QalboraLiveRepository(
     suspend fun reverseGeocode(latitude: Double, longitude: Double): String {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         val response = client.get(
-            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latitude&lon=$longitude&zoom=14&addressdetails=1"
+            "https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=$latitude&lon=$longitude&zoom=16&addressdetails=1"
         ).bodyAsText()
         val address = json.parseToJsonElement(response).jsonObject["address"]?.jsonObject
             ?: return "Selected location"
