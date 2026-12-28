@@ -263,7 +263,7 @@ fun MeriIbadatApp() {
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(latitude, longitude, method, hanafi) {
         runRemote {
             prayer = repository.prayerTimes(latitude.toDouble(), longitude.toDouble(), method, if (hanafi) 1 else 0, city)
         }
@@ -535,14 +535,16 @@ fun MeriIbadatApp() {
                                 runRemote {
                                     val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
                                     val selected = today.plus(kotlinx.datetime.DatePeriod(days = delta))
-                                    val monthRows = repository.ramadanCalendar(
-                                        latitude.toDouble(), longitude.toDouble(), selected.year, selected.monthNumber,
-                                        method, if (hanafi) 1 else 0
+                                    prayer = repository.prayerTimesForDate(
+                                        latitude.toDouble(), longitude.toDouble(), selected,
+                                        method, if (hanafi) 1 else 0, city
                                     )
-                                    prayer = monthRows.firstOrNull { it.dateLabel == selected.toString() || it.dateLabel.endsWith(selected.dayOfMonth.toString()) }
-                                        ?: monthRows.getOrNull(selected.dayOfMonth - 1)
-                                        ?: prayer
                                 }
+                            },
+                            onUseLocation = { lat, lon ->
+                                latitude = lat.toString()
+                                longitude = lon.toString()
+                                city = "Current device location"
                             },
                             onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it }
                         )
@@ -1528,7 +1530,8 @@ private fun QuranReader(
 private fun IbaadaatContent(
     language: QalboraLanguage, prayer: LivePrayerTimes?,
     latitude: String, longitude: String,
-    onPreviousDay: (Int) -> Unit, onPrayerTimes: () -> Unit, onFeature: (String) -> Unit
+    onPreviousDay: (Int) -> Unit, onUseLocation: (Double, Double) -> Unit,
+    onPrayerTimes: () -> Unit, onFeature: (String) -> Unit
 ) {
     var dayOffset by remember { mutableIntStateOf(0) }
     val selectedLabel = when (dayOffset) { 0 -> "Today"; -1 -> "Yesterday"; 1 -> "Tomorrow"; else -> if (dayOffset < 0) "${-dayOffset} days ago" else "In $dayOffset days" }
@@ -1554,6 +1557,7 @@ private fun IbaadaatContent(
                 Text("PRAYER TIMES • $selectedLabel", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
                 Text(prayer?.cityLabel ?: "Waiting for precise location", color = Ink, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 Text("Device coordinates: $latitude, $longitude", color = Muted, fontSize = 10.sp)
+                CurrentLocationButton(onLocation = onUseLocation)
                 if (prayer != null) {
                     CurrentNextPrayerCards(prayer)
                     listOf("Fajr" to prayer.fajr, "Sunrise" to prayer.sunrise, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { PrayerTimeRow(it.first, it.second) }
