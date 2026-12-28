@@ -966,8 +966,7 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
                     Text(timeline?.currentPrayer ?: "—", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(currentStart, color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-                Text("STARTS AT  $currentStart", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("ENDS AT  $currentEnd", color = Color.White.copy(alpha = .9f), fontSize = 10.sp, maxLines = 1)
+                Text("$currentStart  →  $currentEnd", color = Color.White.copy(alpha = .92f), fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
         Card(Modifier.weight(1f).height(140.dp), shape = RoundedCornerShape(15.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFFD8EEE3))) {
@@ -977,8 +976,7 @@ private fun CurrentNextPrayerCards(prayer: LivePrayerTimes) {
                     Text(timeline?.nextPrayer ?: "—", color = Forest, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(nextStart, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                 }
-                Text("STARTS AT  $nextStart", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                Text("ENDS AT  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " • TOMORROW" else "", color = Forest.copy(alpha = .85f), fontSize = 9.sp, maxLines = 1)
+                Text("$nextStart  →  $nextEnd" + if (timeline?.nextPrayerIsTomorrow == true) " · TOMORROW" else "", color = Forest.copy(alpha = .9f), fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
             }
         }
     }
