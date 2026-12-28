@@ -2,24 +2,15 @@ name: QALBORA KMP validation
 
 on:
   push:
-    branches: [master, refactor/qalbora-kmp-only, "feature/**"]
+    branches: [master]
     paths:
       - 'kmp-customer/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/wrapper/**'
-      - 'gradlew'
       - '.github/workflows/kmp-customer.yml'
-      - 'docs/**'
   pull_request:
+    branches: [master]
     paths:
       - 'kmp-customer/**'
-      - '*.gradle.kts'
-      - 'gradle.properties'
-      - 'gradle/wrapper/**'
-      - 'gradlew'
       - '.github/workflows/kmp-customer.yml'
-      - 'docs/**'
   workflow_dispatch:
 
 permissions:
@@ -30,7 +21,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  android-and-web:
+  android:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -39,14 +30,12 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
       - uses: gradle/actions/setup-gradle@v4
-      - name: Validate shared tests, Android and Web targets
-        run: ./gradlew --no-daemon --stacktrace :shared:jvmTest :shared:compileKotlinAndroid :shared:compileKotlinWasmJs :app:assembleDebug
+      - name: Make wrapper executable
+        run: chmod +x ./gradlew
+      - name: Run common tests and compile Android
+        working-directory: kmp-customer
+        run: ../gradlew --no-daemon --stacktrace :shared:allTests :shared:compileKotlinAndroid :app:assembleDebug
 
   ios:
     runs-on: macos-latest
@@ -57,11 +46,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Make Gradle wrapper executable
-        run: chmod +x ./gradlew
       - uses: gradle/actions/setup-gradle@v4
-      - name: Compile iOS targets
-        run: ./gradlew --no-daemon --stacktrace :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
+      - name: Make wrapper executable
+        run: chmod +x ./gradlew
+      - name: Compile iOS device and simulator targets
+        working-directory: kmp-customer
+        run: ../gradlew --no-daemon --stacktrace :shared:compileKotlinIosArm64 :shared:compileKotlinIosSimulatorArm64
