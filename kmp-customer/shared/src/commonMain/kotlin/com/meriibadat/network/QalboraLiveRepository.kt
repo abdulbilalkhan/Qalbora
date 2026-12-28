@@ -48,7 +48,9 @@ data class JuzVerse(
     val numberInSurah: Int,
     val arabic: String,
     val translation: String,
-    val globalNumber: Int
+    val globalNumber: Int,
+    val page: Int = 1,
+    val juz: Int = 1
 )
 
 data class LiveQibla(
@@ -173,27 +175,45 @@ class QalboraLiveRepository(
     suspend fun juzVerses(number: Int, translationEdition: String = "en.sahih"): List<JuzVerse> {
         require(number in 1..30)
         require(translationEdition in setOf("en.sahih", "hi.hindi", "ur.jalandhry"))
-        val response = client.get(
-            "https://api.alquran.cloud/v1/juz/$number/editions/quran-uthmani,$translationEdition"
-        ).bodyAsText()
-        val editions = json.parseToJsonElement(response).jsonObject.getValue("data").jsonArray
-        val arabicAyahs = editions[0].jsonObject.getValue("ayahs").jsonArray
-        val translatedAyahs = editions[1].jsonObject.getValue("ayahs").jsonArray
-        return arabicAyahs.mapIndexed { index, ayah ->
+
+        // The Juz endpoint accepts one edition per request. Fetch the Arabic text
+        // and selected translation separately, then join by the Quran-wide ayah number.
+        val (arabicResponse, translationResponse) = kotlinx.coroutines.coroutineScope {
+            val arabic = kotlinx.coroutines.async {
+                client.get("https://api.alquran.cloud/v1/juz/$number/quran-uthmani").bodyAsText()
+            }
+            val translated = kotlinx.coroutines.async {
+                client.get("https://api.alquran.cloud/v1/juz/$number/$translationEdition").bodyAsText()
+            }
+            arabic.await() to translated.await()
+        }
+
+        val arabicAyahs = json.parseToJsonElement(arabicResponse)
+            .jsonObject.getValue("data").jsonObject.getValue("ayahs").jsonArray
+        val translatedAyahs = json.parseToJsonElement(translationResponse)
+            .jsonObject.getValue("data").jsonObject.getValue("ayahs").jsonArray
+        val translationsByNumber = translatedAyahs.associate { item ->
+            val obj = item.jsonObject
+            obj.getValue("number").jsonPrimitive.content.toInt() to
+                obj.getValue("text").jsonPrimitive.content
+        }
+
+        return arabicAyahs.map { ayah ->
             val obj = ayah.jsonObject
-            val surahName = obj.getValue("surah").jsonObject.getValue("englishName").jsonPrimitive.content
-            val numberInSurah = obj.getValue("numberInSurah").jsonPrimitive.content.toInt()
             val globalNumber = obj.getValue("number").jsonPrimitive.content.toInt()
+            val surah = obj.getValue("surah").jsonObject
             JuzVerse(
-                surahName,
-                numberInSurah,
-                obj.getValue("text").jsonPrimitive.content,
-                translatedAyahs[index].jsonObject.getValue("text").jsonPrimitive.content,
-                globalNumber
+                surahName = surah.getValue("englishName").jsonPrimitive.content,
+                numberInSurah = obj.getValue("numberInSurah").jsonPrimitive.content.toInt(),
+                arabic = obj.getValue("text").jsonPrimitive.content,
+                translation = translationsByNumber[globalNumber]
+                    ?: error("Translation missing for Quran ayah $globalNumber."),
+                globalNumber = globalNumber,
+                page = obj["page"]?.jsonPrimitive?.content?.toIntOrNull() ?: 1,
+                juz = obj["juz"]?.jsonPrimitive?.content?.toIntOrNull() ?: number
             )
         }
     }
-
     suspend fun qibla(latitude: Double, longitude: Double): LiveQibla {
         require(latitude in -90.0..90.0 && longitude in -180.0..180.0)
         val response = client.get("https://api.aladhan.com/v1/qibla/$latitude/$longitude").bodyAsText()
