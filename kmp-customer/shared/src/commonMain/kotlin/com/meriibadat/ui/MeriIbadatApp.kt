@@ -178,10 +178,44 @@ fun MeriIbadatApp() {
         tasbihStore.save(snapshot)
     }
     fun countTasbih() {
-        val nextCount = if (tasbihSnapshot.count >= 33) 0 else tasbihSnapshot.count + 1
-        val next = tasbihSnapshot.copy(count = nextCount, target = 33, totalCount = tasbihSnapshot.totalCount + 1)
-        updateTasbih(next)
-        tasbihStore.recordCount()
+        val s = tasbihSnapshot
+        val next = when {
+            s.subhanAllahCount < 33 -> s.copy(
+                subhanAllahCount = s.subhanAllahCount + 1,
+                count = s.subhanAllahCount + 1,
+                target = 33,
+                dhikr = "SubhanAllah",
+                arabic = "سُبْحَانَ اللّٰهِ",
+                transliteration = "SubhanAllah",
+                translation = "Glory be to Allah",
+                totalCount = s.totalCount + 1
+            )
+            s.alhamdulillahCount < 33 -> s.copy(
+                alhamdulillahCount = s.alhamdulillahCount + 1,
+                count = s.alhamdulillahCount + 1,
+                target = 33,
+                dhikr = "Alhamdulillah",
+                arabic = "الْحَمْدُ لِلّٰهِ",
+                transliteration = "Alhamdulillah",
+                translation = "All praise is for Allah",
+                totalCount = s.totalCount + 1
+            )
+            s.AllahuAkbarCount < 34 -> s.copy(
+                AllahuAkbarCount = s.AllahuAkbarCount + 1,
+                count = s.AllahuAkbarCount + 1,
+                target = 34,
+                dhikr = "Allahu Akbar",
+                arabic = "اللّٰهُ أَكْبَرُ",
+                transliteration = "Allahu Akbar",
+                translation = "Allah is the Greatest",
+                totalCount = s.totalCount + 1
+            )
+            else -> s
+        }
+        if (next != s) {
+            updateTasbih(next)
+            tasbihStore.recordCount()
+        }
     }
     fun undoTasbih() {
         if (tasbihSnapshot.count > 0) {
@@ -347,7 +381,7 @@ fun MeriIbadatApp() {
                             onTasbihTranslation = { value -> updateTasbih(tasbihSnapshot.copy(translation = value)) },
                             onTasbihCountTap = { countTasbih() },
                             onTasbihUndo = { undoTasbih() },
-                            onTasbihReset = { updateTasbih(tasbihSnapshot.copy(count = 0)) },
+                            onTasbihReset = { updateTasbih(tasbihSnapshot.copy(count = 0, totalCount = 0, subhanAllahCount = 0, alhamdulillahCount = 0, AllahuAkbarCount = 0, target = 33, dhikr = "SubhanAllah", arabic = "سُبْحَانَ اللّٰهِ", transliteration = "SubhanAllah", translation = "Glory be to Allah")) },
                             assets = assets, onAssets = { assets = it },
                             liabilities = liabilities, onLiabilities = { liabilities = it },
                             nisab = nisab, onNisab = { nisab = it },
@@ -965,25 +999,36 @@ private fun FeatureDetail(
                 InfoCard("Content attribution", "Arabic text and Sahih International English translation are retrieved from AlQuran Cloud. Confirm redistribution and display rights for your chosen editions before production release.", Gold)
             }
             "Tasbih" -> {
-                // Prayer-bead style counter: the only manual actions are count and reset.
+                val activeName = when {
+                    tasbihCount < 33 -> "SubhanAllah"
+                    tasbihCount < 66 -> "Alhamdulillah"
+                    tasbihCount < 100 -> "Allahu Akbar"
+                    else -> "Tasbeeh complete"
+                }
+                val activeArabic = when {
+                    tasbihCount < 33 -> "سُبْحَانَ اللّٰهِ"
+                    tasbihCount < 66 -> "الْحَمْدُ لِلّٰهِ"
+                    tasbihCount < 100 -> "اللّٰهُ أَكْبَرُ"
+                    else -> "سُبْحَانَ اللّٰهِ"
+                }
+                val activeCount = when {
+                    tasbihCount < 33 -> tasbihCount
+                    tasbihCount < 66 -> tasbihCount - 33
+                    tasbihCount < 100 -> tasbihCount - 66
+                    else -> 34
+                }
+                val activeTarget = if (tasbihCount < 66) 33 else 34
+                val completedBeads = activeCount.coerceIn(0, activeTarget)
                 Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                         Text("↻", color = Forest, fontSize = 26.sp, modifier = Modifier.clickable(onClick = onTasbihReset).padding(8.dp))
                         Text("Tasbih Counter", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.size(48.dp))
+                        Spacer(Modifier.size(42.dp))
                     }
-                    Column(
-                        Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text("SubhanAllah", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(activeName, color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
                         Surface(color = Color(0xFFEAF2EE), shape = RoundedCornerShape(14.dp)) {
-                            Text("سُبْحَانَ اللّٰهِ", modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), color = Forest, fontSize = 30.sp)
+                            Text(activeArabic, modifier = Modifier.padding(horizontal = 22.dp, vertical = 12.dp), color = Forest, fontSize = 30.sp)
                         }
                     }
                     Box(Modifier.fillMaxWidth().height(330.dp), contentAlignment = Alignment.Center) {
@@ -991,59 +1036,40 @@ private fun FeatureDetail(
                             val center = Offset(size.width / 2f, size.height / 2f)
                             val ringRadius = size.minDimension * 0.405f
                             val beadRadius = size.minDimension * 0.034f
-                            repeat(33) { index ->
-                                val angle = (2.0 * Math.PI * index / 33.0) - Math.PI / 2.0
-                                val point = Offset(
-                                    center.x + (kotlin.math.cos(angle) * ringRadius).toFloat(),
-                                    center.y + (kotlin.math.sin(angle) * ringRadius).toFloat()
-                                )
-                                val completed = index < tasbihCount.coerceIn(0, 33)
-                                val nextBead = index == tasbihCount.coerceIn(0, 32)
+                            repeat(activeTarget) { index ->
+                                val angle = (2.0 * Math.PI * index / activeTarget.toDouble()) - Math.PI / 2.0
+                                val point = Offset(center.x + (kotlin.math.cos(angle) * ringRadius).toFloat(), center.y + (kotlin.math.sin(angle) * ringRadius).toFloat())
+                                val completed = index < completedBeads
+                                val nextBead = index == completedBeads && completedBeads < activeTarget
                                 drawCircle(
-                                    color = when {
-                                        completed -> Color(0xFF087F78)
-                                        nextBead -> Color(0xFF31C6AE)
-                                        else -> Color(0xFFB9CBC8)
-                                    },
+                                    color = when { completed -> Color(0xFF087F78); nextBead -> Color(0xFF31C6AE); else -> Color(0xFFB9CBC8) },
                                     radius = beadRadius * if (nextBead) 1.18f else 1f,
                                     center = point
                                 )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = 0.45f),
-                                    radius = beadRadius * 0.22f,
-                                    center = Offset(point.x - beadRadius * 0.28f, point.y - beadRadius * 0.28f)
-                                )
+                                drawCircle(Color.White.copy(alpha = 0.45f), beadRadius * 0.22f, Offset(point.x - beadRadius * 0.28f, point.y - beadRadius * 0.28f))
                             }
-                            drawRoundRect(
-                                color = Color(0xFF087F78),
-                                topLeft = Offset(center.x - beadRadius * 0.58f, center.y - ringRadius - beadRadius * 1.9f),
-                                size = androidx.compose.ui.geometry.Size(beadRadius * 1.16f, beadRadius * 2.2f),
-                                cornerRadius = androidx.compose.ui.geometry.CornerRadius(beadRadius * 0.35f)
-                            )
+                            drawRoundRect(Color(0xFF087F78), Offset(center.x - beadRadius * 0.58f, center.y - ringRadius - beadRadius * 1.9f), androidx.compose.ui.geometry.Size(beadRadius * 1.16f, beadRadius * 2.2f), cornerRadius = androidx.compose.ui.geometry.CornerRadius(beadRadius * 0.35f))
                         }
-                        Surface(
-                            modifier = Modifier.size(166.dp).clickable(onClick = onTasbihCountTap),
-                            shape = RoundedCornerShape(100),
-                            color = Color(0xFF0B9B91),
-                            shadowElevation = 8.dp
-                        ) {
+                        Surface(Modifier.size(166.dp).clickable(onClick = onTasbihCountTap), shape = RoundedCornerShape(100), color = Color(0xFF0B9B91), shadowElevation = 8.dp) {
                             Column(Modifier.fillMaxSize(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
-                                Text(tasbihCount.toString(), color = Color.White, fontSize = 43.sp, fontWeight = FontWeight.Bold)
-                                Text("/ 33", color = Color.White.copy(alpha = 0.78f), fontSize = 15.sp)
+                                Text(activeCount.toString(), color = Color.White, fontSize = 43.sp, fontWeight = FontWeight.Bold)
+                                Text("/ $activeTarget", color = Color.White.copy(alpha = 0.78f), fontSize = 15.sp)
                             }
                         }
                     }
                     Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.CenterVertically) {
                         TasbihStatCard("Total", tasbihTotal, Modifier.weight(1f))
                         Surface(Modifier.width(1.dp).height(42.dp), color = Sage) {}
-                        TasbihStatCard("Progress", (tasbihCount * 100L / 33L), Modifier.weight(1f), suffix = "%")
+                        TasbihStatCard("Progress", (tasbihCount.coerceAtMost(100) * 100L / 100L), Modifier.weight(1f), suffix = "%")
                         Surface(Modifier.width(1.dp).height(42.dp), color = Sage) {}
-                        TasbihStatCard("Target", 33L, Modifier.weight(1f))
+                        TasbihStatCard("Target", 100L, Modifier.weight(1f))
                     }
-                    Text(
-                        if (tasbihCount == 33) "33 beads completed · tap to begin the next round" else "Tap the centre to count",
-                        modifier = Modifier.fillMaxWidth(), color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center
-                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        Text("SubhanAllah  ${if (tasbihCount >= 33) "✓" else tasbihCount.toString() + "/33"}", color = if (tasbihCount >= 33) Forest else Muted, fontSize = 11.sp)
+                        Text("Alhamdulillah  ${if (tasbihCount >= 66) "✓" else (tasbihCount - 33).coerceAtLeast(0).toString() + "/33"}", color = if (tasbihCount >= 66) Forest else Muted, fontSize = 11.sp)
+                        Text("Allahu Akbar  ${if (tasbihCount >= 100) "✓" else (tasbihCount - 66).coerceAtLeast(0).toString() + "/34"}", color = if (tasbihCount >= 100) Forest else Muted, fontSize = 11.sp)
+                    }
+                    Text(if (tasbihCount >= 100) "Tasbeeh complete · tap reset to start again" else "Tap the centre bead to count", modifier = Modifier.fillMaxWidth(), color = Muted, fontSize = 12.sp, textAlign = TextAlign.Center)
                 }
             }
             "Nearby Masjids" -> {
