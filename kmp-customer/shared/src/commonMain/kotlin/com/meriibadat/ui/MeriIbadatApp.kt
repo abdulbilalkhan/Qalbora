@@ -71,6 +71,7 @@ import com.meriibadat.network.NearbyMasjid
 import com.meriibadat.network.QalboraLiveRepository
 import com.meriibadat.network.QuranVerse
 import com.meriibadat.network.SurahSummary
+import com.russhwolf.settings.Settings
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 
@@ -130,6 +131,12 @@ private fun appText(language: QalboraLanguage, key: String): String {
 fun MeriIbadatApp() {
     val repository = remember { QalboraLiveRepository() }
     var tab by remember { mutableStateOf(QalboraTab.HOME) }
+    val onboardingPreferences = remember { Settings() }
+    var onboardingComplete by remember { mutableStateOf(onboardingPreferences.getBoolean("onboarding_completed", false)) }
+    var onboardingPage by remember { mutableIntStateOf(0) }
+    var showSplash by remember { mutableStateOf(!onboardingComplete) }
+    var accountEmail by remember { mutableStateOf("") }
+    var accountPassword by remember { mutableStateOf("") }
     val savedLanguage = rememberPreferredLanguage()
     val language = QalboraLanguage.entries.firstOrNull { it.code == savedLanguage.value } ?: QalboraLanguage.ENGLISH
     var languageMenu by remember { mutableStateOf(false) }
@@ -190,6 +197,13 @@ fun MeriIbadatApp() {
     }
 
     LaunchedEffect(Unit) {
+        if (showSplash) {
+            delay(1100)
+            showSplash = false
+        }
+    }
+
+    LaunchedEffect(Unit) {
         runRemote {
             prayer = repository.prayerTimes(latitude.toDouble(), longitude.toDouble(), method, if (hanafi) 1 else 0, city)
         }
@@ -222,6 +236,21 @@ fun MeriIbadatApp() {
     ) {
         Surface(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), color = WarmWhite) {
             Column(Modifier.fillMaxSize()) {
+                if (!onboardingComplete) {
+                    FirstRunExperience(
+                        showSplash = showSplash,
+                        page = onboardingPage,
+                        onPageChange = { onboardingPage = it },
+                        email = accountEmail,
+                        onEmail = { accountEmail = it },
+                        password = accountPassword,
+                        onPassword = { accountPassword = it },
+                        onContinueAsGuest = {
+                            onboardingPreferences.putBoolean("onboarding_completed", true)
+                            onboardingComplete = true
+                        }
+                    )
+                } else {
                 Column(
                     Modifier.weight(1f).verticalScroll(rememberScrollState())
                         .padding(horizontal = 18.dp, vertical = 18.dp),
@@ -341,7 +370,12 @@ fun MeriIbadatApp() {
                             }
                         }
                         tab == QalboraTab.IBAADAAT -> IbaadaatContent(prayer = prayer, onPrayerTimes = { feature = "Prayer Times" }, onFeature = { feature = it })
-                        tab == QalboraTab.SETTINGS -> SettingsContent(language = language, onLanguage = { savedLanguage.value = it }, compassAvailable = compassHeading != null, prayer = prayer, onFeature = { feature = it })
+                        tab == QalboraTab.SETTINGS -> SettingsContent(
+                            language = language,
+                            onLanguage = { savedLanguage.value = it },
+                            onFeature = { feature = it },
+                            onOpenAccount = { onboardingPage = 3; onboardingComplete = false; showSplash = false }
+                        )
                         tab == QalboraTab.PROGRESS -> InfoCard("Your worship progress", "Your prayer, Quran reading and dhikr activity will be summarised here.", Sage)
                         tab == QalboraTab.PRAYER || tab == QalboraTab.QURAN || tab == QalboraTab.MORE ->
                             MoreContent(language = language, compassAvailable = compassHeading != null, onFeature = { feature = it })
@@ -364,9 +398,68 @@ fun MeriIbadatApp() {
                         }
                     }
                 }
+                }
             }
         }
     }
+    }
+}
+
+@Composable
+private fun FirstRunExperience(
+    showSplash: Boolean,
+    page: Int,
+    onPageChange: (Int) -> Unit,
+    email: String,
+    onEmail: (String) -> Unit,
+    password: String,
+    onPassword: (String) -> Unit,
+    onContinueAsGuest: () -> Unit
+) {
+    if (showSplash) {
+        Box(Modifier.fillMaxSize().background(Forest), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text("۞", color = Gold, fontSize = 64.sp)
+                Text("QALBORA", color = Color.White, fontSize = 28.sp, fontWeight = FontWeight.Bold, letterSpacing = 3.sp)
+                Text("A little closer, every day.", color = Color.White.copy(alpha = 0.82f), fontSize = 13.sp)
+            }
+        }
+        return
+    }
+    val titles = listOf("Welcome to QALBORA", "Read and learn", "Build a daily habit")
+    val descriptions = listOf(
+        "A calm space for prayer, Quran, remembrance and everyday Islamic learning.",
+        "Explore the Quran, listen to recitation and continue your Qaida learning journey.",
+        "Keep your worship and learning progress together as you move forward."
+    )
+    Column(
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(24.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text("۞", color = Forest, fontSize = 58.sp)
+        if (page < 3) {
+            Text(titles[page], color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text(descriptions[page], color = Muted, fontSize = 14.sp)
+            Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                (0..2).forEach { index ->
+                    Surface(color = if (index == page) Forest else Sage, shape = RoundedCornerShape(8.dp)) {
+                        Spacer(Modifier.width(if (index == page) 24.dp else 8.dp).height(8.dp))
+                    }
+                }
+            }
+            PrimaryAction(if (page == 2) "Continue to sign in" else "Continue") { onPageChange(page + 1) }
+            OutlinedButton(onClick = onContinueAsGuest, modifier = Modifier.fillMaxWidth()) { Text("Explore as guest") }
+        } else {
+            Text("Welcome back", color = Ink, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+            Text("Sign in to keep your Quran and Qaida progress together.", color = Muted, fontSize = 13.sp)
+            OutlinedTextField(value = email, onValueChange = onEmail, modifier = Modifier.fillMaxWidth(), label = { Text("Email address") }, singleLine = true)
+            OutlinedTextField(value = password, onValueChange = onPassword, modifier = Modifier.fillMaxWidth(), label = { Text("Password") }, singleLine = true)
+            InfoCard("Account service setup required", "Sign-in and cloud sync are not active yet. They need the QALBORA authentication service URL and public client configuration; this screen does not store or transmit your password.", Color(0xFFFFF3D9))
+            Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth()) { Text("Sign in (not connected yet)") }
+            OutlinedButton(onClick = onContinueAsGuest, modifier = Modifier.fillMaxWidth()) { Text("Continue without an account") }
+            Text("Your guest progress remains on this device.", color = Muted, fontSize = 11.sp)
+        }
     }
 }
 
@@ -1133,6 +1226,7 @@ private fun IbaadaatContent(prayer: LivePrayerTimes?, onPrayerTimes: () -> Unit,
             FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
         }
         Text("PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        FeatureCard("🧭", appText(QalboraLanguage.ENGLISH, "Qibla"), "Find the direction of the Kaaba", Mint) { onFeature("Qibla") }
         FeatureCard("🕋", "Hajj & Umrah", "Ihram, Niyyah, Talbiyah, Tawaf, Sa'i and duas", Sage) { onFeature("Hajj & Umrah") }
     }
 }
@@ -1212,7 +1306,7 @@ private fun HajjUmrahContent() {
 }
 
 @Composable
-private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> Unit, compassAvailable: Boolean, prayer: LivePrayerTimes?, onFeature: (String) -> Unit) {
+private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> Unit, onFeature: (String) -> Unit, onOpenAccount: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("Settings", color = Ink, fontSize = 27.sp, fontWeight = FontWeight.Bold)
         Text("Personalise Qalbora and open your worship tools.", color = Muted, fontSize = 13.sp)
@@ -1228,13 +1322,9 @@ private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> U
                 }
             }
         }
-        Text("NOTIFICATIONS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        if (prayer != null) {
-            PrayerNotificationSettings(
-                prayerTimes = listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha),
-                dateLabel = prayer.dateLabel, cityLabel = prayer.cityLabel, timeZoneId = prayer.timeZoneId
-            )
-        } else InfoCard("Prayer reminders", "Load today's prayer timetable first to configure reminders for each Salah.", Sage)
+        Text("ACCOUNT", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+        InfoCard("Save your learning progress", "Sign in when account services are connected to sync Quran and Qaida progress across devices. Guest activity stays on this device.", Sage)
+        PrimaryAction("Sign in / Create account", onOpenAccount)
         Text("WORSHIP & READING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("📖", appText(language, "Al Quran"), "Surah list, translations and recitation", Mint) { onFeature("Al Quran") }
         FeatureCard("🧎", appText(language, "How to Pray"), "Salah, Wudu and Janazah guides", Sage) { onFeature("How to Pray") }
@@ -1245,10 +1335,9 @@ private fun SettingsContent(language: QalboraLanguage, onLanguage: (String) -> U
         Text("PLACES & CALENDAR", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Mint) { onFeature("Nearby Masjids") }
         FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
-        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Mint) { onFeature("Qibla") }
+
         Text("GIVING", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
         FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
-        InfoCard("Privacy & account", "Your language preference is saved on this device. Account sign-in, cloud sync and account deletion are not enabled in this build.", Color(0xFFFFF3D9))
     }
 }
 
