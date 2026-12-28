@@ -159,7 +159,7 @@ fun OpenDuaBrowser() {
                     modifier = Modifier.clickable { selectedGroup = null }.padding(vertical = 4.dp))
                 Text(selectedGroup!!.title, color = Color(0xFF1D2B25), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 chapters.filter { duaGroupFor(it).title == selectedGroup!!.title }.forEach { chapter ->
-                    DuaCategoryCard("۞", chapter.title, chapter.entryCount.toString() + " Duas", chapter.number % 2 == 0) {
+                    DuaCategoryCard("۞", chapter.title, chapter.entryCount.toString() + " items", chapter.number % 2 == 0) {
                         selectedChapter = chapter
                     }
                 }
@@ -190,7 +190,7 @@ fun OpenDuaBrowser() {
                 }
                 filtered.forEachIndexed { index, group ->
                     val count = chapters.filter { duaGroupFor(it).title == group.title }.sumOf { it.entryCount }
-                    DuaCategoryCard(group.icon, group.title, count.toString() + " Duas", index % 2 == 0) {
+                    DuaCategoryCard(group.icon, group.title, count.toString() + " entries", index % 2 == 0) {
                         selectedGroup = group
                         search = ""
                     }
