@@ -895,7 +895,12 @@ private fun HomeContent(
                     Text("Load today's prayer times for your location.", color = Ink, fontSize = 13.sp)
                     Button(onClick = onLoadPrayer, colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Show prayer times") }
                 } else {
-                    CurrentNextPrayerCards(prayer)
+                    listOf("Fajr" to prayer.fajr, "Dhuhr" to prayer.dhuhr, "Asr" to prayer.asr, "Maghrib" to prayer.maghrib, "Isha" to prayer.isha).forEach { (name, time) ->
+                        Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 3.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                            Text(name, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                            Text(time, color = Forest, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                        }
+                    }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Card(Modifier.weight(1f), colors = CardDefaults.cardColors(containerColor = Color.White), shape = RoundedCornerShape(15.dp)) {
                             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
