@@ -799,10 +799,10 @@ private fun FeatureCard(icon: String, title: String, subtitle: String, color: Co
 }
 
 @Composable
-private fun TasbihStatCard(label: String, value: Long, modifier: Modifier = Modifier) {
+private fun TasbihStatCard(label: String, value: Long, modifier: Modifier = Modifier, suffix: String = "") {
     Card(modifier, colors = CardDefaults.cardColors(containerColor = Sage), shape = RoundedCornerShape(14.dp)) {
         Column(Modifier.fillMaxWidth().padding(10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(value.toString(), color = Forest, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            Text(value.toString() + suffix, color = Forest, fontWeight = FontWeight.Bold, fontSize = 18.sp)
             Text(label, color = Muted, fontSize = 10.sp)
         }
     }
