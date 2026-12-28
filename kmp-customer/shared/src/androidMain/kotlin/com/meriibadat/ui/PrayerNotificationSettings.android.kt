@@ -166,12 +166,20 @@ internal object PrayerReminderScheduler {
 
     fun rescheduleSaved(context: Context) {
         val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        if (!prefs.getBoolean("prayer_notifications_enabled", true)) return
         val zone = runCatching { java.time.ZoneId.of(prefs.getString("scheduled_timezone", null) ?: "UTC") }
             .getOrElse { java.time.ZoneId.systemDefault() }
-        if (prefs.getString("scheduled_date", null) != LocalDate.now(zone).toString()) return
+        val now = java.time.ZonedDateTime.now(zone)
         listOf("Fajr", "Dhuhr", "Asr", "Maghrib", "Isha").forEach { name ->
             if (prefs.getBoolean("enabled_$name", false)) {
-                prefs.getString("time_$name", null)?.let { schedule(context, name, it, zone.id) }
+                prefs.getString("time_$name", null)?.let { savedTime ->
+                    val parsed = runCatching { java.time.LocalTime.parse(savedTime) }.getOrNull()
+                    if (parsed != null && now.toLocalDate().atTime(parsed).atZone(zone).isAfter(now)) {
+                        schedule(context, name, savedTime, zone.id)
+                    } else {
+                        scheduleNextDay(context, name)
+                    }
+                }
             }
         }
     }
