@@ -1431,6 +1431,9 @@ private fun QuranReader(
     var activeAyah by remember { mutableIntStateOf(0) }
     var showRecitationPopup by remember { mutableStateOf(false) }
     var selectedQari by remember { mutableStateOf("ar.alafasy") }
+    var playbackPosition by remember { mutableStateOf(0L) }
+    var playbackDuration by remember { mutableStateOf(0L) }
+    var playbackGeneration by remember { mutableIntStateOf(0) }
     var qariMenu by remember { mutableStateOf(false) }
     val qaris = listOf(
         "Mishary Rashid Alafasy" to "ar.alafasy",
@@ -1438,6 +1441,24 @@ private fun QuranReader(
         "Maher Al-Muaiqly" to "ar.mahermuaiqly"
     )
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
+    LaunchedEffect(audioPlayer, audioStarted, audioPlaying, playbackGeneration) {
+        while (audioStarted) {
+            playbackPosition = audioPlayer.currentPositionMillis
+            playbackDuration = audioPlayer.durationMillis
+            if (audioPlaying && playbackDuration > 0L && playbackPosition >= playbackDuration) {
+                audioPlaying = false
+                audioStarted = false
+                break
+            }
+            delay(500)
+        }
+    }
+    LaunchedEffect(playbackPosition, playbackDuration, audioStarted) {
+        if (audioStarted && playbackDuration > 0L && activeAyah == 0) {
+            val ratio = (playbackPosition.toDouble() / playbackDuration.toDouble()).coerceIn(0.0, 0.999999)
+            activeAyah = ((ratio * surah.ayahCount).toInt() + 1).coerceIn(1, surah.ayahCount)
+        }
+    }
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Text("‹  " + appText(language, "Surah list"), color = Forest, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable { audioPlayer.release(); audioPlaying = false; audioStarted = false; onBack() }.padding(vertical = 7.dp))
         Card(
@@ -1500,6 +1521,8 @@ private fun QuranReader(
                             else {
                                 audioPlayer.play("https://cdn.islamic.network/quran/audio-surah/128/" + selectedQari + "/" + surah.number + ".mp3")
                                 audioStarted = true
+                                activeAyah = 1
+                                playbackGeneration++
                             }
                             audioPlaying = true
                         }
@@ -1509,11 +1532,12 @@ private fun QuranReader(
             }
         }
         verses.forEach { verse ->
-            val active = audioPlaying && activeAyah == verse.numberInSurah
+            val active = audioStarted && activeAyah == verse.numberInSurah
             Card(colors = CardDefaults.cardColors(containerColor = if (active) Color(0xFFDDF1E5) else Color(0xFFF1F3ED)),
                 modifier = Modifier.fillMaxWidth().clickable {
                     audioPlayer.play("https://cdn.islamic.network/quran/audio/128/" + selectedQari + "/" + verse.globalNumber + ".mp3")
                     activeAyah = verse.numberInSurah
+                    playbackGeneration++
                     audioPlaying = true
                     audioStarted = true
                     showRecitationPopup = true
@@ -1538,7 +1562,11 @@ private fun QuranReader(
                 Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("QURAN RECITATION", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                     Text(surah.englishName, color = Ink, fontSize = 21.sp, fontWeight = FontWeight.Bold)
-                    Text(if (activeAyah > 0) "Currently selected · Ayah $activeAyah" else "Surah recitation", color = Muted, fontSize = 13.sp)
+                    Text(if (activeAyah > 0) "Currently playing · Ayah $activeAyah" else "Surah recitation", color = Muted, fontSize = 13.sp)
+                    if (playbackDuration > 0L) {
+                        val progress = (playbackPosition.toFloat() / playbackDuration.toFloat()).coerceIn(0f, 1f)
+                        androidx.compose.material3.LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth(), color = Forest)
+                    }
                     Text(qaris.first { it.second == selectedQari }.first, color = Forest, fontSize = 12.sp)
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = {
