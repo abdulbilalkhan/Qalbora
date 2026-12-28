@@ -1154,7 +1154,9 @@ private fun FeatureDetail(
 ) {
     var selectedDua by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
+        if (feature != "Qibla") {
+            Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
+        }
         Text(appText(language, feature), color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold)
         when (feature) {
             "Prayers" -> {
@@ -1810,7 +1812,6 @@ private fun IbaadaatContent(
         FeatureCard("📿", appText(language, "Tasbih"), "Keep count of your dhikr", Sage) { onFeature("Tasbih") }
         FeatureCard("🤲", appText(language, "Duas & Azkar"), "Daily supplications and remembrance", Mint) { onFeature("Duas & Azkar") }
         Text("PILGRIMAGE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        FeatureCard("🧭", appText(language, "Qibla"), "Find the direction of the Kaaba", Mint) { onFeature("Qibla") }
         FeatureCard("🕋", "Hajj & Umrah", "Ihram, Niyyah, Talbiyah, Tawaf, Sa'i and duas", Sage) { onFeature("Hajj & Umrah") }
     }
 }
@@ -2201,7 +2202,7 @@ private fun MoreContent(language: QalboraLanguage, compassAvailable: Boolean, on
         Text("PLACES & ISLAMIC CALENDAR", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         FeatureCard("🕌", appText(language, "Nearby Masjids"), "Find nearby places of worship", Color(0xFFF8F2F8)) { onFeature("Nearby Masjids") }
         FeatureCard("🌙", appText(language, "Ramadan"), "Sehri and Iftar calendar", Sage) { onFeature("Ramadan") }
-        if (compassAvailable) FeatureCard("🧭", appText(language, "Qibla"), "Live phone compass", Color(0xFFF8F2F8)) { onFeature("Qibla") }
+
         Text("GIVING", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
         FeatureCard("💚", appText(language, "Zakat & Giving"), "Zakat estimate, Fitra and charity", Sage) { onFeature("Zakat & Giving") }
         InfoCard("Settings & privacy", "Language preference is saved. Account sign-in, cloud sync, prayer reminders and full privacy controls remain part of the production integration.", Color(0xFFFFF3D9))
