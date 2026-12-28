@@ -1591,6 +1591,7 @@ private fun FeatureDetail(
             "Qaida Learning" -> QaidaLearningContent(onFeature)
             "Qaida Arabic Alphabet" -> QaidaArabicAlphabetContent()
             "Qaida Letter Forms" -> QaidaLetterFormsContent()
+            feature?.startsWith("Qaida Lesson ") == true -> QaidaLessonContent(feature!!.substringAfter("Qaida Lesson ").toIntOrNull() ?: 3)
             "Hajj & Umrah" -> HajjUmrahContent()
             "Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer",
             "Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer" ->
@@ -2058,34 +2059,124 @@ private fun QaidaLearningContent(onFeature: (String) -> Unit) {
 @Composable
 private fun QaidaLessonContent(lessonNumber: Int) {
     val lessons = listOf(
-        "Makharij and articulation" to "Makharij are the articulation points of Arabic sounds. The five broad areas commonly taught are the oral cavity, throat, tongue, lips and nasal passage. Each letter has a precise point. Transliteration cannot fully teach pronunciation; listen to a qualified teacher.",
-        "Harakat: Fatha, Kasra and Damma" to "Fatha (َ) is a short 'a', Kasra (ِ) a short 'i', and Damma (ُ) a short rounded 'u'. Read each mark with its letter as one sound. Practise بَ بِ بُ، تَ تِ تُ، جَ جِ جُ. Keep these vowels short.",
-        "Tanween" to "Tanween uses Fathatain (ً), Kasratain (ٍ) and Dammatain (ٌ). In basic reading these give an ending n-sound. The following letter changes the recitation under Noon Sakinah and Tanween rules. Practise ـً، ـٍ، ـٌ and teacher-selected words.",
-        "Sukoon / Jazm" to "Sukoon (ْ) marks a letter with no short vowel. Blend it with the preceding sound and do not insert an extra 'a', 'i' or 'u'. Practise أَبْ، أَتْ، أَجْ slowly, keeping the final consonant clear.",
-        "Madd and long vowels" to "The basic Madd letters are Alif after Fatha, Waw sakin after Damma and Ya sakin after Kasra. Compare بَ / بَا، بُ / بُو، بِ / بِي. Natural Madd is commonly held for two counts; other types have extra conditions.",
-        "Shaddah" to "Shaddah (ّ) indicates a doubled consonant: the first part is sakin and the second carries the vowel. Practise بَّ، بِّ، بُّ. Noon and Meem with Shaddah require Ghunnah, commonly held for two counts.",
-        "Word building and basic reading" to "Identify each letter, its connected form and its vowel or Sukoon. Blend from right to left. Decode بَابٌ، كِتَابٌ، قَلَمٌ, then practise unfamiliar words. Accuracy is more important than speed.",
-        "Noon Sakinah and Tanween" to "Izhar: clear Noon before ء هـ ع ح غ خ. Idgham: merge before ي ر م ل و ن; Ghunnah with ي ن م و, without it with ل ر. Iqlab: concealed Meem before ب with Ghunnah. Ikhfa: conceal with Ghunnah before the remaining 15 letters. Learn exact execution by listening.",
-        "Meem Sakinah" to "Ikhfa Shafawi is before ب with concealed Meem and Ghunnah. Idgham Shafawi is before another م, merging with Ghunnah. Izhar Shafawi is before other letters with clear Meem. Take special care before و and ف.",
-        "Qalqalah" to "The five letters are ق ط ب ج د (قطب جد). When sakin they have a controlled echo, not an added vowel. The strength varies by position. Listen to Quranic examples and practise without exaggerating the bounce.",
-        "Lam, Ra and sound qualities" to "Tafkhim is fuller/heavy pronunciation; Tarqiq is lighter. Lam in Allah's name is generally heavy after Fatha or Damma and light after Kasra. Ra has several conditions based on its vowel and context; learn exceptions from a teacher.",
-        "Waqf and Ibtida" to "Waqf means stopping; Ibtida means beginning or resuming. Common Mushaf signs include م (necessary stop), لا (do not stop), ج (permissible), صلى (continuation preferred) and قلى (stopping preferred). Signs can vary by edition. Avoid pauses that distort meaning.",
-        "Guided Quran reading" to "Start with Al-Fatihah and short Surahs from Juz Amma once a teacher confirms your letters, joining, vowels and basic rules. Listen to one ayah, repeat it, then read independently. Have a teacher check articulation, Madd, Ghunnah, Shaddah and stopping."
+        "Makharij and articulation" to "Learn where each Arabic letter is produced. Begin with the five broad articulation areas, then compare letters that sound similar.",
+        "Harakat: Fatha, Kasra and Damma" to "Learn the three short vowel marks and combine them with every letter without stretching the sound.",
+        "Tanween" to "Recognise the double vowel marks and read their n-sound endings. Connect this lesson to the rules of Noon Sakinah.",
+        "Sukoon / Jazm" to "Read a letter without a vowel and blend it smoothly with the preceding sound.",
+        "Madd and long vowels" to "Distinguish short vowels from long vowels and practise the three basic Madd letters.",
+        "Shaddah" to "Understand a doubled consonant as two parts: the first sakin and the second vowelled.",
+        "Word building and basic reading" to "Join letters, identify their marks and blend complete words from right to left.",
+        "Noon Sakinah and Tanween" to "Recognise Izhar, Idgham, Iqlab and Ikhfa and learn when each rule applies.",
+        "Meem Sakinah" to "Practise Ikhfa Shafawi, Idgham Shafawi and Izhar Shafawi.",
+        "Qalqalah" to "Recognise the five Qalqalah letters and produce a controlled echo when they are sakin.",
+        "Lam, Ra and sound qualities" to "Understand heavy and light pronunciation and learn the basic contexts for Lam and Ra.",
+        "Waqf and Ibtida" to "Recognise common stopping signs and resume reading without changing the meaning.",
+        "Guided Quran reading" to "Bring the skills together in Al-Fatihah and short Surahs with teacher feedback."
     )
-    val title = lessons.getOrNull(lessonNumber - 3)?.first
-    val explanation = lessons.getOrNull(lessonNumber - 3)?.second
-    if (title == null || explanation == null) {
-        InfoCard("Lesson unavailable", "Return to the Qaida learning path and choose a lesson.", Gold)
+    val examples = listOf(
+        listOf("ح", "ه", "ع", "ء", "ق", "ك", "س", "ص", "ت", "ط", "ذ", "ز"),
+        listOf("بَ", "بِ", "بُ", "تَ", "تِ", "تُ", "ثَ", "ثِ", "ثُ"),
+        listOf("بًا", "بٍ", "بٌ", "تًا", "تٍ", "تٌ", "قَلَمٌ", "كِتَابٌ"),
+        listOf("أَبْ", "أَتْ", "أَجْ", "يَكْتُبْ", "مِنْ", "عَنْ"),
+        listOf("بَ", "بَا", "بُ", "بُو", "بِ", "بِي"),
+        listOf("بَّ", "بِّ", "بُّ", "إِنَّ", "ثُمَّ", "رَبِّ"),
+        listOf("بَابٌ", "كِتَابٌ", "قَلَمٌ", "مَسْجِدٌ", "رَحْمَةٌ"),
+        listOf("مِنْ هَادٍ", "مِنْ رَبِّهِمْ", "مِنْ بَعْدِ", "مِنْ شَرٍّ"),
+        listOf("هُمْ بِهِ", "لَكُمْ مَا", "عَلَيْهِمْ وَلَا", "هُمْ فِيهَا"),
+        listOf("يَقْطَعُونَ", "أَطْعَمَهُمْ", "أَحَدٌ", "الْفَلَقِ"),
+        listOf("اللّٰهُ", "بِاللّٰهِ", "رَبِّ", "الرَّحْمٰنِ"),
+        listOf("م", "لا", "ج", "صلى", "قلى"),
+        listOf("الْحَمْدُ لِلّٰهِ", "الرَّحْمٰنِ الرَّحِيمِ", "قُلْ هُوَ اللّٰهُ أَحَدٌ")
+    )
+    val index = lessonNumber - 3
+    val title = lessons.getOrNull(index)?.first
+    val explanation = lessons.getOrNull(index)?.second
+    val practice = examples.getOrNull(index).orEmpty()
+    var selectedTab by remember(lessonNumber) { mutableStateOf("Learn") }
+    var selectedExample by remember(lessonNumber) { mutableIntStateOf(0) }
+    var understood by remember(lessonNumber) { mutableStateOf(false) }
+    if (title == null) {
+        InfoCard("Lesson unavailable", "Return to the Qaida course and choose an available lesson.", Gold)
         return
     }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
         Text("STAGE $lessonNumber OF 15", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
-        Text(title, color = Ink, fontSize = 23.sp, fontWeight = FontWeight.Bold)
-        InfoCard("Learning goal", "Understand the rule, recognise it in Arabic text and apply it while reading aloud.", Blush)
-        InfoCard("Understand the rule", explanation, Mint)
-        InfoCard("Guided practice", "Read the Arabic examples slowly from right to left. Repeat each pattern five times, then mix the order so you recognise the rule rather than memorising a sequence. Listen to a trusted reciter and ask a teacher to correct your pronunciation.", Sage)
-        InfoCard("Check your understanding", "Can you explain the rule in your own words, identify it in a new example and read it aloud correctly without guessing?", Gold)
-        InfoCard("Teacher guidance", "Written notes and transliteration cannot fully teach Quranic pronunciation. A qualified teacher should listen to your reading and confirm the skill before you move to the next stage.", Blush)
+        Text(title, color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Row(Modifier.fillMaxWidth().background(Sage, RoundedCornerShape(14.dp)).padding(4.dp), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf("Learn", "Practice", "Check").forEach { tabName ->
+                Box(Modifier.weight(1f).clip(RoundedCornerShape(10.dp)).background(if (selectedTab == tabName) Forest else Color.Transparent)
+                    .clickable { selectedTab = tabName }.padding(vertical = 10.dp), contentAlignment = Alignment.Center) {
+                    Text(tabName, color = if (selectedTab == tabName) Color.White else Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
+        }
+        when (selectedTab) {
+            "Learn" -> {
+                InfoCard("What you will learn", explanation, Blush)
+                InfoCard("Step 1 · Understand", "Look carefully at the mark or letter. Say its name, identify where it appears, and notice how it changes the sound. Read from right to left.", Mint)
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF202923))) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("LOOK AT THE ARABIC EXAMPLE", color = Color(0xFFB9D9C5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(practice.firstOrNull() ?: "بَ", modifier = Modifier.fillMaxWidth(), color = Color.White, fontSize = 42.sp, lineHeight = 58.sp, textAlign = TextAlign.Center)
+                        }
+                        Text("Read slowly. Notice the letter, its mark and the sound together.", color = Color(0xFFD0D8D2), fontSize = 12.sp)
+                    }
+                }
+                InfoCard("Step 2 · Listen and repeat", "First listen to a qualified Quran teacher or a trusted recitation. Repeat the sound slowly, then say it without looking. This guide provides written examples; it does not generate or verify audio pronunciation.", Sage)
+                InfoCard("Step 3 · Common mistake", "Do not guess pronunciation from English spelling alone, lengthen short vowels, or add an extra vowel to a sakin letter. Ask a teacher to correct the sound.", Gold)
+            }
+            "Practice" -> {
+                Text("Tap an example to focus on it, then read each one aloud from right to left.", color = Muted, fontSize = 13.sp)
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color(0xFF202923))) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Text("YOUR PRACTICE EXAMPLE", color = Color(0xFFB9D9C5), fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                            Text(practice.getOrNull(selectedExample) ?: "بَ", modifier = Modifier.fillMaxWidth(), color = Color.White, fontSize = 46.sp, lineHeight = 62.sp, textAlign = TextAlign.Center)
+                        }
+                        Text("${selectedExample + 1} of ${practice.size}", color = Color(0xFFD0D8D2), fontSize = 11.sp)
+                    }
+                }
+                practice.chunked(3).forEachIndexed { rowIndex, rowItems ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowItems.forEachIndexed { colIndex, example ->
+                            val itemIndex = rowIndex * 3 + colIndex
+                            Card(Modifier.weight(1f).height(70.dp).clickable { selectedExample = itemIndex }, shape = RoundedCornerShape(12.dp),
+                                colors = CardDefaults.cardColors(containerColor = if (selectedExample == itemIndex) Blush else Mint)) {
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+                                        Text(example, color = Ink, fontSize = 25.sp, textAlign = TextAlign.Center)
+                                    }
+                                }
+                            }
+                        }
+                        repeat(3 - rowItems.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { selectedExample = (selectedExample - 1).coerceAtLeast(0) }, modifier = Modifier.weight(1f), enabled = selectedExample > 0) { Text("Previous") }
+                    Button(onClick = { selectedExample = (selectedExample + 1).coerceAtMost(practice.lastIndex) }, modifier = Modifier.weight(1f), enabled = selectedExample < practice.lastIndex,
+                        colors = ButtonDefaults.buttonColors(containerColor = Forest)) { Text("Next example") }
+                }
+                InfoCard("Daily practice", "Repeat each pattern five times slowly. Mix the order after the first round so you recognise the rule instead of memorising a sequence.", Gold)
+            }
+            else -> {
+                Text("Check whether you are ready to continue. Read the examples aloud and ask a teacher to verify your pronunciation.", color = Muted, fontSize = 13.sp)
+                InfoCard("Can you explain it?", "Describe the rule in your own words without reading the lesson notes.", Mint)
+                InfoCard("Can you recognise it?", "Find this rule in a new word or Quranic phrase. Do not rely only on the examples shown here.", Sage)
+                InfoCard("Can you read it correctly?", "Read slowly with correct articulation, vowel length and stopping. A qualified teacher should confirm pronunciation.", Blush)
+                Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp), colors = CardDefaults.cardColors(containerColor = if (understood) Sage else Mint)) {
+                    Row(Modifier.fillMaxWidth().clickable { understood = !understood }.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(if (understood) "Marked as practised" else "I have practised this lesson", color = Forest, fontWeight = FontWeight.Bold)
+                            Text("This is a personal reminder, not an assessment or teacher certification.", color = Muted, fontSize = 11.sp)
+                        }
+                        Text(if (understood) "✓" else "○", color = Forest, fontSize = 24.sp)
+                    }
+                }
+            }
+        }
+        InfoCard("Teacher guidance", "A written course can explain rules and provide practice patterns, but Quranic recitation must be heard and corrected. Learn with a qualified teacher before treating a stage as mastered.", Gold)
     }
 }
 
