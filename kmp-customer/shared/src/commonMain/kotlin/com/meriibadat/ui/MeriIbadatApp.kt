@@ -2463,7 +2463,6 @@ private fun LanguageSelectionContent(language: QalboraLanguage, onSelect: (Strin
 }
 
 @Composable
-@Composable
 private fun HajjUmrahContent() {
     var selectedSection by remember { mutableStateOf("Overview") }
     val sections = listOf("Overview", "Umrah", "Hajj", "Duas", "Checklist")
