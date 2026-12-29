@@ -2103,6 +2103,74 @@ private fun SalahLearningContent() {
     }
 }
 @Composable
+private fun QaidaLearningContent(onFeature: (String) -> Unit) {
+    val stages = listOf(
+        3 to ("Makharij and articulation" to "Learn where Arabic letters are produced."),
+        4 to ("Harakat" to "Practise Fatha, Kasra and Damma."),
+        5 to ("Tanween" to "Recognise double vowel marks and their sounds."),
+        6 to ("Sukoon / Jazm" to "Blend a sakin letter with the preceding sound."),
+        7 to ("Madd and long vowels" to "Distinguish short vowels from long vowels."),
+        8 to ("Shaddah" to "Read doubled consonants correctly."),
+        9 to ("Word building" to "Join letters and read complete words."),
+        10 to ("Noon Sakinah and Tanween" to "Learn Izhar, Idgham, Iqlab and Ikhfa."),
+        11 to ("Meem Sakinah" to "Practise the three Meem Sakinah rules."),
+        12 to ("Qalqalah" to "Recognise the five Qalqalah letters."),
+        13 to ("Lam, Ra and sound qualities" to "Practise heavy and light pronunciation."),
+        14 to ("Waqf and Ibtida" to "Learn common stopping and starting signs."),
+        15 to ("Guided Quran reading" to "Bring the rules together in short Surahs.")
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+        Text("Learn to read the Quran", color = Ink, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+        Text("Start with the Arabic letters, learn how they join, then build your reading and Tajweed skills step by step.", color = Muted, fontSize = 13.sp, lineHeight = 19.sp)
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Forest)) {
+            Column(Modifier.fillMaxWidth().padding(17.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("YOUR LEARNING PATH", color = Color(0xFFCDE9D9), fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("Build a strong foundation", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Text("Move at your own pace. Practise aloud and ask a qualified teacher to check your pronunciation.", color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp, lineHeight = 18.sp)
+            }
+        }
+        Text("START HERE", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Arabic Alphabet") }, shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Sage)) {
+            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("ا ب ت", color = Forest, fontSize = 24.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Arabic Alphabet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Learn all 28 Arabic letters and their names.", color = Muted, fontSize = 12.sp)
+                }
+                Text("›", color = Forest, fontSize = 25.sp)
+            }
+        }
+        Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Letter Forms") }, shape = RoundedCornerShape(17.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
+            Row(Modifier.fillMaxWidth().padding(15.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text("بـ ـبـ ـب", color = Forest, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                    Text("Letter Forms & Joining", color = Ink, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text("Compare isolated, beginning, middle and ending forms.", color = Muted, fontSize = 12.sp)
+                }
+                Text("›", color = Forest, fontSize = 25.sp)
+            }
+        }
+        Text("LESSON STAGES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        stages.forEach { (number, detail) ->
+            Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Lesson $number") }, shape = RoundedCornerShape(15.dp),
+                colors = CardDefaults.cardColors(containerColor = if (number % 2 == 0) Sage else Mint)) {
+                Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Box(Modifier.size(39.dp).clip(RoundedCornerShape(12.dp)).background(Color.White), contentAlignment = Alignment.Center) {
+                        Text(number.toString(), color = Forest, fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(detail.first, color = Ink, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(detail.second, color = Muted, fontSize = 11.sp, lineHeight = 16.sp)
+                    }
+                    Text("›", color = Forest, fontSize = 24.sp)
+                }
+            }
+        }
+        InfoCard("Learn with a teacher", "This course provides written explanations and practice examples. Correct Quranic pronunciation requires listening and feedback from a qualified teacher; do not treat a completed screen as certification.", Gold)
+    }
+}
+
+@Composable
 private fun QaidaLessonContent(lessonNumber: Int) {
     val lessons = listOf(
         "Makharij and articulation" to "Learn where each Arabic letter is produced. Begin with the five broad articulation areas, then compare letters that sound similar.",
