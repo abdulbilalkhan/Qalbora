@@ -17,6 +17,11 @@ import com.google.firebase.messaging.RemoteMessage
  */
 class QalboraFirebaseMessagingService : FirebaseMessagingService() {
 
+    override fun onNewToken(token: String) {
+        super.onNewToken(token)
+        QalboraPushTokenRegistrar.register(applicationContext, token)
+    }
+
     override fun onMessageReceived(message: RemoteMessage) {
         val title = message.notification?.title ?: message.data["title"] ?: "Qalbora"
         val body = message.notification?.body ?: message.data["body"] ?: return
