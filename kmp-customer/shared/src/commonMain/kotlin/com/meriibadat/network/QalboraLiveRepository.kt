@@ -56,6 +56,12 @@ data class JuzVerse(
     val surahArabicName: String = ""
 )
 
+data class ResolvedLocation(
+    val latitude: Double,
+    val longitude: Double,
+    val label: String
+)
+
 data class LiveQibla(
     val directionDegrees: Double
 )
@@ -260,6 +266,33 @@ class QalboraLiveRepository(
                 surahArabicName = surah["name"]?.jsonPrimitive?.content ?: ""
             )
         }
+    }
+
+    suspend fun searchLocation(query: String): ResolvedLocation? {
+        val normalizedQuery = query.trim()
+        require(normalizedQuery.length >= 2) { "Enter at least two characters to search for a location." }
+        val url = URLBuilder("https://nominatim.openstreetmap.org/search").apply {
+            parameters.append("q", normalizedQuery)
+            parameters.append("format", "jsonv2")
+            parameters.append("limit", "1")
+            parameters.append("addressdetails", "1")
+        }.buildString()
+        val results = json.parseToJsonElement(client.get(url).bodyAsText()).jsonArray
+        val first = results.firstOrNull()?.jsonObject ?: return null
+        val latitude = first["lat"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return null
+        val longitude = first["lon"]?.jsonPrimitive?.content?.toDoubleOrNull() ?: return null
+        val address = first["address"]?.jsonObject
+        val label = listOfNotNull(
+            address?.get("suburb")?.jsonPrimitive?.content,
+            address?.get("city")?.jsonPrimitive?.content
+                ?: address?.get("town")?.jsonPrimitive?.content
+                ?: address?.get("village")?.jsonPrimitive?.content,
+            address?.get("state")?.jsonPrimitive?.content,
+            address?.get("country")?.jsonPrimitive?.content
+        ).distinct().joinToString(", ").ifBlank {
+            first["display_name"]?.jsonPrimitive?.content ?: normalizedQuery
+        }
+        return ResolvedLocation(latitude, longitude, label)
     }
 
     suspend fun qibla(latitude: Double, longitude: Double): LiveQibla {
