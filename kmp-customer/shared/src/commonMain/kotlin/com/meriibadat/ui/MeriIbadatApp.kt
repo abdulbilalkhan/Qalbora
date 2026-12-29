@@ -2544,7 +2544,7 @@ private fun HajjUmrahContent() {
             "Checklist" -> {
                 val completed = completedChecklist.size
                 Text("PRE-TRAVEL CHECKLIST", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                Text("$completed of \${checklist.size} completed", color = Muted, fontSize = 12.sp)
+                Text("$completed of " + checklist.size + " completed", color = Muted, fontSize = 12.sp)
                 Box(modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)).background(Sage)) {
                     Box(modifier = Modifier.fillMaxWidth(completed.toFloat() / checklist.size).height(7.dp)
                         .clip(RoundedCornerShape(8.dp)).background(Forest))
