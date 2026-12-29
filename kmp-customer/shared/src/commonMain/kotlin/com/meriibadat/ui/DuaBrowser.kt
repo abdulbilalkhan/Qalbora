@@ -68,9 +68,6 @@ fun OpenDuaBrowser() {
     var isPlaying by remember { mutableStateOf(false) }
     var audioError by remember { mutableStateOf<String?>(null) }
     var arabicTextSize by remember { mutableStateOf(preferences.getFloat("dua_arabic_text_size", 30f).coerceIn(22f, 40f)) }
-    var offlineAvailable by remember { mutableStateOf(repository.isOfflineAvailable()) }
-    var downloading by remember { mutableStateOf(false) }
-    var downloadMessage by remember { mutableStateOf<String?>(null) }
     DisposableEffect(audioPlayer) { onDispose { audioPlayer.release() } }
     var chapters by remember { mutableStateOf<List<OpenDuaChapter>>(emptyList()) }
     var entries by remember { mutableStateOf<List<OpenDuaListItem>>(emptyList()) }
@@ -79,6 +76,7 @@ fun OpenDuaBrowser() {
     var selectedChapter by remember { mutableStateOf<OpenDuaChapter?>(null) }
     var selectedEntry by remember { mutableStateOf<OpenDuaListItem?>(null) }
     var search by remember { mutableStateOf("") }
+    var searchExpanded by remember { mutableStateOf(false) }
     var favouritesOnly by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
@@ -97,43 +95,56 @@ fun OpenDuaBrowser() {
     }
 
     LaunchedEffect(Unit) {
-        busy = true
+        busy = chapters.isEmpty()
+        error = null
         runCatching { repository.chapters() }
-            .onSuccess { chapters = it; offlineAvailable = repository.isOfflineAvailable() }
+            .onSuccess { chapters = it }
             .onFailure { error = "Unable to load the Dua library. Check your connection and try again." }
         busy = false
+        runCatching { repository.refreshCatalogue() }
+            .onSuccess { changed -> if (changed) chapters = repository.chapters() }
     }
     LaunchedEffect(selectedChapter?.id) {
         val chapter = selectedChapter ?: return@LaunchedEffect
-        entries = emptyList()
         selectedEntry = null
         reading = emptyList()
-        busy = true
         error = null
+        busy = entries.isEmpty()
         runCatching { repository.entries(chapter.id) }
             .onSuccess { entries = it }
             .onFailure { error = "Unable to load this chapter. Please try again." }
         busy = false
+        runCatching { repository.refreshCatalogue() }
+            .onSuccess { changed -> if (changed) entries = repository.entries(chapter.id) }
     }
     LaunchedEffect(selectedEntry?.id) {
         val item = selectedEntry ?: return@LaunchedEffect
-        reading = emptyList()
-        busy = true
         error = null
+        busy = reading.isEmpty()
         runCatching { repository.entry(item.id) }
             .onSuccess { reading = it }
             .onFailure { error = "Unable to load this supplication. Please try again." }
         busy = false
+        runCatching { repository.refreshCatalogue() }
+            .onSuccess { changed -> if (changed) reading = repository.entry(item.id) }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(22.dp),
-            colors = CardDefaults.cardColors(containerColor = Color(0xFF087653))) {
-            Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("حصن المسلم", color = Color(0xFFD5B46B), fontSize = 21.sp, textAlign = TextAlign.End, modifier = Modifier.fillMaxWidth())
-                Text("Hisn al-Muslim", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Supplications and remembrance for everyday life.", color = Color.White.copy(alpha = 0.84f), fontSize = 12.sp)
-                Text("267 entries  •  132 chapters", color = Color(0xFFD5B46B), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+        if (selectedChapter == null && selectedEntry == null && selectedGroup == null && !favouritesOnly) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text("⌕", color = Color(0xFF087653), fontSize = 29.sp,
+                    modifier = Modifier.clickable { searchExpanded = !searchExpanded; if (!searchExpanded) search = "" })
+                if (searchExpanded) {
+                    OutlinedTextField(value = search, onValueChange = { search = it },
+                        modifier = Modifier.weight(1f), singleLine = true,
+                        placeholder = { Text("Search duas and categories…") })
+                } else {
+                    Text("Dua & Azkar", color = Color(0xFF1D2B25), fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
 
@@ -198,26 +209,10 @@ fun OpenDuaBrowser() {
                 if (favourites.isEmpty()) Text("Your favourite duas will appear here.", color = Color(0xFF68766F), fontSize = 13.sp)
             }
             else -> {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text(if (offlineAvailable) "✓ Available offline" else "Download for offline", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-                    androidx.compose.material3.OutlinedButton(onClick = { downloading = true; downloadMessage = null }, enabled = !downloading) {
-                        Text(if (downloading) "Downloading…" else if (offlineAvailable) "Refresh" else "Download", fontSize = 10.sp)
-                    }
-                }
-                if (downloading) LaunchedEffect(downloading) {
-                    runCatching { repository.downloadForOffline() }
-                        .onSuccess { count -> offlineAvailable = true; downloadMessage = "$count entries saved for offline reading." }
-                        .onFailure { downloadMessage = "Download failed. Please try again when connected." }
-                    downloading = false
-                }
-                downloadMessage?.let { Text(it, color = Color(0xFF68766F), fontSize = 10.sp) }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     DuaFilterChip("All", true) { favouritesOnly = false }
                     DuaFilterChip("♥ Favourites", false) { favouritesOnly = true }
                 }
-                OutlinedTextField(value = search, onValueChange = { search = it },
-                    modifier = Modifier.fillMaxWidth(), singleLine = true,
-                    label = { Text("Search categories") }, placeholder = { Text("Morning, travel, prayer…") })
                 Text("DUA CATEGORIES", color = Color(0xFF087653), fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 val filtered = duaUiGroups.filter { group ->
                     group.title.contains(search, ignoreCase = true) ||
@@ -236,9 +231,8 @@ fun OpenDuaBrowser() {
         if (busy && chapters.isEmpty() && selectedChapter == null && selectedEntry == null)
             CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF087653), strokeWidth = 2.dp)
         error?.let { DuaNotice("Dua library", it) }
-        Text("OpenDua dataset v0.0.5 (https://opendua.org), by Ihsan Labs at the Human Development Fund. Based on Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani. OpenDua editorial text, dataset structure and the recitation by Muhammad Jumah are licensed CC BY 4.0. OpenDua makes no ownership claim over the underlying religious texts.",
+        Text("OpenDua v0.0.5 · Ihsan Labs / Human Development Fund · Hisn al-Muslim by Sa'id ibn Ali ibn Wahf al-Qahtani · CC BY 4.0",
             color = Color(0xFF68766F), fontSize = 9.sp, lineHeight = 13.sp)
-        Text("https://opendua.org  •  https://opendua.org/licence/data", color = Color(0xFF087653), fontSize = 9.sp)
     }
 }
 
@@ -282,7 +276,6 @@ private fun DuaCategoryCard(icon: String, title: String, subtitle: String, alter
                 Text(title, color = Color(0xFF1D2B25), fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, color = Color(0xFF68766F), fontSize = 11.sp)
             }
-            Text("›", color = Color(0xFF087653), fontSize = 25.sp)
         }
     }
 }
@@ -302,7 +295,7 @@ private fun DuaIndexRow(number: Int, title: String, subtitle: String, favourite:
                 Text(title, color = Color(0xFF1D2B25), fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                 Text(subtitle, color = Color(0xFF68766F), fontSize = 10.sp)
             }
-            Text(if (favourite) "♥" else "›", color = if (favourite) Color(0xFFC98291) else Color(0xFF087653), fontSize = 18.sp)
+            if (favourite) Text("♥", color = Color(0xFFC98291), fontSize = 18.sp)
         }
     }
 }
