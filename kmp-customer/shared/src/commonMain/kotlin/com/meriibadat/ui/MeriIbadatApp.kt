@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.verticalScroll
@@ -2512,9 +2513,9 @@ private fun HajjUmrahContent() {
 
         Text("EXPLORE THE GUIDE", color = Forest, fontSize = 10.sp,
             fontWeight = FontWeight.Bold, letterSpacing = 1.1.sp)
-        androidx.compose.foundation.lazy.LazyRow(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            items(sections.size) { index ->
-                val section = sections[index]
+        Row(modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            sections.forEach { section ->
                 val active = selectedSection == section
                 Surface(
                     modifier = Modifier.clickable { selectedSection = section; expandedTopic = -1 },
