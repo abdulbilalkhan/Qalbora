@@ -12,8 +12,18 @@
         android:label="QALBORA"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <service android:name=".QalboraFirebaseMessagingService" android:exported="false">\n            <intent-filter>\n                <action android:name="com.google.firebase.MESSAGING_EVENT" />\n            </intent-filter>\n        </service>\n        <receiver android:name="com.meriibadat.ui.PrayerAlarmReceiver" android:exported="false" />
-        <receiver android:name="com.meriibadat.ui.PrayerReminderRescheduleReceiver" android:enabled="true" android:exported="false">
+        <service
+            android:name=".QalboraFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <receiver android:name="com.meriibadat.ui.PrayerAlarmReceiver" android:exported="false" />
+        <receiver
+            android:name="com.meriibadat.ui.PrayerReminderRescheduleReceiver"
+            android:enabled="true"
+            android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />
@@ -21,7 +31,10 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
-        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
