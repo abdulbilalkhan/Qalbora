@@ -131,7 +131,19 @@ fun OpenDuaBrowser() {
             .onSuccess { changed -> if (changed) reading = repository.entry(item.id) }
     }
 
+    fun navigateDuaBack() {
+        when {
+            selectedEntry != null -> { selectedEntry = null; reading = emptyList() }
+            selectedChapter != null -> { selectedChapter = null; entries = emptyList() }
+            selectedGroup != null -> selectedGroup = null
+            favouritesOnly -> favouritesOnly = false
+        }
+    }
+    val hasNestedPage = selectedEntry != null || selectedChapter != null || selectedGroup != null || favouritesOnly
+    AppBackHandler(enabled = hasNestedPage, onBack = ::navigateDuaBack)
+
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (hasNestedPage) AppBackButton(onBack = ::navigateDuaBack)
         if (selectedChapter == null && selectedEntry == null && selectedGroup == null && !favouritesOnly) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -152,8 +164,7 @@ fun OpenDuaBrowser() {
 
         when {
             selectedEntry != null -> {
-                Text("‹  " + (selectedChapter?.title ?: "Favourites"), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { selectedEntry = null; reading = emptyList() }.padding(vertical = 4.dp))
+                Text(selectedChapter?.title ?: "Favourites", color = Color(0xFF087653), fontWeight = FontWeight.SemiBold)
                 if (busy && reading.isEmpty()) CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF087653), strokeWidth = 2.dp)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("Arabic text size", color = Color(0xFF68766F), fontSize = 11.sp)
@@ -180,8 +191,7 @@ fun OpenDuaBrowser() {
                 if (!busy && reading.isEmpty() && error == null) Text("No recitation text was published for this entry.", color = Color(0xFF68766F), fontSize = 12.sp)
             }
             selectedChapter != null -> {
-                Text("‹  " + (selectedGroup?.title ?: "Categories"), color = Color(0xFF087653), fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { selectedChapter = null; entries = emptyList() }.padding(vertical = 4.dp))
+                Text(selectedGroup?.title ?: "Categories", color = Color(0xFF087653), fontWeight = FontWeight.SemiBold)
                 Text(selectedChapter!!.title, color = Color(0xFF1D2B25), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 if (busy && entries.isEmpty()) CircularProgressIndicator(Modifier.size(22.dp), color = Color(0xFF087653), strokeWidth = 2.dp)
                 entries.forEachIndexed { index, item ->
@@ -190,8 +200,7 @@ fun OpenDuaBrowser() {
                 }
             }
             selectedGroup != null -> {
-                Text("‹  All categories", color = Color(0xFF087653), fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clickable { selectedGroup = null }.padding(vertical = 4.dp))
+                Text("All categories", color = Color(0xFF087653), fontWeight = FontWeight.SemiBold)
                 Text(selectedGroup!!.title, color = Color(0xFF1D2B25), fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 chapters.filter { duaGroupFor(it).title == selectedGroup!!.title }.forEach { chapter ->
                     DuaCategoryCard("۞", chapter.title, chapter.entryCount.toString() + " items", chapter.number % 2 == 0) {
@@ -202,8 +211,7 @@ fun OpenDuaBrowser() {
             favouritesOnly -> {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                     Text("Favourites", color = Color(0xFF1D2B25), fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                    Text("‹ Categories", color = Color(0xFF087653), fontSize = 12.sp,
-                        modifier = Modifier.clickable { favouritesOnly = false })
+                    Text("Categories", color = Color(0xFF087653), fontSize = 12.sp)
                 }
                 favourites.forEach { (id, saved) ->
                     DuaIndexRow(0, saved.first, saved.second, true) { selectedEntry = OpenDuaListItem(id, saved.first, "") }
