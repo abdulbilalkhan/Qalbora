@@ -61,7 +61,7 @@ private fun duaGroupFor(chapter: OpenDuaChapter): DuaUiGroup {
 }
 
 @Composable
-fun OpenDuaBrowser() {
+fun OpenDuaBrowser(onExit: () -> Unit = {}) {
     val repository = remember { OpenDuaRepository() }
     val preferences = remember { Settings() }
     val audioPlayer = remember { QuranAudioPlayer() }
@@ -143,7 +143,7 @@ fun OpenDuaBrowser() {
     AppBackHandler(enabled = hasNestedPage, onBack = ::navigateDuaBack)
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (hasNestedPage) AppBackButton(onBack = ::navigateDuaBack)
+        AppBackButton(onBack = if (hasNestedPage) ::navigateDuaBack else onExit)
         if (selectedChapter == null && selectedEntry == null && selectedGroup == null && !favouritesOnly) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
