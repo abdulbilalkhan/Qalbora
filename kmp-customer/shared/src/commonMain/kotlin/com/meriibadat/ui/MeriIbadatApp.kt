@@ -1603,7 +1603,7 @@ private fun FeatureDetail(
                 }
                 InfoCard("Local authority", "Calculated Fajr and Maghrib are estimates for the selected method. Follow a verified local Ramadan timetable where available.", Gold)
             }
-            "Duas & Azkar" -> OpenDuaBrowser()
+            "Duas & Azkar" -> OpenDuaBrowser(onExit = onBack)
             "How to Pray" -> SalahLearningContent()
             "Qaida Learning" -> QaidaLearningContent(onFeature)
             "Qaida Arabic Alphabet" -> QaidaArabicAlphabetContent()
