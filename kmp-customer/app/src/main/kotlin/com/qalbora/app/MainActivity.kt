@@ -13,6 +13,14 @@ import io.github.jan.supabase.auth.handleDeeplinks
 import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        // Retry after sign-in flows return to the app, when a valid session may now exist.
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            QalboraPushTokenRegistrar.register(applicationContext, token)
+        }
+    }
+
     override fun onNewIntent(intent: android.content.Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
@@ -22,9 +30,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         QalboraSupabaseClient.instance.handleDeeplinks(intent)
-        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
-            QalboraPushTokenRegistrar.register(applicationContext, token)
-        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = AndroidColor.TRANSPARENT
         window.navigationBarColor = AndroidColor.TRANSPARENT
