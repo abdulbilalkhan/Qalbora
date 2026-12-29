@@ -12,6 +12,8 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 data class OpenDuaChapter(
     val id: String,
@@ -48,6 +50,22 @@ class OpenDuaRepository(
     private val json = Json { ignoreUnknownKeys = true }
     private val catalogueKey = "opendua_catalogue_v005"
     private val catalogueUrl = "https://opendua.org/v0.0.5/catalogue.json"
+    private val refreshMutex = Mutex()
+
+    /** Refreshes the catalogue after cached content has been rendered. */
+    suspend fun refreshCatalogue(): Boolean = refreshMutex.withLock {
+        val response = client.get(catalogueUrl).bodyAsText()
+        val parsed = json.parseToJsonElement(response).jsonObject
+        require(parsed["dataVersion"]?.stringValue() == "0.0.5") {
+            "Unexpected OpenDua catalogue version."
+        }
+        require(((parsed["entries"] as? JsonArray)?.size ?: 0) >= 250) {
+            "The downloaded Dua catalogue is incomplete."
+        }
+        val changed = settings.getStringOrNull(catalogueKey) != response
+        settings.putString(catalogueKey, response)
+        changed
+    }
 
     suspend fun downloadForOffline(): Int {
         val response = client.get(catalogueUrl).bodyAsText()
@@ -131,15 +149,9 @@ class OpenDuaRepository(
 
     private suspend fun catalogue(): JsonObject {
         val cached = settings.getStringOrNull(catalogueKey)
-        if (!cached.isNullOrBlank()) {
-            return json.parseToJsonElement(cached).jsonObject
-        }
-        val response = client.get(catalogueUrl).bodyAsText()
-        val parsed = json.parseToJsonElement(response).jsonObject
-        require(parsed["dataVersion"]?.stringValue() == "0.0.5")
-        require(((parsed["entries"] as? JsonArray)?.size ?: 0) >= 250)
-        settings.putString(catalogueKey, response)
-        return parsed
+        if (!cached.isNullOrBlank()) return json.parseToJsonElement(cached).jsonObject
+        refreshCatalogue()
+        return json.parseToJsonElement(settings.getString(catalogueKey, "")).jsonObject
     }
 
     private fun JsonObject.string(key: String): String? =
