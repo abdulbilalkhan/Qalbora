@@ -1,0 +1,28 @@
+{
+  "project_info": {
+    "project_number": "38421204930",
+    "project_id": "qalbora-5a2f0",
+    "storage_bucket": "qalbora-5a2f0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:38421204930:android:f5d504ae86ba5ab8db905b",
+        "android_client_info": { "package_name": "com.meriibadat" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyCJFmhVmdMlJZDHPBa1901zO_YNiXTZEt8" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:38421204930:android:84ef3af30067b295db905b",
+        "android_client_info": { "package_name": "com.qalbora.app" }
+      },
+      "oauth_client": [],
+      "api_key": [{ "current_key": "AIzaSyCJFmhVmdMlJZDHPBa1901zO_YNiXTZEt8" }],
+      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+    }
+  ],
+  "configuration_version": "1"
+}
