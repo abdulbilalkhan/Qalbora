@@ -10,6 +10,7 @@ import androidx.core.view.WindowInsetsControllerCompat
 import com.meriibadat.ui.MeriIbadatApp
 import com.meriibadat.auth.QalboraSupabaseClient
 import io.github.jan.supabase.auth.handleDeeplinks
+import com.google.firebase.messaging.FirebaseMessaging
 
 class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: android.content.Intent) {
@@ -21,6 +22,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         QalboraSupabaseClient.instance.handleDeeplinks(intent)
+        FirebaseMessaging.getInstance().token.addOnSuccessListener { token ->
+            QalboraPushTokenRegistrar.register(applicationContext, token)
+        }
         WindowCompat.setDecorFitsSystemWindows(window, false)
         window.statusBarColor = AndroidColor.TRANSPARENT
         window.navigationBarColor = AndroidColor.TRANSPARENT
