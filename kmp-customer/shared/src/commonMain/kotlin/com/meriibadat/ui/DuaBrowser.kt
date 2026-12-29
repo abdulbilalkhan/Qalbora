@@ -106,6 +106,7 @@ fun OpenDuaBrowser() {
     }
     LaunchedEffect(selectedChapter?.id) {
         val chapter = selectedChapter ?: return@LaunchedEffect
+        entries = emptyList()
         selectedEntry = null
         reading = emptyList()
         error = null
@@ -119,6 +120,7 @@ fun OpenDuaBrowser() {
     }
     LaunchedEffect(selectedEntry?.id) {
         val item = selectedEntry ?: return@LaunchedEffect
+        reading = emptyList()
         error = null
         busy = reading.isEmpty()
         runCatching { repository.entry(item.id) }
