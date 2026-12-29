@@ -1346,10 +1346,10 @@ private fun FeatureDetail(
             if (feature.startsWith("Islamic Event|")) islamicEvents2027.firstOrNull { it.id == feature.substringAfter("|") } else null
         }
         Text(
-            selectedEvent?.let { "${it.hijriMonth} Events" } ?: appText(language, feature),
+            selectedEvent?.let { "${it.hijriMonth} Events" } ?: appText(language, feature.substringBefore("|")),
             color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold
         )
-        when (feature) {
+        when (feature.substringBefore("|")) {
             "Islamic Events" -> IslamicEventsContent(onFeature)
 
             "Prayers" -> {
