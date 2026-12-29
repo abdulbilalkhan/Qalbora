@@ -1353,14 +1353,27 @@ private fun FeatureDetail(
             "Islamic Events" -> IslamicEventsContent(onFeature)
 
             "Prayers" -> {
+                var selectedFiqh by remember { mutableStateOf("Hanafi") }
+                Text("CHOOSE YOUR SCHOOL OF FIQH", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                Text("Prayer details adapt to the school selected. Follow a trusted local scholar consistently; this is a learning aid, not a fatwa.", color = Muted, fontSize = 12.sp, lineHeight = 18.sp)
+                Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+                    listOf("Hanafi", "Shafi'i", "Maliki", "Hanbali").forEach { school ->
+                        Surface(Modifier.clickable { selectedFiqh = school }, shape = RoundedCornerShape(18.dp), color = if (selectedFiqh == school) Forest else Sage) {
+                            Text(school, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = if (selectedFiqh == school) Color.White else Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+                }
+                InfoCard("Selected: $selectedFiqh", "The five obligatory prayers remain 2, 4, 4, 3 and 4 Fard rakats. Sunnah and Nafl are additional and their emphasis/customary counts differ. Open a prayer for details.", Mint)
                 Text("DAILY FIVE PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 listOf("Fajr Prayer", "Dhuhr Prayer", "Asr Prayer", "Maghrib Prayer", "Isha Prayer").forEach { title ->
-                    FeatureCard("۞", title, "Rakats, intention, method and recitations", Mint) { onFeature(title) }
+                    val fardCount = when (title) { "Fajr Prayer" -> "2"; "Dhuhr Prayer", "Asr Prayer", "Isha Prayer" -> "4"; else -> "3" }
+                    FeatureCard("۞", title, "$fardCount Fard • $selectedFiqh Sunnah / Nafl guide", Mint) { onFeature("$title|$selectedFiqh") }
                 }
                 Text("OTHER PRAYERS", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
                 listOf("Jumu'ah Prayer", "Eid Prayer", "Tahajjud Prayer", "Witr Prayer", "Duha Prayer", "Janazah Prayer").forEach { title ->
-                    FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature(title) }
+                    FeatureCard("☾", title, "When to pray, method and school-specific notes", Sage) { onFeature("$title|$selectedFiqh") }
                 }
+                InfoCard("Remember", "Sunnah Mu'akkadah, Sunnah Ghair Mu'akkadah and Nafl are not the same as Fard. Optional rakats are not part of the obligatory count.", Gold)
             }
             "Prayer Times" -> {
                 Card(
@@ -1974,89 +1987,121 @@ private fun IbaadaatContent(
 
 @Composable
 private fun SalahPrayerDetail(name: String) {
-    val fard = when (name) { "Fajr Prayer" -> 2; "Dhuhr Prayer", "Asr Prayer", "Isha Prayer" -> 4; "Maghrib Prayer" -> 3; else -> 0 }
-    val detail = when (name) {
-        "Fajr Prayer" -> "Common Hanafi schedule: 2 Sunnah Muakkadah before, then 2 Fard."
-        "Dhuhr Prayer" -> "Common Hanafi schedule: 4 Sunnah Muakkadah before, 4 Fard, 2 Sunnah Muakkadah after; additional Nafl are optional."
-        "Asr Prayer" -> "4 Fard. 4 Sunnah Ghair Muakkadah before is recommended in Hanafi teaching; not obligatory."
-        "Maghrib Prayer" -> "3 Fard, then 2 Sunnah Muakkadah; optional Nafl may follow."
-        "Isha Prayer" -> "4 Fard, 2 Sunnah Muakkadah after, then 3 Witr in Hanafi practice. Witr status and details differ by school."
-        "Jumu'ah Prayer" -> "Friday congregational prayer replaces Dhuhr for those for whom it is obligatory. The khutbah precedes the two-rakat congregational Fard. Conditions and accompanying Sunnah differ by school and circumstance."
-        "Eid Prayer" -> "Two rakats with additional takbirs. The number and placement of additional takbirs differ between schools; follow your local imam's method."
-        "Tahajjud Prayer" -> "Voluntary night prayer after Isha and sleep, before Fajr. Commonly prayed in sets of two rakats."
-        "Witr Prayer" -> "A closing odd-numbered prayer after Isha. Hanafi practice commonly prays three rakats with qunut; other schools have different valid methods and rulings."
-        "Duha Prayer" -> "Voluntary mid-morning prayer after sunrise has passed and before the sun reaches its zenith. Commonly two or more rakats in pairs."
-        else -> "Janazah is a communal funeral prayer performed standing, with four takbirs in the commonly taught method. It has no ruku or sujud and is not counted as ordinary rakat-based Salah."
+    val prayerName = name.substringBefore("|")
+    val school = name.substringAfter("|", "Hanafi")
+    val fard = when (prayerName) { "Fajr Prayer" -> 2; "Dhuhr Prayer", "Asr Prayer", "Isha Prayer" -> 4; "Maghrib Prayer" -> 3; else -> 0 }
+    val sunnah = when (school) {
+        "Hanafi" -> mapOf("Fajr Prayer" to "2 Mu'akkadah before", "Dhuhr Prayer" to "4 Mu'akkadah before + 2 Mu'akkadah after; optional 2 Nafl", "Asr Prayer" to "4 Ghair Mu'akkadah before", "Maghrib Prayer" to "2 Mu'akkadah after; optional Nafl", "Isha Prayer" to "4 Ghair Mu'akkadah before + 2 Mu'akkadah after; 3 Witr (Wajib)")
+        "Shafi'i" -> mapOf("Fajr Prayer" to "2 Mu'akkadah before", "Dhuhr Prayer" to "2 before + 2 after (additional 2 before/after recommended)", "Asr Prayer" to "4 Ghair Mu'akkadah before (optional)", "Maghrib Prayer" to "2 Sunnah after", "Isha Prayer" to "2 Sunnah after; Witr Sunnah, commonly 1 or 3")
+        "Maliki" -> mapOf("Fajr Prayer" to "2 emphasised Sunnah before", "Dhuhr Prayer" to "Common practice: 2 before + 2 after; additional voluntary prayer permitted", "Asr Prayer" to "No regular rawatib is emphasised; voluntary prayer subject to timing", "Maghrib Prayer" to "2 Sunnah after", "Isha Prayer" to "2 Sunnah after; Witr confirmed Sunnah, commonly 1 after Shaf'")
+        else -> mapOf("Fajr Prayer" to "2 Mu'akkadah before", "Dhuhr Prayer" to "4 Sunnah before + 2 after; additional 2 after recommended", "Asr Prayer" to "4 Ghair Mu'akkadah before (optional)", "Maghrib Prayer" to "2 Sunnah after", "Isha Prayer" to "2 Sunnah after; Witr Sunnah, commonly 1 or 3")
+    }
+    val detail = when (prayerName) {
+        "Fajr Prayer" -> "2 Fard. Recitation is audible in the appropriate setting. The two Sunnah before Fard are strongly emphasised."
+        "Dhuhr Prayer" -> "4 Fard with silent recitation. Sunnah before/after are separate prayers, not part of the 4 Fard."
+        "Asr Prayer" -> "4 Fard with silent recitation. Optional Sunnah before it differs in emphasis by school."
+        "Maghrib Prayer" -> "3 Fard. First two rakats are audible when leading; third is silent. Two Sunnah after are commonly taught."
+        "Isha Prayer" -> "4 Fard. First two rakats are audible when leading; remaining two are silent. Witr follows Isha; ruling and method differ by school."
+        "Jumu'ah Prayer" -> "Friday congregational prayer replaces Dhuhr for those for whom it is obligatory. Khutbah precedes the two-rakat congregational Fard. Conditions and accompanying Sunnah differ."
+        "Eid Prayer" -> "Two rakats with additional takbirs. Number and placement differ between schools; follow your local imam."
+        "Tahajjud Prayer" -> "Voluntary night prayer after Isha and sleep, before Fajr. Commonly prayed in pairs of two rakats."
+        "Witr Prayer" -> "Closing odd-numbered prayer after Isha. Number, method and legal status differ by school."
+        "Duha Prayer" -> "Voluntary mid-morning prayer after sunrise has passed and before the sun reaches its zenith."
+        else -> "Janazah is a communal funeral prayer performed standing, with four takbirs in the commonly taught method. It has no ruku or sujud."
     }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        InfoCard("Rakat and classification", if (fard > 0) "$fard Fard rakats. Sunnah and Nafl are separate from the obligatory count." else "This prayer has a distinct method; see the details below.", Sage)
-        InfoCard("Commonly taught method", detail, Mint)
-        InfoCard("Niyyah (intention)", "Make the intention in your heart for the specific prayer, its time and whether you are praying behind an imam where relevant. A spoken formula is not universally required; wording and details vary. Do not treat a fixed transliteration as mandatory.", Sage)
-        InfoCard("Basic sequence", "Perform valid wudu, face the Qibla, begin with Takbir al-Ihram, recite standing, bow (ruku), rise, prostrate (sujud), sit between prostrations and complete the required rakats with tashahhud and salam as applicable.", Mint)
-        InfoCard("Important school differences", "This is an introductory guide, not a fatwa. Sunnah Muakkadah, Witr, Jumu'ah conditions, Eid takbirs and some recitation details vary across Hanafi, Shafi'i, Maliki and Hanbali schools. Ask a qualified local scholar for a school-specific verified guide before relying on exact practice.", Gold)
+        InfoCard("Selected school: $school", "This page uses a common introductory summary for the selected school. Local scholars may teach additional valid details.", Gold)
+        InfoCard("Obligatory Fard", if (fard > 0) "$fard Fard rakats. Sunnah and Nafl are separate from the obligatory count." else "This prayer has a distinct method; see the notes below.", Sage)
+        sunnah[prayerName]?.let { InfoCard("$school • Sunnah / Nafl", it, Mint) }
+        InfoCard("How this prayer is performed", detail, Sage)
+        InfoCard("Before Salah", "Check that the time has entered; perform Wudu (and Ghusl if required); ensure body, clothes and place are clean; cover the required area; face Qibla; remove distractions; and make intention in your heart. In congregation, follow the imam without moving ahead.", Mint)
+        InfoCard("After Salah", "A commonly taught remembrance: Astaghfirullah three times, then Allahumma antas-salam wa minkas-salam tabarakta ya dhal-jalali wal-ikram. Recite Ayat al-Kursi and tasbih: SubhanAllah 33, Alhamdulillah 33, Allahu Akbar 33, completing the narrated form you follow.", Sage)
+        InfoCard("Making dua", "Praise Allah, send salawat upon Prophet Muhammad ﷺ, seek forgiveness and ask sincerely for guidance, family, protection and goodness in this life and the Hereafter. You may make dua in your own language. Raising hands after every Fard is not a condition of Salah.", Mint)
+        InfoCard("Important fiqh note", "Counts shown are commonly taught summaries, not a complete madhhab ruling. Sunnah classifications, rawatib, Witr, Jumu'ah and local practice have nuance. Confirm with a qualified scholar from your school.", Gold)
     }
 }
 
 @Composable
 private fun SalahLearningContent() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("How to pray Salah", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("A beginner's overview of the daily prayer. Learn the details with a qualified teacher and follow a consistent school-specific guide.", color = Muted, fontSize = 13.sp)
-        InfoCard("1. Prepare", "Make wudu, ensure the prayer time has begun, cover appropriately, face the Qibla and pray in a clean place. Make the intention in your heart.", Sage)
-        InfoCard("2. Begin standing", "Stand if able and begin with Takbir al-Ihram (Allahu akbar). Recite Al-Fatihah and, where applicable, additional Quran recitation. Recitation details vary by prayer and school.", Mint)
-        InfoCard("3. Bow and rise", "Say the takbir as you bow into ruku, then rise to standing. Follow your teacher's guidance for the remembrances and hand positions.", Sage)
-        InfoCard("4. Prostrate", "Move into sujud, sit briefly, then perform the second sujud. This completes one rakat. Keep the movements calm and pause in each posture.", Mint)
-        InfoCard("5. Complete the prayer", "Continue the required rakats, sit for tashahhud as taught, and end with salam. The obligatory rakats are 2 for Fajr, 4 for Dhuhr, 4 for Asr, 3 for Maghrib and 4 for Isha.", Sage)
-        InfoCard("Important", "This is an introductory outline, not a complete ruling. Details such as recitation, posture and accompanying prayers differ among schools and circumstances. Ask a qualified scholar for guidance specific to you.", Gold)
-    }
-}
-
-@Composable
-private fun QaidaLearningContent(onFeature: (String) -> Unit) {
-    val topics = listOf(
-        "03 · Makharij and articulation" to "Learn the five broad articulation areas: oral cavity, throat, tongue, lips and nasal passage. Contrast similar sounds such as ح / ه, ع / ء, س / ص and ق / ك with a teacher.",
-        "04 · Harakat: Fatha, Kasra and Damma" to "Fatha (َ) gives a short 'a', Kasra (ِ) a short 'i', and Damma (ُ) a short rounded 'u'. Practise بَ بِ بُ and keep each sound short.",
-        "05 · Tanween" to "Learn Fathatain (ً), Kasratain (ٍ) and Dammatain (ٌ). These marks create an ending n-sound; the next letter determines later Tajweed treatment.",
-        "06 · Sukoon / Jazm" to "Sukoon (ْ) means the letter has no short vowel. Blend it into the preceding sound without adding an extra vowel: أَبْ، أَتْ، أَجْ.",
-        "07 · Madd and long vowels" to "Alif after Fatha, Waw sakin after Damma and Ya sakin after Kasra create long vowels. Compare بَ / بَا، بُ / بُو، بِ / بِي. Natural Madd is commonly two counts.",
-        "08 · Shaddah" to "Shaddah (ّ) doubles a consonant: first sakin, then vowelled. Practise بَّ بِّ بُّ. Noon and Meem with Shaddah require Ghunnah.",
-        "09 · Word building and basic reading" to "Decode letter by letter, identify connected shapes and marks, then blend right to left. Practise بَابٌ، كِتَابٌ، قَلَمٌ and unfamiliar combinations.",
-        "10 · Noon Sakinah and Tanween" to "Study Izhar (ء هـ ع ح غ خ), Idgham (يرملون), Iqlab (before ب) and Ikhfa (the remaining 15 letters). Learn Ghunnah and exact articulation by listening.",
-        "11 · Meem Sakinah" to "Learn Ikhfa Shafawi before ب, Idgham Shafawi before م, and Izhar Shafawi before other letters. Keep Meem clear, especially before و and ف.",
-        "12 · Qalqalah" to "The letters ق ط ب ج د (قطب جد) have a controlled echo when sakin. Do not add a full Fatha, Kasra or Damma; learn levels from a teacher.",
-        "13 · Lam, Ra and sound qualities" to "Tafkhim is fuller/heavy pronunciation and Tarqiq is light. Learn the Lam in Allah's name and the conditions for Ra with teacher-led examples.",
-        "14 · Waqf and Ibtida" to "Learn where to stop and resume. Common Mushaf signs include م، لا، ج، صلى and قلى; conventions vary, and pauses must preserve meaning.",
-        "15 · Guided Quran reading" to "Apply the skills in Al-Fatihah and short Surahs. Listen, repeat, read independently and ask a qualified teacher to check Makharij, Madd, Ghunnah, Shaddah and stopping."
+    var school by remember { mutableStateOf("Hanafi") }
+    var tab by remember { mutableStateOf("Before") }
+    var expanded by remember { mutableStateOf(-1) }
+    val steps = listOf(
+        Triple("🧍", "Stand and begin", "Stand facing Qibla if able. Make intention in your heart and say Allahu Akbar. Place hands as taught in your school."),
+        Triple("📖", "Recite standing", "Recite Thana where taught, seek refuge, say Bismillah, then recite Al-Fatihah. Add Quran recitation in the rakats where required."),
+        Triple("🙇", "Ruku • bowing", "Say Allahu Akbar as you bow. Settle with hands on knees and say Subhana Rabbiyal-Adheem, commonly three times."),
+        Triple("🧍", "Rise from ruku", "Rise with Sami'Allahu liman hamidah where applicable, then Rabbana wa lakal-hamd. Pause calmly while standing."),
+        Triple("🤲", "First sujud", "Say Allahu Akbar and prostrate on the required points. Say Subhana Rabbiyal-A'la, commonly three times."),
+        Triple("🪑", "Sit between sujud", "Rise saying Allahu Akbar, sit calmly and say Rabbighfir li as commonly taught."),
+        Triple("🤲", "Second sujud", "Perform the second prostration with its remembrance. This completes one rakat."),
+        Triple("📿", "Tashahhud and salam", "After the required rakats, sit for Tashahhud; send salawat in the final sitting and complete with salam as taught.")
     )
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("A guided path from first letters to Quran reading", color = Muted, fontSize = 13.sp)
-        Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Arabic Alphabet") }, shape = RoundedCornerShape(20.dp), colors = CardDefaults.cardColors(containerColor = Blush)) {
-            Row(Modifier.fillMaxWidth().padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text("01 · Arabic Alphabet", color = Ink, fontWeight = FontWeight.Bold, fontSize = 17.sp)
-                    Text("Start from zero: recognise all 28 letters and their names.", color = Muted, fontSize = 12.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+        Card(Modifier.fillMaxWidth(), shape = RoundedCornerShape(24.dp), colors = CardDefaults.cardColors(containerColor = Forest)) {
+            Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("SALAH • STEP-BY-STEP", color = Gold, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+                Text("Build your prayer with confidence", color = Color.White, fontSize = 21.sp, fontWeight = FontWeight.Bold)
+                Text("Prepare, understand each posture, then remember Allah and make dua.", color = Color.White.copy(alpha = 0.86f), fontSize = 12.sp, lineHeight = 18.sp)
+                Text("🧼 Wudu     🧭 Qibla     🕌 Salah     🤲 Dua", color = Color.White, fontSize = 12.sp)
+            }
+        }
+        Text("SELECT YOUR IMAM / SCHOOL", color = Forest, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Hanafi", "Shafi'i", "Maliki", "Hanbali").forEach { option ->
+                Surface(Modifier.clickable { school = option }, shape = RoundedCornerShape(18.dp), color = if (school == option) Forest else Sage) {
+                    Text(option, Modifier.padding(horizontal = 13.dp, vertical = 9.dp), color = if (school == option) Color.White else Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
-        Text("LEARNING PATH · 15 STAGES", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
-        Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Letter Forms") }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Mint)) {
-            Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("02 · Letter forms and joining", color = Forest, fontWeight = FontWeight.Bold)
-                Text("Learn isolated, initial, medial and final forms, plus joining rules.", color = Muted, fontSize = 12.sp)
-            }
-        }
-        topics.forEachIndexed { index, topic ->
-            Card(Modifier.fillMaxWidth().clickable { onFeature("Qaida Lesson " + (index + 3)) }, shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = if (index % 2 == 0) Mint else Sage)) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(topic.first, color = Forest, fontWeight = FontWeight.Bold)
-                    Text(topic.second, color = Muted, fontSize = 12.sp)
+        InfoCard("Your selected school: $school", "These are the four major Sunni schools of jurisprudence, not four different prayer leaders. Core pillars are shared; some details differ. Follow a reliable teacher consistently.", Gold)
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Before", "During", "After", "Make Dua").forEach { option ->
+                Surface(Modifier.clickable { tab = option; expanded = -1 }, shape = RoundedCornerShape(18.dp), color = if (tab == option) Forest else Sage) {
+                    Text(option, Modifier.padding(horizontal = 14.dp, vertical = 9.dp), color = if (tab == option) Color.White else Forest, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
-        InfoCard("How to complete the course", "Study one stage at a time. Repeat examples aloud, practise daily and ask a qualified Quran teacher to check pronunciation before moving forward. This digital guide supports learning; it does not replace listening and correction.", Gold)
+        when (tab) {
+            "Before" -> {
+                InfoCard("1 • Cleanliness and Wudu", "Perform Wudu correctly. If Ghusl is required, complete it first. Ensure body, clothes and prayer place are clean.", Sage)
+                InfoCard("2 • Time and clothing", "Check the prayer time. Cover the required area with clean, permissible clothing. Silence your phone and remove distractions.", Mint)
+                InfoCard("3 • Qibla and intention", "Face Qibla and intend the specific prayer in your heart. A fixed spoken formula is not compulsory.", Sage)
+                InfoCard("4 • Sunnah before Fard", "If your school teaches Sunnah before the Fard, complete it first. Keep Sunnah and Fard counts separate.", Mint)
+            }
+            "During" -> {
+                steps.forEachIndexed { index, step ->
+                    Card(Modifier.fillMaxWidth().clickable { expanded = if (expanded == index) -1 else index }, shape = RoundedCornerShape(18.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (index % 2 == 0) Sage else Mint)) {
+                        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Text(step.first, fontSize = 28.sp)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                Text("STEP ${index + 1}", color = Forest, fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+                                Text(step.second, color = Ink, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                                Text(if (expanded == index) step.third else "Tap to see posture and recitation", color = Muted, fontSize = 11.sp, lineHeight = 17.sp)
+                            }
+                            Text(if (expanded == index) "−" else "+", color = Forest, fontSize = 19.sp)
+                        }
+                    }
+                }
+                InfoCard("Learn the exact recitation", "Al-Fatihah, Quran recitation, ruku and sujud tasbih, Tashahhud, Salawat and salam have school-specific details. Learn pronunciation from a qualified teacher; transliteration alone cannot teach correct articulation.", Gold)
+            }
+            "After" -> {
+                InfoCard("1 • Istighfar (3 times)", "أَسْتَغْفِرُ اللَّهَ\n\nAstaghfirullah.\n\nI seek Allah's forgiveness.", Sage)
+                InfoCard("2 • Salam remembrance", "اللَّهُمَّ أَنْتَ السَّلَامُ وَمِنْكَ السَّلَامُ تَبَارَكْتَ يَا ذَا الْجَلَالِ وَالْإِكْرَامِ\n\nAllahumma antas-salam wa minkas-salam tabarakta ya dhal-jalali wal-ikram.\n\nO Allah, You are Peace and from You is peace.", Mint)
+                InfoCard("3 • Ayat al-Kursi", "آية الكرسي • Al-Baqarah 2:255\n\nRecite Ayat al-Kursi after the obligatory prayer from a verified Quran text.", Sage)
+                InfoCard("4 • Tasbih", "سُبْحَانَ اللَّهِ (33) • الْحَمْدُ لِلَّهِ (33) • اللَّهُ أَكْبَرُ (33)\n\nSubhanAllah 33, Alhamdulillah 33, Allahu Akbar 33. Complete with the narrated final tahlil or the 34 Allahu Akbar form you follow.", Mint)
+                InfoCard("5 • Further remembrance", "Continue with established daily adhkar, Quran recitation and personal dua. Optional practices should not be treated as compulsory.", Sage)
+            }
+            else -> {
+                InfoCard("A simple way to make dua", "1. Praise Allah.\n2. Send salawat upon Prophet Muhammad ﷺ.\n3. Seek forgiveness and make sincere tawbah.\n4. Ask clearly for guidance, family, protection, provision and the Hereafter.\n5. Be humble, hopeful and patient.\n6. End with salawat and Ameen.", Sage)
+                InfoCard("A Quranic dua", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ\n\nRabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina 'adhaban-nar.\n\nOur Lord, grant us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.", Mint)
+                InfoCard("Ask in your own language", "You do not need elaborate words. Speak honestly to Allah, admit your need and ask for what is good. Do not despair if an answer is not immediate.", Sage)
+                InfoCard("Dua etiquette", "Be sincere, seek halal provision, repent from wrongdoing, avoid asking for sin or severing family ties, and take responsible action. Raising hands is not a compulsory step after every Fard.", Gold)
+            }
+        }
+        InfoCard("For learning safely", "This overview does not replace a qualified imam, especially for missed prayers, travel, illness, congregation, menstruation/postnatal rulings or mistakes in Salah.", Gold)
     }
 }
-
 @Composable
 private fun QaidaLessonContent(lessonNumber: Int) {
     val lessons = listOf(
