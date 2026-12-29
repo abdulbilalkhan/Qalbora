@@ -12,7 +12,7 @@
         android:label="QALBORA"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <receiver android:name="com.meriibadat.ui.PrayerAlarmReceiver" android:exported="false" />
+        <service android:name=".QalboraFirebaseMessagingService" android:exported="false">\n            <intent-filter>\n                <action android:name="com.google.firebase.MESSAGING_EVENT" />\n            </intent-filter>\n        </service>\n        <receiver android:name="com.meriibadat.ui.PrayerAlarmReceiver" android:exported="false" />
         <receiver android:name="com.meriibadat.ui.PrayerReminderRescheduleReceiver" android:enabled="true" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
