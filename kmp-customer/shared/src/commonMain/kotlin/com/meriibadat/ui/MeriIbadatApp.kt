@@ -324,7 +324,7 @@ fun MeriIbadatApp() {
         }
     }
 
-    AppBackHandler(enabled = feature != null || selectedSurah != null || selectedJuz > 0 || tab != QalboraTab.HOME) {
+    fun navigateBack() {
         when {
             selectedJuz > 0 -> { selectedJuz = 0; juzVerses = emptyList(); juzPageVerses = emptyList() }
             selectedSurah != null -> { selectedSurah = null; verses = emptyList() }
@@ -343,6 +343,7 @@ fun MeriIbadatApp() {
             else -> tab = QalboraTab.HOME
         }
     }
+    AppBackHandler(enabled = feature != null || selectedSurah != null || selectedJuz > 0 || tab != QalboraTab.HOME, onBack = ::navigateBack)
 
     CompositionLocalProvider(LocalLayoutDirection provides if (language == QalboraLanguage.URDU) LayoutDirection.Rtl else LayoutDirection.Ltr) {
     MaterialTheme(
@@ -450,6 +451,9 @@ fun MeriIbadatApp() {
                         latitude = lat.toString()
                         longitude = lon.toString()
                         city = "Locating…"
+                    }
+                    if (feature != null || selectedSurah != null || selectedJuz > 0) {
+                        AppBackButton(onBack = ::navigateBack)
                     }
                     when {
                         selectedJuz > 0 -> JuzReaderContent(
@@ -1339,16 +1343,15 @@ private fun FeatureDetail(
 ) {
     var selectedDua by remember { mutableStateOf<String?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (feature != "Qibla" && feature != "Qaida Arabic Alphabet" && feature != "Qaida Letter Forms" && !feature.startsWith("Qaida Lesson ")) {
-            Text("‹  Back", color = Forest, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.clickable(onClick = onBack).padding(vertical = 7.dp))
-        }
         val selectedEvent = remember(feature) {
             if (feature.startsWith("Islamic Event|")) islamicEvents2027.firstOrNull { it.id == feature.substringAfter("|") } else null
         }
-        Text(
-            selectedEvent?.let { "${it.hijriMonth} Events" } ?: appText(language, feature.substringBefore("|")),
-            color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold
-        )
+        if (feature.substringBefore("|") !in setOf("Prayers", "How to Pray", "Tasbih", "Duas & Azkar", "Hajj & Umrah")) {
+            Text(
+                selectedEvent?.let { "${it.hijriMonth} Events" } ?: appText(language, feature.substringBefore("|")),
+                color = Ink, fontSize = 26.sp, fontWeight = FontWeight.Bold
+            )
+        }
         when (feature.substringBefore("|")) {
             "Islamic Events" -> IslamicEventsContent(onFeature)
 
