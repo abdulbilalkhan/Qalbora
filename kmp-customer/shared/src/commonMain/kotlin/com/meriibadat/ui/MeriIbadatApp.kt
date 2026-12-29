@@ -452,7 +452,7 @@ fun MeriIbadatApp() {
                         longitude = lon.toString()
                         city = "Locating…"
                     }
-                    if (feature != null || selectedSurah != null || selectedJuz > 0) {
+                    if ((feature != null && feature != "Duas & Azkar") || selectedSurah != null || selectedJuz > 0) {
                         AppBackButton(onBack = ::navigateBack)
                     }
                     when {
