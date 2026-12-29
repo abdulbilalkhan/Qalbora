@@ -2463,29 +2463,117 @@ private fun LanguageSelectionContent(language: QalboraLanguage, onSelect: (Strin
 }
 
 @Composable
+@Composable
 private fun HajjUmrahContent() {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Hajj & Umrah guide", color = Ink, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-        Text("A practical overview. Details vary by Hajj type and school; verify current Saudi regulations, permits, dates and health requirements before travel.", color = Muted, fontSize = 13.sp)
-        listOf(
-            "Prepare before travel — learn the rites, settle responsibilities, arrange permits and documents, and seek medical advice if needed.",
-            "Ihram — enter the sacred state at or before the miqat. Men commonly wear two unstitched cloths; women's Ihram is modest ordinary clothing.",
-            "Niyyah — make the intention in the heart for the chosen rite: Umrah, Hajj, or Qiran. Exact spoken wording is not a condition by itself.",
-            "Talbiyah — لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ",
-            "Tawaf — circle the Ka'bah seven times, beginning at the Black Stone line, while observing crowd safety.",
-            "Sa'i — walk seven circuits between Safa and Marwah, beginning at Safa and ending at Marwah.",
-            "Complete Umrah — men shave or shorten hair; women trim a small amount. This completes Umrah and exits Ihram.",
-            "Hajj rites — pilgrims proceed through Mina, Arafat, Muzdalifah, stoning, sacrifice where required, hair cutting and remaining Tawaf/Sa'i according to Hajj type.",
-            "Arafat — standing at Arafat on 9 Dhul Hijjah is the central pillar of Hajj. Follow official group timings.",
-            "Mina and Jamarat — follow authorised routes and timings; never push through crowds or attempt unsafe shortcuts.",
-            "Farewell Tawaf — perform Tawaf al-Wada when required; exemptions and rulings differ by circumstance."
-        ).forEach { item -> InfoCard(item.substringBefore(" — "), item.substringAfter(" — "), Mint) }
-        InfoCard("Ihram restrictions", "Avoid perfume after entering Ihram, cutting hair or nails, marital intimacy and hunting. Some rules differ for men and women; consult a qualified guide for exceptions.", Sage)
-        InfoCard("Niyyah and duas", "Intention is in the heart. Talbiyah is a well-established remembrance. There is no requirement to recite an invented fixed formula at every rite.", Sage)
-        InfoCard("Reliable guidance", "Use Nusuk and official Saudi Hajj/Umrah guidance for permits, transport, health and current procedures. Ask a qualified scholar for school-specific rulings.", Gold)
+    var selectedSection by remember { mutableStateOf("Overview") }
+    val sections = listOf("Overview", "Umrah", "Hajj", "Duas", "Checklist")
+    val checklist = listOf(
+        "Passport, visa, permits and confirmed travel documents",
+        "Review current Nusuk instructions and the authorised group itinerary",
+        "Learn the miqat for the route and the correct Ihram procedure",
+        "Pack Ihram clothing and comfortable, permitted footwear",
+        "Carry prescribed medicines, essential documents and emergency contacts",
+        "Learn the Talbiyah and the key supplications in this guide",
+        "Understand the rites and restrictions for the selected Hajj type",
+        "Agree a meeting point and lost-companion plan with the group",
+        "Keep hydrated, protect yourself from heat and follow medical advice",
+        "Follow official crowd routes and the group's authorised timings"
+    )
+    var completedChecklist by remember { mutableStateOf(emptySet<Int>()) }
+
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Hajj & Umrah", color = Ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text("A step-by-step learning guide for the journey, its worship, intentions and recitations.", color = Muted, fontSize = 13.sp)
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            sections.forEach { section ->
+                val active = selectedSection == section
+                Surface(
+                    modifier = Modifier.weight(1f).clickable { selectedSection = section },
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (active) Forest else Sage
+                ) {
+                    Text(section, modifier = Modifier.padding(vertical = 10.dp, horizontal = 3.dp),
+                        color = if (active) WarmWhite else Forest, fontSize = 10.sp,
+                        fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+                }
+            }
+        }
+
+        when (selectedSection) {
+            "Overview" -> {
+                InfoCard("Start here", "Hajj is an obligation once in a lifetime for a Muslim who meets its conditions and is able to perform it. Umrah is a separate pilgrimage. Learn the rites before travel and follow your authorised group leader for movement, timing and safety.", Mint)
+                InfoCard("Choose the Hajj type", "Tamattu: perform Umrah during the Hajj months, leave Ihram, then enter Ihram again for Hajj. Qiran: combine Umrah and Hajj in one Ihram, remaining in Ihram until the rites permit exit. Ifrad: enter Ihram for Hajj alone. Confirm the correct procedure, including sacrifice requirements, with your scholar and Hajj operator.", Sage)
+                InfoCard("Who must perform Hajj?", "Hajj becomes obligatory when the conditions of Islam, adulthood, sound understanding and ability are met. Ability includes practical and financial means, safety and other relevant circumstances. Details can differ by school and personal situation; ask a qualified scholar about your circumstances.", Mint)
+                InfoCard("Ihram is a sacred state", "Ihram is not only the clothing. It is the state entered with the intention for the rite. Men commonly wear two unstitched cloths; women wear modest, ordinary permissible clothing. Clothing details and restrictions have specific rulings, so learn them before reaching the miqat.", Sage)
+                InfoCard("Niyyah (intention)", "The intention is made in the heart for the rite you are entering. You may say the intention aloud as a personal aid, but a particular spoken sentence is not a condition in itself. Do not confuse the intention with the Talbiyah.", Mint)
+                InfoCard("Important differences", "Some details vary between Tamattu, Qiran and Ifrad, and between the recognised schools of Islamic law. This guide gives a general learning sequence, not a personal fatwa. Confirm your exact rites, exemptions and obligations with a qualified scholar before travel.", Gold)
+                InfoCard("Current travel and safety", "Visa, permit, health, transport, accommodation and crowd-management procedures can change. Check current instructions from the Saudi authorities and Nusuk, and follow your authorised Hajj/Umrah operator. Never bypass crowd controls or leave your group without an agreed plan.", Gold)
+            }
+            "Umrah" -> {
+                InfoCard("Umrah at a glance", "The core sequence is: prepare and reach the miqat → enter Ihram with intention → recite Talbiyah → perform seven rounds of Tawaf → pray if possible without obstructing others → perform seven lengths of Sa'i between Safa and Marwah → cut or shave the hair and exit Ihram.", Sage)
+                InfoCard("1. Before the miqat", "Prepare, perform Ghusl if appropriate, attend to personal grooming before entering Ihram, and wear the appropriate clothing. Do not cross the miqat intending Umrah without entering Ihram. If travelling by air, learn the airline/group instructions so you are ready before the miqat is reached.", Mint)
+                InfoCard("2. Enter Ihram and make Niyyah", "Make the intention in your heart for Umrah and begin the Talbiyah. The intention is for the act of worship; the clothing alone does not place a person in Ihram. If you are unsure about the route or miqat, ask your group scholar before departure.", Sage)
+                InfoCard("3. Recite the Talbiyah", "Repeat the Talbiyah frequently after entering Ihram. Men generally raise their voices without disturbing others; women recite quietly. Continue until the point prescribed for your rite and school, commonly before beginning Tawaf.", Mint)
+                InfoCard("4. Perform Tawaf", "Begin at the line of the Black Stone and complete seven circuits around the Ka'bah, keeping it to your left. If safe and possible, gesture towards the Black Stone; do not push, harm others or force your way through. Keep count carefully. There is no required fixed dua for each circuit: make sincere dua and remembrance.", Sage)
+                InfoCard("5. Pray and drink Zamzam", "After Tawaf, pray two rak'ahs where it is safe and permitted, preferably behind Maqam Ibrahim if accessible without crowding. If the area is congested, pray elsewhere in the Haram. Drink Zamzam if available and make dua.", Mint)
+                InfoCard("6. Perform Sa'i", "Begin at Safa and finish at Marwah, completing seven lengths. The walk from Safa to Marwah is one; the return is two. Men may walk briskly in the marked green-light area when safe; women walk normally. Remember Allah and make personal dua throughout.", Sage)
+                InfoCard("7. Hair cutting and completion", "After Sa'i, men shave the head or shorten the hair evenly; shaving is generally more virtuous, while shortening is valid. Women trim a small amount from the ends of the hair according to their school's guidance. This completes Umrah and releases you from Ihram restrictions.", Mint)
+                InfoCard("Common mistakes to avoid", "Do not assume every circuit has a prescribed dua; do not obstruct others to touch or kiss the Black Stone; do not lose count and guess; do not treat a spoken niyyah formula as compulsory; and do not cut hair before completing Sa'i. Ask your guide if you are uncertain.", Gold)
+            }
+            "Hajj" -> {
+                InfoCard("Hajj at a glance", "The exact order and some obligations depend on the Hajj type and school. The following is a general outline of the main days. Your authorised group schedule and qualified scholar's instructions take precedence for your circumstances.", Sage)
+                InfoCard("Before 8 Dhul Hijjah", "Enter Ihram for Hajj at the appropriate time if performing Tamattu. Those performing Qiran or Ifrad are already in Ihram. Make the intention in the heart, recite Talbiyah and observe the restrictions of Ihram.", Mint)
+                InfoCard("8 Dhul Hijjah — Mina", "Proceed to Mina according to your group schedule. The prescribed prayers are performed there with the relevant shortening rules. Spend the day and night in worship, remembrance and rest as instructed by your scholar and group leader.", Sage)
+                InfoCard("9 Dhul Hijjah — Arafat", "Standing at Arafat is the central pillar of Hajj. Be within the boundary of Arafat during the valid time, devote yourself to dua and remembrance, and follow the official movement schedule. Do not leave before your group is authorised to move. Missing the standing at Arafat invalidates Hajj.", Mint)
+                InfoCard("Night of 9 Dhul Hijjah — Muzdalifah", "After sunset, proceed to Muzdalifah with your group. Pray Maghrib and Isha as instructed, spend the night in worship and rest, and collect pebbles if following that practice. Do not risk injury or separate from your group to collect stones.", Sage)
+                InfoCard("10 Dhul Hijjah — Eid day", "Proceed to Mina and perform the rites in the order applicable to your Hajj type and school: stoning Jamrat al-Aqabah, sacrifice where required, shaving or shortening hair, and Tawaf al-Ifadah with Sa'i where applicable. Your group scholar should confirm the correct order and any valid concessions.", Mint)
+                InfoCard("11–12 Dhul Hijjah — Mina", "Remain in Mina for the required days and stone the three Jamarat during the authorised times and routes. Follow your group schedule, maintain distance, and never throw stones outside the designated area or push through crowds. Some pilgrims remain for the 13th; ask your scholar which applies.", Sage)
+                InfoCard("Tawaf al-Wada (farewell)", "Perform the farewell Tawaf when it is required before leaving Makkah. There are recognised exemptions, including for certain circumstances; rulings differ by school. Confirm with your scholar rather than relying on a general checklist.", Mint)
+                InfoCard("If something goes wrong", "If you miss a rite, become ill, are separated from your group, or are unsure whether an obligation was fulfilled, contact your Hajj group scholar and official support immediately. Do not assume a compensation or repeat action without qualified guidance.", Gold)
+            }
+            "Duas" -> {
+                InfoCard("How to use this dua guide", "These are established remembrances or commonly used supplications connected with the journey. You may also make personal dua in any language. Do not believe that a particular fixed dua is required for every Tawaf circuit or every stage unless supported by reliable evidence.", Gold)
+                InfoCard("Talbiyah — after entering Ihram", "لَبَّيْكَ اللَّهُمَّ لَبَّيْكَ، لَبَّيْكَ لَا شَرِيكَ لَكَ لَبَّيْكَ، إِنَّ الْحَمْدَ وَالنِّعْمَةَ لَكَ وَالْمُلْكَ، لَا شَرِيكَ لَكَ\n\nTransliteration: Labbayka Allahumma labbayk. Labbayka la shareeka laka labbayk. Innal-hamda wan-ni'mata laka wal-mulk, la shareeka lak.\n\nMeaning: Here I am, O Allah, here I am. You have no partner; here I am. Surely all praise, blessings and dominion belong to You. You have no partner.", Sage)
+                InfoCard("Entering the Masjid", "بِسْمِ اللَّهِ، وَالصَّلَاةُ وَالسَّلَامُ عَلَى رَسُولِ اللَّهِ، اللَّهُمَّ افْتَحْ لِي أَبْوَابَ رَحْمَتِكَ\n\nTransliteration: Bismillah, wassalatu wassalamu 'ala Rasulillah. Allahummaftah li abwaba rahmatik.\n\nMeaning: In the name of Allah; may peace and blessings be upon the Messenger of Allah. O Allah, open for me the gates of Your mercy.", Mint)
+                InfoCard("Between the Rukn al-Yamani and the Black Stone", "رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ\n\nTransliteration: Rabbana atina fid-dunya hasanatan wa fil-akhirati hasanatan wa qina 'adhaban-nar.\n\nMeaning: Our Lord, grant us good in this world and good in the Hereafter, and protect us from the punishment of the Fire.", Sage)
+                InfoCard("At Safa and Marwah", "إِنَّ الصَّفَا وَالْمَرْوَةَ مِنْ شَعَائِرِ اللَّهِ\n\nTransliteration: Inna as-Safa wal-Marwata min sha'a'irillah.\n\nMeaning: Indeed, Safa and Marwah are among the symbols of Allah. Recite the relevant remembrance and make dua at the two hills as taught by a qualified guide; there is no need to invent a different fixed supplication for every length.", Mint)
+                InfoCard("Arafah — remembrance and dua", "لَا إِلَٰهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَىٰ كُلِّ شَيْءٍ قَدِيرٌ\n\nTransliteration: La ilaha illallahu wahdahu la shareeka lah, lahul-mulku wa lahul-hamd, wa huwa 'ala kulli shay'in qadeer.\n\nMeaning: There is no deity worthy of worship except Allah alone, without partner. His is the dominion and His is all praise, and He has power over all things.", Sage)
+                InfoCard("Personal dua", "Ask Allah sincerely for forgiveness, acceptance, steadfastness, your family, the Ummah and goodness in this life and the Hereafter. You may make dua in your own language and at any time; do not feel restricted to memorised Arabic wording.", Mint)
+                InfoCard("Pronunciation note", "Arabic transliteration is only an aid and cannot fully represent Arabic sounds. Listen to a qualified reciter or teacher and verify the wording with a trusted dua collection.", Gold)
+            }
+            "Checklist" -> {
+                val completed = completedChecklist.size
+                Text("PRE-TRAVEL CHECKLIST", color = Forest, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                Text("$completed of \${checklist.size} completed", color = Muted, fontSize = 12.sp)
+                Box(modifier = Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)).background(Sage)) {
+                    Box(modifier = Modifier.fillMaxWidth(completed.toFloat() / checklist.size).height(7.dp)
+                        .clip(RoundedCornerShape(8.dp)).background(Forest))
+                }
+                checklist.forEachIndexed { index, item ->
+                    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(14.dp),
+                        colors = CardDefaults.cardColors(containerColor = if (index in completedChecklist) Sage else Mint)) {
+                        Row(modifier = Modifier.fillMaxWidth().clickable {
+                            completedChecklist = if (index in completedChecklist) completedChecklist - index else completedChecklist + index
+                        }.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                            androidx.compose.material3.Checkbox(
+                                checked = index in completedChecklist,
+                                onCheckedChange = { checked ->
+                                    completedChecklist = if (checked) completedChecklist + index else completedChecklist - index
+                                }
+                            )
+                            Text(item, modifier = Modifier.weight(1f), color = Ink, fontSize = 13.sp)
+                        }
+                    }
+                }
+                OutlinedButton(onClick = { completedChecklist = emptySet() }, modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(12.dp)) {
+                    Text("Reset checklist", color = Forest)
+                }
+                InfoCard("On the journey", "Keep your group identification with you, save your accommodation and meeting-point details, carry water where permitted, rest when needed and follow official instructions. The checklist is a personal preparation aid, not a substitute for your operator's mandatory document list.", Gold)
+            }
+        }
     }
 }
-
 @Composable
 private fun SettingsContent(
     language: QalboraLanguage,
